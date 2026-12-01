@@ -1,3 +1,25 @@
+.dev-page .asset-replay-example {
+  display: grid;
+  grid-template-columns: minmax(0, 460px) minmax(0, 1fr);
+  align-items: center;
+  gap: 20px 26px;
+  margin-block: 16px 32px;
+}
+.dev-page .asset-replay-example figure {
+  margin: 0;
+}
+.dev-page .asset-replay-example img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--border);
+}
+.dev-page .asset-replay-example figcaption {
+  margin-top: 8px;
+}
+.dev-page .asset-palette-group + .asset-palette-group {
+  margin-top: 16px;
+}
 .dev-page .asset-palette {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr));
@@ -40,6 +62,16 @@
 .dev-page .asset-inventory h3 {
   margin-top: 14px;
 }
+.dev-page .asset-number-specimens {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: 8px 0;
+}
+.dev-page .asset-number-specimens dd {
+  margin: 2px 0 0;
+  font-size: 1.5rem;
+}
 .dev-page .asset-inventory a,
 .dev-page .asset-metrics a {
   color: var(--accent);
@@ -72,6 +104,7 @@
 }
 .dev-page .asset-icon-inspection {
   min-width: 0;
+  container-type: inline-size;
 }
 .dev-page .asset-icon-inspection h3 {
   display: flex;
@@ -183,6 +216,12 @@
 .dev-page .asset-grid-off .asset-pixel-grid::before,
 .dev-page .asset-grid-off .asset-pixel-grid::after {
   display: none;
+}
+@container (width < 274px) {
+  .dev-page .asset-pixel-grid {
+    width: 192px;
+    height: 192px;
+  }
 }
 .dev-page .asset-inspector-note {
   align-self: center;
@@ -308,6 +347,7 @@
   }
 }
 @media (max-width: 780px) {
+  .dev-page .asset-replay-example,
   .dev-page .asset-sprite-workbench {
     grid-template-columns: minmax(0, 1fr);
   }

@@ -13,10 +13,21 @@ export function IconInspector() {
     grid = params.get("grid") !== "off",
     light = params.get("surface") === "light";
   const [announcement, setAnnouncement] = useState("");
-  const catalog = useRef<HTMLHeadingElement>(null),
-    heading = useRef<HTMLHeadingElement>(null);
+  const searchField = useRef<HTMLInputElement>(null),
+    heading = useRef<HTMLHeadingElement>(null),
+    catalogHeading = useRef<HTMLHeadingElement>(null),
+    removeButtons = useRef(new Map<string, HTMLButtonElement>()),
+    pendingRemoveFocus = useRef<string | "heading" | null>(null);
   useEffect(() => {
     setAnnouncement("");
+    const target = pendingRemoveFocus.current;
+    pendingRemoveFocus.current = null;
+    const element =
+      target === "heading" ? heading.current : target ? removeButtons.current.get(target) : null;
+    if (element) {
+      element.focus({ preventScroll: true });
+      element.scrollIntoView({ block: "nearest", inline: "nearest" });
+    }
   }, [params]);
   function update(values: Record<string, string | null>, replace = false) {
     const next = new URLSearchParams(params);
@@ -41,23 +52,24 @@ export function IconInspector() {
     const next = selected.includes(name) ? selected.filter((n) => n !== name) : [...selected, name];
     choose(next.length ? next : ["share"]);
   }
+  function remove(name: string) {
+    const index = selected.indexOf(name),
+      next = selected.filter((n) => n !== name);
+    pendingRemoveFocus.current =
+      next.length > 1 ? next[Math.min(index, next.length - 1)] : "heading";
+    choose(next);
+  }
+  function browseIcons() {
+    const input = searchField.current;
+    if (!input) return;
+    input.focus({ preventScroll: true });
+    catalogHeading.current?.scrollIntoView({ block: "start", inline: "nearest" });
+  }
   const matching = canonicalIcons.filter((icon) =>
     `${icon.name} ${icon.label} ${icon.category}`.toLowerCase().includes(search.toLowerCase()),
   );
   return (
     <>
-      <div className="dev-tools">
-        <label>
-          Find an icon
-          <input
-            type="search"
-            value={search}
-            placeholder="Name or category"
-            onChange={(event) => update({ q: event.target.value || null }, true)}
-          />
-        </label>
-        <span className="dev-meta">{canonicalIcons.length} source icons · 24 × 24</span>
-      </div>
       <section
         className={`asset-inspector ${light ? "asset-light" : ""} ${grid ? "" : "asset-grid-off"}`}
         aria-label="Icon inspector"
@@ -86,12 +98,9 @@ export function IconInspector() {
             </button>
             <button
               className="dev-tool"
-              onClick={() => {
-                catalog.current?.focus();
-                catalog.current?.scrollIntoView({ block: "start" });
-              }}
+              onClick={browseIcons}
             >
-              Browse all
+              Browse icons
             </button>
           </div>
         </div>
@@ -106,7 +115,11 @@ export function IconInspector() {
                     <button
                       className="dev-tool asset-remove"
                       aria-label={`Remove ${icon.label} from comparison`}
-                      onClick={() => choose(selected.filter((n) => n !== name))}
+                      ref={(element) => {
+                        if (element) removeButtons.current.set(name, element);
+                        else removeButtons.current.delete(name);
+                      }}
+                      onClick={() => remove(name)}
                     >
                       <Icon name="minus" />
                     </button>
@@ -169,12 +182,25 @@ export function IconInspector() {
         </div>
       </section>
       <section>
-        <h2 ref={catalog} tabIndex={-1}>
-          The complete icon family
-        </h2>
+        <h2 ref={catalogHeading}>The complete icon family</h2>
         <p className="dev-meta">
           Inspect one or compare up to four. Catalog samples are native 24px.
         </p>
+        <div className="dev-tools">
+          <label>
+            Find an icon
+            <input
+              ref={searchField}
+              type="search"
+              value={search}
+              placeholder="Name or category"
+              onChange={(event) => update({ q: event.target.value || null }, true)}
+            />
+          </label>
+          <span className="dev-meta" aria-live="polite" aria-atomic="true">
+            {matching.length} of {canonicalIcons.length} icons
+          </span>
+        </div>
         <div className="asset-icon-catalog">
           {matching.map((icon) => (
             <article key={icon.name} className={selected.includes(icon.name) ? "selected" : ""}>

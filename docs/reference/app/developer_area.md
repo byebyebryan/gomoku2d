@@ -82,6 +82,10 @@ integer enlargement exposes existing margins rather than normalizing glyphs.
 
 Style specimens use actual action classes and runtime CSS tokens. The asset
 publisher derives exported palette values from CSS while retaining editorial roles.
+Style introduces those roles with a labelled v0.6.2 Replay capture from the
+published screen reference. Icon filtering keeps the comparison selection and
+reports the match count beside the catalog. The bundled icon catalog can load
+independently of the Style and Sprites manifest.
 The Pages build and standalone preview share a [publication inventory](../../../gomoku-web/scripts/visual_design_asset_inventory.mjs).
 The build checks the manifest references before copying assets. The existing
 font variants and social preview source stay available at their raw asset URLs.
@@ -89,6 +93,9 @@ Sprite previews reuse `multiplyTintRgbaPixels`, preserve alpha, and check ranges
 against board constants. Only the selected loop animates, offscreen animation
 pauses, hidden pages stop playback, and reduced motion uses stepping. Historical
 asset-only teal is a preview colour; the inspector is not Phaser acceptance.
+The workbench shows selected source frames and their player-facing use where the
+same sprite has multiple meanings. Examples of board layering precede the full
+animation and pose inventories.
 
 ## Curated reviews and immutable media
 

@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useLocation, useSearchParams } from "react-router-dom";
 import type {
   AssetManifest,
   AssetSpriteAnimation,
+  AssetSpriteZCase,
   AssetSpriteZLayer,
 } from "../reports/asset_manifest";
 import { COLOR, FRAME_SIZE } from "../board/constants";
@@ -19,6 +20,14 @@ export const spriteTints: Record<string, number> = {
   purple: COLOR.COUNTER_THREAT,
   teal: 0x5fc7c2,
 };
+const spriteUseNotes: Record<string, string> = {
+  "marker-warning": "On the board, green marks a winning move, red an immediate threat, pink an imminent threat and purple a counter-threat.",
+  "marker-P": "Player Replay uses a green P when no forced loss was found within the search limit. The Bot lab uses teal for the same letter.",
+  "marker-F": "This F is on the source sheet. Replay shows forbidden replies with the caution sprite.",
+  "marker-question": "This question mark is on the source sheet. Replay hides unknown proof markers.",
+  hover: "Replay tints the next move for the side to play.",
+};
+const featuredBoardCases = new Set(["preferred-pointer-over-marker", "result-winning-line"]);
 const sheets = new Map<string, Promise<HTMLImageElement>>();
 function loadSheet(file: string) {
   let promise = sheets.get(file);
@@ -117,8 +126,27 @@ export function SpriteCanvas({
     </div>
   );
 }
+function BoardCase({ item }: { item: AssetSpriteZCase }) {
+  return (
+    <article>
+      <SpriteCanvas
+        layers={item.layers}
+        sequence={item.sequence}
+        label={`${item.title} layer preview`}
+      />
+      <h3>{item.title}</h3>
+      <p className="dev-meta">{item.note}</p>
+      <ol>
+        {item.layers.map((layer) => <li key={layer.name}>{layer.name}</li>)}
+      </ol>
+    </article>
+  );
+}
+
 export function SpriteInspector({ manifest }: { manifest: AssetManifest }) {
   const [params, setParams] = useSearchParams();
+  const { state } = useLocation();
+  const focusOnOpen = (state as { focusSprite?: boolean } | null)?.focusSprite === true;
   const animation =
     manifest.sprites.animations.find((item) => item.name === params.get("animation")) ??
     manifest.sprites.animations[0];
@@ -131,11 +159,27 @@ export function SpriteInspector({ manifest }: { manifest: AssetManifest }) {
     [visible, setVisible] = useState(true),
     [scale, setScale] = useState(10);
   const stage = useRef<HTMLDivElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const focusSelectedAnimation = useRef(false);
   const key = animation.name;
+  const animationGroups = new Map<string, AssetSpriteAnimation[]>();
+  for (const item of manifest.sprites.animations) {
+    const group = animationGroups.get(item.group) ?? [];
+    group.push(item);
+    animationGroups.set(item.group, group);
+  }
+  const groups = Array.from(animationGroups);
   useEffect(() => {
     setOffset(0);
     setPlaying(false);
+    if (focusSelectedAnimation.current) {
+      focusSelectedAnimation.current = false;
+      heading.current?.focus();
+    }
   }, [key]);
+  useEffect(() => {
+    if (focusOnOpen) heading.current?.focus();
+  }, [focusOnOpen]);
   useEffect(() => {
     const query = matchMedia("(prefers-reduced-motion: reduce)");
     const update = () => {
@@ -180,6 +224,7 @@ export function SpriteInspector({ manifest }: { manifest: AssetManifest }) {
   const frame = animation.start + (offset % (animation.end - animation.start + 1));
   return (
     <>
+      <h2 ref={heading} tabIndex={-1}>{animation.role}</h2>
       <div className="asset-sprite-workbench">
         <div className="asset-sprite-stage" ref={stage}>
           <SpriteCanvas
@@ -197,12 +242,15 @@ export function SpriteInspector({ manifest }: { manifest: AssetManifest }) {
                 select(manifest.sprites.animations.find((a) => a.name === event.target.value)!)
               }
             >
-              {manifest.sprites.animations.map((item) => (
-                <option key={item.name}>{item.name}</option>
+              {groups.map(([name, items]) => (
+                <optgroup key={name} label={name}>
+                  {items.map((item) => <option key={item.name}>{item.name}</option>)}
+                </optgroup>
               ))}
             </select>
           </label>
-          <div className="dev-tools" role="group" aria-label="Sprite tint">
+          <p className="dev-meta" id="asset-preview-tint-label">Preview tint</p>
+          <div className="dev-tools" role="group" aria-labelledby="asset-preview-tint-label">
             {Object.keys(spriteTints).map((value) => (
               <button
                 key={value}
@@ -253,39 +301,66 @@ export function SpriteInspector({ manifest }: { manifest: AssetManifest }) {
             </label>
           </div>
           <p className="dev-meta">
-            Frame {frame} · {animation.start}–{animation.end} · {animation.fps} fps
+            Frame {frame} · {animation.start}–{animation.end} · {animation.fps} fps ·{" "}
+            <a href={`${import.meta.env.BASE_URL}assets/${animation.file}`}>Source sheet</a>
           </p>
-          <p>{animation.role}</p>
+          {spriteUseNotes[key] && <p>{spriteUseNotes[key]}</p>}
           <p className="dev-meta">
             16 × 16 source pixels. RGB multiplication preserves alpha.{" "}
             {reduced
-              ? "Reduced motion is on; use frame stepping."
+              ? "Reduced motion is on. Use frame stepping."
               : "Animation pauses offscreen and stops when the page is hidden."}{" "}
-            These previews are independent of the game renderer.
+            This source preview runs independently of the game, which can hold a static pose between loops.
           </p>
         </div>
       </div>
+      <section className="dev-section">
+        <h2>Board layering</h2>
+        <p className="dev-readable dev-muted">
+          Surfaces sit below pointer, committed stones, sequence text and hover intent. These
+          examples use frozen source frames.
+        </p>
+        <div className="asset-inventory">
+          {manifest.sprites.z_cases.filter((item) => featuredBoardCases.has(item.name)).map((item) => (
+            <BoardCase key={item.name} item={item} />
+          ))}
+        </div>
+        <details className="dev-disclosure">
+          <summary>More board examples</summary>
+          <div className="asset-inventory">
+            {manifest.sprites.z_cases.filter((item) => !featuredBoardCases.has(item.name)).map((item) => (
+              <BoardCase key={item.name} item={item} />
+            ))}
+          </div>
+        </details>
+      </section>
       <section className="dev-section">
         <h2>Animation inventory</h2>
         <p className="dev-meta">
           All {manifest.sprites.animations.length} source-defined ranges. Select one to inspect; the
           others do no animation work.
         </p>
-        <div className="asset-animation-list">
-          {manifest.sprites.animations.map((item) => (
-            <button
-              className="dev-tool"
-              key={item.name}
-              aria-pressed={key === item.name}
-              onClick={() => {
-                select(item);
-                stage.current?.scrollIntoView({ block: "center" });
-              }}
-            >
-              {item.name}
-            </button>
-          ))}
-        </div>
+        {groups.map(([name, items]) => (
+          <div key={name}>
+            <h3>{name}</h3>
+            <div className="asset-animation-list">
+              {items.map((item) => (
+                <button
+                  className="dev-tool"
+                  key={item.name}
+                  aria-pressed={key === item.name}
+                  onClick={() => {
+                    if (item.name === key) heading.current?.focus();
+                    else focusSelectedAnimation.current = true;
+                    select(item);
+                  }}
+                >
+                  {item.name}
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
       </section>
       <section className="dev-section">
         <h2>Static poses</h2>
@@ -297,32 +372,6 @@ export function SpriteInspector({ manifest }: { manifest: AssetManifest }) {
               <p className="dev-meta">
                 {item.role} · frame {item.frame}
               </p>
-            </article>
-          ))}
-        </div>
-      </section>
-      <section className="dev-section">
-        <h2>Board layering</h2>
-        <p className="dev-readable dev-muted">
-          Surfaces sit below pointer, committed stones, sequence text and hover intent. These are
-          frozen representative source frames; the selected animation above is the only running
-          loop.
-        </p>
-        <div className="asset-inventory">
-          {manifest.sprites.z_cases.map((item) => (
-            <article key={item.name}>
-              <SpriteCanvas
-                layers={item.layers}
-                sequence={item.sequence}
-                label={`${item.title} layer preview`}
-              />
-              <h3>{item.title}</h3>
-              <p className="dev-meta">{item.note}</p>
-              <ol>
-                {item.layers.map((layer, index) => (
-                  <li key={index}>{layer.name}</li>
-                ))}
-              </ol>
             </article>
           ))}
         </div>

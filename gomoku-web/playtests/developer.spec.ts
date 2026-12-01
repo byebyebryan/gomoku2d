@@ -83,6 +83,64 @@ test("canonical icon selection, comparison, filters and history survive navigati
   await expect(page.locator('[data-inspect="share"]')).toBeVisible();
 });
 
+test("compact icon search and comparison keep results, geometry and keyboard focus together", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/visuals/?view=icons&compare=share,save,publish,home");
+  const search = page.getByRole("searchbox", { name: "Find an icon" });
+  await page.getByRole("button", { name: "Browse icons" }).press("Enter");
+  await expect(search).toBeFocused();
+  await search.fill("sign");
+  await expect(page.getByText("2 of 41 icons", { exact: true })).toBeInViewport();
+  await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeInViewport();
+  await expect(page.locator("[data-inspect]")).toHaveCount(4);
+
+  for (const width of [561, 600, 640]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect.poll(() => page.locator(".asset-inspection-surface").evaluateAll((surfaces) =>
+      surfaces.every((surface) => {
+        const bounds = surface.getBoundingClientRect();
+        const grid = surface.querySelector(".asset-pixel-grid")!.getBoundingClientRect();
+        return grid.width % 24 === 0 && grid.left >= bounds.left && grid.right <= bounds.right;
+      }),
+    ), `integer grids inside the comparison cards at ${width}px`).toBe(true);
+  }
+
+  await page.getByRole("button", { name: "Remove Save from comparison" }).press("Enter");
+  const removePublish = page.getByRole("button", { name: "Remove Publish from comparison" });
+  await expect(removePublish).toBeFocused();
+  await page.getByRole("button", { name: "Remove Home from comparison" }).press("Enter");
+  await expect(removePublish).toBeFocused();
+  await removePublish.press("Enter");
+  await expect(page.getByRole("heading", { name: "Pixel inspection" })).toBeFocused();
+  await expect(search).toHaveValue("sign");
+});
+
+test("the icon catalog stays available when the style and sprite manifest fails", async ({ page }) => {
+  await page.route("**/assets/asset_manifest.json", (route) => route.fulfill({ status: 503 }));
+  await page.goto("/visuals/");
+  await expect(page.getByRole("heading", { name: "Assets unavailable" })).toBeVisible();
+  await page.getByRole("link", { name: "icons", exact: true }).click();
+  await expect(page.locator('[data-inspect="share"]')).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Assets unavailable" })).toHaveCount(0);
+  await page.goto("/visuals/?view=icons&compare=share,save,publish");
+  await expect(page.locator("[data-inspect]")).toHaveCount(3);
+});
+
+test("the released Replay example leads into the matching sprite inspection", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/visuals/");
+  const capture = page.getByRole("img", { name: /Replay board with played stones/ });
+  await expect.poll(() => capture.evaluate((node) => (node as HTMLImageElement).naturalWidth)).toBe(1280);
+  await expect(page.getByText("Replay, move 4 of 9 · v0.6.2")).toBeVisible();
+  await expect(page.getByRole("link", { name: "View the v0.6.2 replay reference" }))
+    .toHaveAttribute("href", "/dev/reviews/core-screens-062/?pair=replay");
+  await page.getByRole("link", { name: "Inspect the next-move sprite" }).press("Enter");
+  await expect(page.locator(".asset-sprite-stage canvas")).toHaveAccessibleName("hover frame 0, black");
+  const heading = page.getByRole("heading", { name: "About-to-play target", exact: true });
+  await expect(heading).toBeFocused();
+  await expect(heading).toBeInViewport();
+});
+
 test("developer pages and inspector detail views reflow with enlarged text", async ({ page }) => {
   test.setTimeout(90_000);
   for (const [width, height] of [
@@ -370,6 +428,15 @@ test("sprite previews preserve player colour, stepping and reduced motion", asyn
   await page.getByRole("button", { name: "Reset frame", exact: true }).click();
   await expect(canvas).toHaveAttribute("data-frame", "0");
   await expect(page.getByRole("heading", { name: "Board layering", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Preferred target", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Result winning line", exact: true })).toBeVisible();
+  await page.getByText("More board examples", { exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Forbidden caution", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "marker-P", exact: true }).press("Enter");
+  await expect(page.getByRole("heading", { name: "Possible-escape marker", exact: true })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("combobox", { name: "Animation" })).toBeFocused();
+  await expect(canvas).toHaveAccessibleName("marker-P frame 30, green");
 });
 
 test("native icon rasters and published sources retain canonical pixels", async ({ page }) => {
