@@ -37,8 +37,7 @@ provisional and can be trimmed or renamed later.
 - `last` / `first` are the bar-plus-triangle jump controls.
 - `next` / `prev` are the simple single-step controls.
 - `fast_forward` / `fast_rewind` are the double-triangle transport family.
-- `double_next` / `double_prev` are alternate transport icons. Their final app
-  meaning is still open.
+- `double_next` / `double_prev` are Next turn and Previous turn in Replay.
 - `forward` / `back` are arrow-family navigation icons, distinct from replay
   transport.
 - `grid`, `filled_circle`, and `circle` intentionally stay generic. That keeps

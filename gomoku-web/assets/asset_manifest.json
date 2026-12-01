@@ -88,7 +88,7 @@
         "file": "fonts/PixelOperator-Bold.ttf",
         "family": "PixelOperatorBold",
         "sample": "Gomoku2D",
-        "note": "Page titles, section labels, and button text."
+        "note": "Page titles, section labels, buttons, and three-digit move numbers."
       },
       {
         "role": "Sequence",
@@ -303,7 +303,7 @@
         "cols": 6,
         "rows": 6,
         "frame": 33,
-        "tint": "teal"
+        "tint": "green"
       }
     ],
     "animations": [
@@ -547,7 +547,7 @@
         "start": 30,
         "end": 35,
         "fps": 12,
-        "tint": "teal"
+        "tint": "green"
       },
       {
         "group": "Hover",

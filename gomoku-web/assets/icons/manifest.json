@@ -144,17 +144,17 @@
       "name": "double_next",
       "row": 3,
       "col": 2,
-      "category": "optional",
-      "label": "Double Next",
-      "note": "Alternate forward transport; semantics still open."
+      "category": "replay",
+      "label": "Next turn",
+      "note": "Step forward by a turn in Replay."
     },
     {
       "name": "double_prev",
       "row": 3,
       "col": 3,
-      "category": "optional",
-      "label": "Double Prev",
-      "note": "Alternate backward transport; semantics still open."
+      "category": "replay",
+      "label": "Previous turn",
+      "note": "Step back by a turn in Replay."
     },
     {
       "name": "forward",

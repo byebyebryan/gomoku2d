@@ -4,12 +4,13 @@ import { BoardRenderer } from "./board_renderer";
 import {
   BOARD_RENDER_DEPTHS,
   COLOR,
+  FRAME_SIZE,
   HIGHLIGHTER_ANIMS,
   HOVER_ANIMS,
   SPRITE,
   STONE_ANIMS,
 } from "./constants";
-import { SEQUENCE_FONT_FAMILY } from "./sequence_font";
+import { SEQUENCE_COMPACT_FONT_FAMILY, SEQUENCE_FONT_FAMILY } from "./sequence_font";
 import {
   analysisHighlightAnimationForRole,
   analysisHighlightTintForRole,
@@ -198,6 +199,8 @@ export function renderBoardOverlays(context: BoardOverlayRenderContext): BoardOv
   }
 
   if (context.state.showSequenceNumbers && context.state.status !== "playing") {
+    // The face of the resting stone spans 10 pixels in its 16-pixel frame.
+    const labelWidth = Math.floor(context.cellSize * 10 / FRAME_SIZE);
     for (const move of context.state.moves) {
       const cell = context.state.cells[move.row][move.col];
       if (cell === null) {
@@ -206,11 +209,18 @@ export function renderBoardOverlays(context: BoardOverlayRenderContext): BoardOv
 
       const point = context.board.cellToPixel(move.row, move.col);
       const position = sequenceNumberPosition(point.x, point.y);
-      const label = context.scene.add.text(position.x, position.y, String(move.moveNumber), {
+      const number = String(move.moveNumber);
+      const fontFamily = number.length >= 3 ? SEQUENCE_COMPACT_FONT_FAMILY : SEQUENCE_FONT_FAMILY;
+      let fontSize = sequenceNumberFontSize(context.cellSize);
+      const label = context.scene.add.text(position.x, position.y, number, {
         color: cssColor(cell === 0 ? COLOR.SEQ_ON_BLACK : COLOR.SEQ_ON_WHITE),
-        fontFamily: SEQUENCE_FONT_FAMILY,
-        fontSize: `${sequenceNumberFontSize(context.cellSize)}px`,
+        fontFamily,
+        fontSize: `${fontSize}px`,
       });
+      while (label.width > labelWidth && fontSize > 1) {
+        fontSize -= 1;
+        label.setFontSize(fontSize);
+      }
       label.setOrigin(0.5, 0.5);
       label.setDepth(BOARD_RENDER_DEPTHS.SEQUENCE_NUMBER);
       context.sequenceLayer.add(label);

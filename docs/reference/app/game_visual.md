@@ -114,11 +114,11 @@ analysis surfaces with the forbidden/caution visual rather than by upgrading the
 cell into a playable Black threat.
 
 Replay analysis uses the same board-space grammar but keeps the product marker
-set intentionally smaller than the raw analyzer output. `confirmed_escape` and
-`possible_escape` both render as `marker-E`, because both mean "this reply exits
-the detected corridor" from the replay user's perspective. Forbidden analysis
-evidence renders with the caution sprite, immediate loss renders with the red
-warning marker, and unknown proof markers are suppressed in the replay UI.
+set intentionally smaller than the raw analyzer output. Confirmed escapes use
+green `marker-E`. Possible escapes use green `marker-P`: the analysis found no
+forced loss within its search limit. The Lab proof legend uses teal for its P.
+Forbidden analysis evidence uses the caution sprite, and immediate loss uses
+the red warning marker. Replay suppresses unknown proof markers.
 The current side's next actual replay move uses the hover surface, matching the
 "this is where I will play" reading without adding another marker type. Reserve
 the hover sprite for actionable "about to play here" targets; result winning
@@ -131,7 +131,10 @@ Sequence numbers are chronology aids, not live-match UI.
 - show them on result/replay states where move order matters
 - keep them above stones and below next-move hover
 - use whole-pixel positioning to avoid text shimmer
-- keep size readable but subordinate to the stones
+- scale the whole-pixel font size with the cell and fit each label to the
+  resting stone face
+- use PixelOperator 8 Bold for one- and two-digit labels and the narrower
+  PixelOperator Bold for three-digit labels
 
 ## Z-Order
 

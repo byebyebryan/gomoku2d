@@ -9,7 +9,7 @@ font set for future UI or canvas tuning.
 ## Runtime Fonts
 
 - `PixelOperator.ttf`: body copy and general UI text
-- `PixelOperator-Bold.ttf`: display text, labels, and buttons
-- `PixelOperator8-Bold.ttf`: board result/replay sequence numbers
+- `PixelOperator-Bold.ttf`: display text, labels, buttons, and three-digit board sequence numbers
+- `PixelOperator8-Bold.ttf`: one- and two-digit board result/replay sequence numbers
 
 The other variants are kept as source options for future UI or canvas tuning.

@@ -573,10 +573,12 @@ describe("resetSpriteToFrame", () => {
 });
 
 describe("sequenceNumberFontSize", () => {
-  it("uses small pixel-font labels on mobile-sized boards and larger labels on desktop-sized boards", () => {
-    expect(sequenceNumberFontSize(28)).toBe(8);
-    expect(sequenceNumberFontSize(39)).toBe(8);
-    expect(sequenceNumberFontSize(40)).toBe(16);
+  it("scales labels with the board without jumping at a 40-pixel cell", () => {
+    expect(sequenceNumberFontSize(19.7)).toBe(7);
+    expect(sequenceNumberFontSize(24.4)).toBe(8);
+    expect(sequenceNumberFontSize(599 / 15)).toBe(13);
+    expect(sequenceNumberFontSize(600 / 15)).toBe(13);
+    expect(sequenceNumberFontSize(49.6)).toBe(16);
     expect(sequenceNumberFontSize(56)).toBe(16);
   });
 });

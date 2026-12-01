@@ -45,9 +45,9 @@ Surface sub-order:
 | `marker-warning` | Red for immediate loss/threat, green for immediate win; preview uses red |
 | `marker-question` | Gray |
 | `marker-L` | Red |
-| `marker-F` | Red |
+| `marker-F` | Red in the reference. Replay uses the caution sprite for forbidden replies. |
 | `marker-E` | Green |
-| `marker-P` | Teal |
+| `marker-P` | Green in player Replay. The Lab proof legend renders its P in teal. |
 
 ## Frame Layout
 
@@ -82,7 +82,7 @@ Frame numbers are row-major.
 | 0-5 | `marker-warning` | 12 | Immediate-loss marker |
 | 6-11 | `marker-question` | 12 | Unknown marker |
 | 12-17 | `marker-L` | 12 | Forced-loss marker |
-| 18-23 | `marker-F` | 12 | Forbidden-reply marker |
+| 18-23 | `marker-F` | 12 | Reference pose for a forbidden reply |
 | 24-29 | `marker-E` | 12 | Confirmed-escape marker |
 | 30-35 | `marker-P` | 12 | Possible-escape marker |
 

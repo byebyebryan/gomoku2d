@@ -4,9 +4,7 @@ import { CAUTION_ANIMS, COLOR, HIGHLIGHTER_ANIMS, MARKER_ANIMS, SPRITE } from ".
 
 const TOUCH_DRAG_SENSITIVITY = 1.0;
 const DEFAULT_BOARD_SIZE = 15;
-const SEQUENCE_FONT_DESKTOP_CELL_SIZE = 40;
-const SEQUENCE_FONT_MOBILE_SIZE = 8;
-const SEQUENCE_FONT_DESKTOP_SIZE = 16;
+const SEQUENCE_FONT_MAX_SIZE = 16;
 
 export type BoardOverlayRole =
   | "counterThreatMove"
@@ -271,9 +269,7 @@ export function shouldRenderStandaloneForbiddenOverlay(
 }
 
 export function sequenceNumberFontSize(cellSize: number): number {
-  return cellSize >= SEQUENCE_FONT_DESKTOP_CELL_SIZE
-    ? SEQUENCE_FONT_DESKTOP_SIZE
-    : SEQUENCE_FONT_MOBILE_SIZE;
+  return Math.max(1, Math.min(SEQUENCE_FONT_MAX_SIZE, Math.round(cellSize / 3)));
 }
 
 export function sequenceNumberPosition(x: number, y: number): { x: number; y: number } {
