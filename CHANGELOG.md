@@ -12,6 +12,25 @@ their own section.
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-07
+
+**Theme: improve readability in play and review.**
+
+### Web
+
+- Fit move numbers to the existing stone sprites in matches and replays, and
+  keep the board usable if the sequence font fails to load.
+- Show the full Replay Analysis verdict on desktop while keeping the playback
+  controls steady when stepping between moves.
+- Lead the Visuals style reference with a released Replay example. Improve icon
+  search and keyboard focus, and show how each sprite preview is used on the
+  board.
+
+### Repository
+
+- Update the locked JavaScript WebSocket dependencies and the Rust JSON
+  dependency to address security advisories.
+
 ## [0.7.0] - 2026-11-24
 
 **Theme: carry a game from its source replay through a finished round.**
@@ -1439,7 +1458,8 @@ together in one canvas-driven surface. That lesson drove the `v0.2.1` rewrite.
   concerns blurred together.
 - Expressive UI language, but not scalable beyond one canvas.
 
-[Unreleased]: https://github.com/byebyebryan/gomoku2d/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/byebyebryan/gomoku2d/compare/v0.7.1...HEAD
+[0.7.1]: https://github.com/byebyebryan/gomoku2d/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/byebyebryan/gomoku2d/compare/v0.6.5...v0.7.0
 [0.6.5]: https://github.com/byebyebryan/gomoku2d/compare/v0.6.4...v0.6.5
 [0.6.4]: https://github.com/byebyebryan/gomoku2d/compare/v0.6.3...v0.6.4
