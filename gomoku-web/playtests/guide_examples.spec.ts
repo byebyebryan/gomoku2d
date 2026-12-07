@@ -235,3 +235,77 @@ test("compact Replay keeps the frame verdict readable with quiet worker detail",
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
   }
 });
+
+test("desktop Replay Analysis keeps the verdict visible while stepping between adjacent moves", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/guide/#examples");
+  await page.getByRole("link", { name: "Open Try another line", exact: true }).click();
+  await expect(page.getByTestId("replay-move-count")).toHaveText("Move 26 / 36");
+  await page.getByRole("button", { name: "Play From Here", exact: true }).click();
+  await page.getByRole("link", { name: "Source replay", exact: true }).click();
+
+  const verdict = page.getByTestId("replay-analysis-status");
+  const detail = page.getByTestId("replay-analysis-detail");
+  const moveCount = page.getByTestId("replay-move-count");
+  const next = page.getByRole("button", { name: "Next move", exact: true });
+  const previous = page.getByRole("button", { name: "Previous move", exact: true });
+  await expect(page.getByRole("heading", { name: "Replay Analysis", exact: true })).toBeVisible();
+  await expect(moveCount).toHaveText("Move 26 / 36");
+  await expect(verdict).toHaveText("Black: possible escape", { timeout: 20_000 });
+  await expect(detail).toHaveText("No forced loss found within the analysis limit");
+
+  const expectPaintedVerdictToFit = async () => {
+    const geometry = await verdict.evaluate((element) => {
+      const textElement = element as HTMLElement;
+      const range = document.createRange();
+      range.selectNodeContents(textElement);
+      const box = textElement.getBoundingClientRect();
+      const style = getComputedStyle(textElement);
+      const borderLeft = Number.parseFloat(style.borderLeftWidth) || 0;
+      const borderRight = Number.parseFloat(style.borderRightWidth) || 0;
+      const paddingLeft = Number.parseFloat(style.paddingLeft) || 0;
+      const paddingRight = Number.parseFloat(style.paddingRight) || 0;
+      return {
+        contentLeft: box.left + borderLeft + paddingLeft,
+        contentRight: box.right - borderRight - paddingRight,
+        clientWidth: textElement.clientWidth,
+        scrollWidth: textElement.scrollWidth,
+        textRects: Array.from(range.getClientRects()).map(({ left, right }) => ({ left, right })),
+      };
+    });
+
+    expect(geometry.textRects.length).toBeGreaterThan(0);
+    for (const rect of geometry.textRects) {
+      expect(rect.left).toBeGreaterThanOrEqual(geometry.contentLeft - 1);
+      expect(rect.right).toBeLessThanOrEqual(geometry.contentRight + 1);
+    }
+    expect(geometry.scrollWidth).toBeLessThanOrEqual(geometry.clientWidth + 1);
+  };
+  await expectPaintedVerdictToFit();
+
+  const nextCenter = await next.evaluate((button) => {
+    const box = button.getBoundingClientRect();
+    return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+  });
+  await page.mouse.click(nextCenter.x, nextCenter.y);
+  await expect(moveCount).toHaveText("Move 27 / 36");
+  await expect(verdict).toHaveText("White can force a win", { timeout: 20_000 });
+  await expect(detail).toHaveText("No viable escape");
+  await expectPaintedVerdictToFit();
+
+  const nextStillAtPriorCenter = async () => page.evaluate(({ x, y }) => {
+    const target = document.elementFromPoint(x, y);
+    const nextButton = document.querySelector('[data-testid="replay-step-controls"] button[aria-label="Next move"]');
+    return target !== null && nextButton !== null && nextButton.contains(target);
+  }, nextCenter);
+  await expect.poll(nextStillAtPriorCenter).toBe(true);
+
+  await previous.click();
+  await expect(moveCount).toHaveText("Move 26 / 36");
+  await expect(verdict).toHaveText("Black: possible escape");
+  await expect.poll(nextStillAtPriorCenter).toBe(true);
+  await page.mouse.click(nextCenter.x, nextCenter.y);
+  await expect(moveCount).toHaveText("Move 27 / 36");
+  await expect(verdict).toHaveText("White can force a win");
+  await expect(detail).toHaveText("No viable escape");
+});
