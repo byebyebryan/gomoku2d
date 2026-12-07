@@ -137,17 +137,14 @@ lists checks by area.
 
 ## Project Status
 
-`v0.7.0` is published. Replay continuations survive navigation, completed
-rounds save once, and compact play and private-history recovery are more
-reliable. The [replay continuation review](https://gomoku2d.byebyebryan.com/dev/reviews/replay-continuation-070/)
-shows the journey on desktop and compact layouts.
-
-The [release record](docs/archive/v0_7_0_release.md) documents exact-source CI,
-public browser and artifact checks, and the remaining account, device, and
-human accessibility checks.
+`v0.7.1` is published. Move numbers fit the existing stones, Replay Analysis
+shows the full desktop verdict, and the Visuals reference improves icon search
+and sprite inspection. The [release record](docs/archive/v0_7_1_release.md)
+documents CI, the deployed build, guest browser checks, and remaining
+acceptance limits.
 
 [Published releases](https://github.com/byebyebryan/gomoku2d/releases/latest) ·
-[v0.7.0 changelog](CHANGELOG.md#070---2026-11-24) ·
+[v0.7.1 changelog](CHANGELOG.md#071---2026-12-07) ·
 [Roadmap](docs/reference/product/roadmap.md)
 
 ## Project References

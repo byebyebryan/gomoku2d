@@ -150,3 +150,7 @@ rounds, and improved private history, reset reliability, and compact play.
 The Dev site records the replay continuation journey and preserves historical
 media paths. The release also refreshed dependencies and aligned CI with
 Pages' locked Wasm build. [Release record](v0_7_0_release.md)
+
+`v0.7.1` fitted move numbers to the existing stones, gave desktop Replay
+Analysis verdicts room to wrap, and refined the Visuals reference and
+inspectors. [Release record](v0_7_1_release.md)

@@ -6,11 +6,11 @@ behavior live in the reference contracts; completed work lives in
 
 ## Current Status
 
-`v0.7.0` was published on November 24, 2026. The public build passed guest
-smoke checks across Chromium, Firefox, and WebKit. First-time Google consent,
-new public-profile setup, physical-device, human accessibility, two-device
-private-account and novice-feedback checks retain their recorded limits.
-[Release record](../../archive/v0_7_0_release.md)
+`v0.7.1` was published on December 7, 2026 with board readability, Replay
+Analysis, and Visuals refinements. The public build passed guest smoke checks
+across Chromium, Firefox, and WebKit. The release record carries the account,
+device, and human acceptance limits.
+[Release record](../../archive/v0_7_1_release.md)
 
 ## `0.7` Refinement
 

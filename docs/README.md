@@ -7,17 +7,11 @@ records, and evidence used by the Dev site.
 
 ## Current Status
 
-`v0.6.5` closes the 0.6 line with My games board previews and a direct path
-from an eligible game row to the publishing draft. The
-[release record](archive/v0_6_5_release.md) tracks deployment, Chrome mobile layout
-and remaining acceptance. The [capture record](working/v0_6_5_ui_evidence/README.md)
-retains the comparison images and capture conditions.
-
-`v0.7.0` is in local review. The [refinement plan](working/v0_7_refinement_plan.md)
-records the candidate checks and open release gates. The
-[UI evidence](working/v0_7_ui_evidence/README.md) compares replay continuation
-with the published v0.6.5 build. The candidate Dev site presents that comparison
-at `/dev/reviews/replay-continuation-070/`.
+`v0.7.1` improves move numbers, desktop Replay Analysis verdicts, and the
+Visuals reference and inspectors. The [release record](archive/v0_7_1_release.md)
+documents deployment and public verification. The
+[0.7.0 UI evidence](working/v0_7_ui_evidence/README.md) covers replay
+continuation and the finished-round journey.
 
 The [0.6 implementation index](archive/v0_6_implementation.md) connects the
 design, review and publication records. The [roadmap](reference/product/roadmap.md)
