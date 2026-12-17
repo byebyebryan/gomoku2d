@@ -42,7 +42,7 @@ export function BotReportPanel({
     >
       <div className={styles.headerRow}>
         <div>
-          <h2>Results</h2>
+          <h2>{view === "ranking" ? "Bot rankings" : "Search time per move"}</h2>
           <p className={styles.reportNote}>{botReportIntro(view)}</p>
         </div>
       </div>
@@ -310,7 +310,7 @@ function SearchTimeSplit({
     <span
       className={`${styles.metricSearch} ${styles.searchTimeSplit}`}
       role="img"
-      aria-label={`Search time ${formatNumber(averageSearchNs(standing) / 1_000_000)} ms vs slowest ${formatNumber(maxSearchAvgNs / 1_000_000)} ms. Split: ${label}`}
+      aria-label={`Search time per move · ${formatNumber(averageSearchNs(standing) / 1_000_000)} ms. Slowest average · ${formatNumber(maxSearchAvgNs / 1_000_000)} ms. ${label}`}
     >
       <span className={styles.searchTimeScale}>
         <span className={styles.searchTimeTrack} style={{ width: `${totalPercent}%` }}>

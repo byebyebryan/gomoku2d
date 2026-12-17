@@ -14,12 +14,13 @@ const ANALYSIS_BOARD_LABEL_SIZE = 16;
 export function ProofFrames({ entry }: { entry: AnalysisEntry }) {
   const frames = entry.proof_details?.proof_frames ?? [];
   if (frames.length === 0) {
-    return <p className={styles.muted}>No proof frames captured for this entry.</p>;
+    return <p className={styles.muted}>No board diagrams were recorded for this game.</p>;
   }
 
   const boardSize = DEFAULT_REPORT_BOARD_SIZE;
   const winner = winnerSide(entry);
-  const winningFrame = frames.find((frame) => frame.label === "winning_ply") ?? frames[0];
+  const winningFrame = frames.find((frame) =>
+    frame.ply === entry.match_report.move_count && (winner ? frame.side_to_move === winner : frame.label === "winning_ply"));
   const turnFrames = winner
     ? frames.filter((frame) => frame !== winningFrame && sideFromValue(frame.side_to_move) === opponentSide(winner))
     : frames.filter((frame) => frame !== winningFrame);
@@ -27,16 +28,17 @@ export function ProofFrames({ entry }: { entry: AnalysisEntry }) {
   return (
     <div className={proofStyles.frames}>
       <ProofLegend />
-      <ProofFrameArticle
+      {winningFrame && <ProofFrameArticle
         boardSize={boardSize}
         frame={winningFrame}
+        boardStatus={`${winningFrame.side_to_move} played the winning move`}
         moveCells={entry.match_report.move_cells}
-        title={`Final ply ${winningFrame.ply}`}
+        title={`Final move · ${winningFrame.ply}`}
         lines={[
-          ["Winner move", `${winningFrame.ply}: ${winningFrame.move_played_notation ?? "-"}`],
+          ["Winning move", winningFrame.move_played_notation ?? "Not recorded"],
           ["Result", `${winningFrame.side_to_move} won`],
         ]}
-      />
+      />}
       {turnFrames.map((defenderFrame) => {
         const attackerFrame = frames.find((frame) => (
           frame.ply === defenderFrame.ply - 1
@@ -44,24 +46,20 @@ export function ProofFrames({ entry }: { entry: AnalysisEntry }) {
           && sideFromValue(frame.side_to_move) === winner
         ));
         const title = attackerFrame
-          ? `Turn ${attackerFrame.ply}-${defenderFrame.ply}`
-          : `Before ply ${defenderFrame.ply}`;
-        const winnerMove = attackerFrame
-          ? `${attackerFrame.ply}: ${attackerFrame.move_played_notation ?? "-"}`
-          : "-";
-        const loserReply = `${defenderFrame.ply}: ${defenderFrame.move_played_notation ?? "-"}`;
+          ? `Moves ${attackerFrame.ply}–${defenderFrame.ply}`
+          : `Before move ${defenderFrame.ply}`;
+        const lines: Array<[string, string]> = [];
+        if (attackerFrame) lines.push(["Attacking move", playedMove(attackerFrame)]);
+        lines.push(["Reply", playedMove(defenderFrame)]);
         const decision = winner
-          ? `${defenderFrame.side_to_move} to respond / ${perspectiveProofStatusLabel(defenderFrame, winner)}`
-          : `${defenderFrame.side_to_move} to respond / ${proofStatusLabel(defenderFrame.status)}`;
-        const lines: Array<[string, string]> = [
-          ["Winner move", winnerMove],
-          ["Loser reply", loserReply],
-        ];
-        lines.push(["Decision", decision]);
+          ? perspectiveProofStatusLabel(defenderFrame, winner)
+          : proofStatusLabel(defenderFrame.status);
+        lines.push(["Before the reply", `${defenderFrame.side_to_move} to move · ${decision}`]);
 
         return (
           <ProofFrameArticle
             boardSize={boardSize}
+            boardStatus={decision}
             extraActual={attackerFrame ? actualMoveFromFrame(attackerFrame) : null}
             frame={defenderFrame}
             key={`${defenderFrame.label}-${defenderFrame.ply}`}
@@ -75,6 +73,10 @@ export function ProofFrames({ entry }: { entry: AnalysisEntry }) {
   );
 }
 
+function playedMove(frame: ProofFrame): string {
+  return `${frame.side_to_move} · ${frame.move_played_notation ?? "Not recorded"}`;
+}
+
 function ProofLegend() {
   return (
     <div className={proofStyles.proofLegend} role="group" aria-label="Proof marker legend">
@@ -83,7 +85,7 @@ function ProofLegend() {
         <LegendRole className={proofStyles.legendThreat} label="immediate threat" />
         <LegendRole className={proofStyles.legendImminent} label="imminent threat" />
         <LegendRole className={proofStyles.legendOffensive} label="counter threat" />
-        <LegendRole className={proofStyles.legendCorridorEntry} label="corridor entry" />
+        <LegendRole className={proofStyles.legendCorridorEntry} label="start of the attack" />
       </div>
       <div className={proofStyles.proofLegendRow}>
         <LegendOutcome className={proofStyles.legendImmediateLoss} marker="!" label="immediate loss" />
@@ -111,6 +113,7 @@ function LegendOutcome({ className, marker, label }: { className: string; marker
 
 function ProofFrameArticle({
   boardSize,
+  boardStatus,
   extraActual,
   frame,
   lines,
@@ -118,6 +121,7 @@ function ProofFrameArticle({
   title,
 }: {
   boardSize: number;
+  boardStatus: string;
   extraActual?: ActualMove | null;
   frame: ProofFrame;
   lines: Array<[string, string]>;
@@ -128,6 +132,7 @@ function ProofFrameArticle({
     <article className={`${proofStyles.frame} ${proofStyles.analysisFrame}`} data-ply={frame.ply} tabIndex={0} aria-label={`Proof frame before move ${frame.ply}`}>
       <ProofBoard
         boardSize={boardSize}
+        boardStatus={boardStatus}
         extraActual={extraActual}
         frame={frame}
         moveCells={moveCells}
@@ -173,11 +178,13 @@ function ReplyOutcomes({ frame }: { frame: ProofFrame }) {
 
 function ProofBoard({
   boardSize,
+  boardStatus,
   extraActual,
   frame,
   moveCells,
 }: {
   boardSize: number;
+  boardStatus: string;
   extraActual?: ActualMove | null;
   frame: ProofFrame;
   moveCells: number[];
@@ -193,7 +200,7 @@ function ProofBoard({
   const extraActualCell = extraActual ? notationToCell(extraActual.notation, boardSize) : null;
   return (
     <ReportBoardShell
-      ariaLabel={`Analysis board before ply ${frame.ply}: ${frame.side_to_move} to move, ${proofStatusLabel(frame.status)}`}
+      ariaLabel={`Analysis board before move ${frame.ply} · ${frame.side_to_move} to move · ${boardStatus}`}
       boardKind="analysis"
       boardSize={boardSize}
       cellSize={ANALYSIS_BOARD_CELL_SIZE}
@@ -386,15 +393,13 @@ function actualMoveFromFrame(frame: ProofFrame): ActualMove | null {
 function perspectiveProofStatusLabel(frame: ProofFrame, winner: Side): string {
   const side = sideFromValue(frame.side_to_move);
   if (frame.status === "forced_win") {
-    if (side === winner) {
-      return frame.lethal_onset_reached ? "guaranteed win" : "forced win";
-    }
-    return frame.lethal_onset_reached ? "guaranteed loss" : "forced loss";
+    if (!side) return "Forced sequence";
+    return side === winner ? "Forced win in this line" : "Forced loss in this line";
   }
   if (frame.status === "escape_found") {
     const confirmed = frame.reply_outcomes.some((reply) => reply.outcome === "confirmed_escape")
       || frame.markers.some((marker) => marker.kinds.includes("confirmed_escape"));
-    return side === winner ? "win not forced" : confirmed ? "can escape" : "possible escape";
+    return side === winner ? "Win not forced" : confirmed ? "Confirmed escape" : "Possible escape";
   }
   return proofStatusLabel(frame.status);
 }

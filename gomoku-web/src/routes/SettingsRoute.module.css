@@ -177,6 +177,19 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
+/* Give longer hint names room. Wrap whole buttons when text is enlarged. */
+.hintOptions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.hintOptions :global(.uiSegment) {
+  flex: 1 1 0;
+  min-width: max-content;
+  padding-inline: 6px;
+}
+
 .presetGrid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

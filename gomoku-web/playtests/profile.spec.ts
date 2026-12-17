@@ -20,8 +20,8 @@ test("guest profile persists locally and renders saved local matches", async ({ 
   await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
   await page.getByRole("button", { name: "Renju" }).click();
 
-  await page.getByRole("link", { name: "Back to Game" }).click();
-  await expect(page.getByRole("heading", { name: "Local Match" })).toBeVisible();
+  await page.getByRole("link", { name: "Play" }).click();
+  await expect(page.getByRole("heading", { name: "Local game" })).toBeVisible();
   await expect(page.getByText("Bryan Guest to move")).toBeVisible();
   await expect(page.getByTestId("match-rule")).toHaveText("Renju");
 
@@ -67,9 +67,9 @@ test("guest profile persists locally and renders saved local matches", async ({ 
   await displayName.fill("Bryan Prime");
   await expect(displayName).toHaveValue("Bryan Prime");
 
-  await page.getByRole("button", { name: "Reset Profile" }).click();
+  await page.getByRole("button", { name: "Reset profile" }).click();
   await expect(
-    page.getByText("Reset this profile? This clears settings, games, saved replays and replay analyses on this device."),
+    page.getByText("Reset this local profile? This clears its settings, games, guest replays and cached analysis in this browser."),
   ).toBeVisible();
   await page.getByRole("button", { name: "Reset", exact: true }).click();
   await expect(displayName).toHaveValue("Guest");
@@ -80,7 +80,7 @@ test("profile history keeps summary pinned while the history list scrolls", asyn
   await page.goto("/profile");
 
   await expect(page.getByRole("heading", { name: "Profile", exact: true })).toBeVisible();
-  await expect(page.getByText("Matches", { exact: true })).toBeVisible();
+  await expect(page.getByText("Games", { exact: true })).toBeVisible();
   await expect(page.getByText("Wins", { exact: true })).toBeVisible();
   await expect(page.getByText("Losses", { exact: true })).toBeVisible();
   await expect(page.getByText("Draws", { exact: true })).toBeVisible();
@@ -375,7 +375,7 @@ test("compact profile keeps account actions accessible across rotation and enlar
   await expect(inspect).toBeVisible();
   await expect(page.locator("ol > li").first()).toContainText("Normal Bot");
   const controls = page.getByText("Profile controls", { exact: true });
-  const reset = page.getByRole("button", { name: "Reset Profile", exact: true });
+  const reset = page.getByRole("button", { name: "Reset profile", exact: true });
   await expect(reset).toHaveCount(0);
   await controls.click();
   await expect(reset).toBeVisible();

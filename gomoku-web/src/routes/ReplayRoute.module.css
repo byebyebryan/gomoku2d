@@ -227,6 +227,13 @@
   align-items: stretch;
 }
 
+.resumeHint {
+  margin: 0;
+  color: var(--text-soft);
+  font-size: var(--type-body);
+  line-height: 1.2;
+}
+
 .resumeSetup {
   display: grid;
   min-width: 0;
@@ -693,7 +700,7 @@
     width: 100%;
   }
 
-  .metaRows .metaLabel {
+  .metaRows .metaRow:not(.moveRow) .metaLabel {
     display: none;
   }
 
@@ -820,7 +827,7 @@
 
   .matchLabel,
   .playbackLabel,
-  .metaLabel {
+  .metaRow:not(.moveRow) .metaLabel {
     display: none;
   }
 

@@ -241,7 +241,7 @@ describe("LabReportRoute", () => {
     renderRoute("/lab/?tab=analysis&match=match-1");
 
     expect(await screen.findByText("Search details")).toBeInTheDocument();
-    expect(screen.getByText("10ms / 3 probes / 12 nodes / d4")).toBeInTheDocument();
+    expect(screen.getByText("10 ms · 3 probes · 12 nodes · depth 4")).toBeInTheDocument();
     await waitFor(() => expect(HTMLElement.prototype.scrollIntoView).toHaveBeenCalled());
   });
 });

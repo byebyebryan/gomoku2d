@@ -111,7 +111,7 @@ test("compact icon search and comparison keep results, geometry and keyboard foc
   await page.getByRole("button", { name: "Remove Home from comparison" }).press("Enter");
   await expect(removePublish).toBeFocused();
   await removePublish.press("Enter");
-  await expect(page.getByRole("heading", { name: "Pixel inspection" })).toBeFocused();
+  await expect(page.getByRole("heading", { name: "Comparing icons" })).toBeFocused();
   await expect(search).toHaveValue("sign");
 });
 
@@ -134,9 +134,9 @@ test("the released Replay example leads into the matching sprite inspection", as
   await expect(page.getByText("Replay, move 4 of 9 · v0.6.2")).toBeVisible();
   await expect(page.getByRole("link", { name: "View the v0.6.2 replay reference" }))
     .toHaveAttribute("href", "/dev/reviews/core-screens-062/?pair=replay");
-  await page.getByRole("link", { name: "Inspect the next-move sprite" }).press("Enter");
+  await page.getByRole("link", { name: "Inspect the next-move marker" }).press("Enter");
   await expect(page.locator(".asset-sprite-stage canvas")).toHaveAccessibleName("hover frame 0, black");
-  const heading = page.getByRole("heading", { name: "About-to-play target", exact: true });
+  const heading = page.getByRole("heading", { name: "Next-move marker", exact: true });
   await expect(heading).toBeFocused();
   await expect(heading).toBeInViewport();
 });

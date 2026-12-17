@@ -21,11 +21,11 @@ export const spriteTints: Record<string, number> = {
   teal: 0x5fc7c2,
 };
 const spriteUseNotes: Record<string, string> = {
-  "marker-warning": "On the board, green marks a winning move, red an immediate threat, pink an imminent threat and purple a counter-threat.",
-  "marker-P": "Player Replay uses a green P when no forced loss was found within the search limit. The Bot lab uses teal for the same letter.",
+  "marker-warning": "On the board, green marks a winning move, red an immediate threat, pink an imminent threat and purple a counter threat.",
+  "marker-P": "In a replay, a green P marks a possible escape within the search limit. Bot lab shows the same P in teal.",
   "marker-F": "This F is on the source sheet. Replay shows forbidden replies with the caution sprite.",
   "marker-question": "This question mark is on the source sheet. Replay hides unknown proof markers.",
-  hover: "Replay tints the next move for the side to play.",
+  hover: "The next-move marker takes the color of the side to play.",
 };
 const featuredBoardCases = new Set(["preferred-pointer-over-marker", "result-winning-line"]);
 const sheets = new Map<string, Promise<HTMLImageElement>>();
@@ -306,19 +306,21 @@ export function SpriteInspector({ manifest }: { manifest: AssetManifest }) {
           </p>
           {spriteUseNotes[key] && <p>{spriteUseNotes[key]}</p>}
           <p className="dev-meta">
-            16 × 16 source pixels. RGB multiplication preserves alpha.{" "}
-            {reduced
-              ? "Reduced motion is on. Use frame stepping."
-              : "Animation pauses offscreen and stops when the page is hidden."}{" "}
-            This source preview runs independently of the game, which can hold a static pose between loops.
+            {reduced ? "Reduced motion is on. Step through the frames one at a time."
+              : playing && visible ? "The preview loops. In a game, the sprite can pause between loops."
+              : playing ? "The preview pauses while it’s offscreen."
+              : "Choose Play animation to loop the preview, or Next frame to step through it."}
+          </p>
+          <p className="dev-meta">
+            Each frame is 16 × 16 pixels. The tint changes the RGB values and preserves transparency.
           </p>
         </div>
       </div>
       <section className="dev-section">
         <h2>Board layering</h2>
         <p className="dev-readable dev-muted">
-          Surfaces sit below pointer, committed stones, sequence text and hover intent. These
-          examples use frozen source frames.
+          These still frames show how the pointer, stones, move numbers and next-move marker
+          overlap on the board.
         </p>
         <div className="asset-inventory">
           {manifest.sprites.z_cases.filter((item) => featuredBoardCases.has(item.name)).map((item) => (
@@ -337,8 +339,7 @@ export function SpriteInspector({ manifest }: { manifest: AssetManifest }) {
       <section className="dev-section">
         <h2>Animation inventory</h2>
         <p className="dev-meta">
-          All {manifest.sprites.animations.length} source-defined ranges. Select one to inspect; the
-          others do no animation work.
+          Choose one of {manifest.sprites.animations.length} animations to inspect its frames.
         </p>
         {groups.map(([name, items]) => (
           <div key={name}>

@@ -34,7 +34,7 @@ for (const mode of ["canvas", "webgl"] as const) {
       await expectBoardRenderer(canvas, mode);
       await expectCellColour(canvas, 7, 5, BLACK);
       await expectCellColour(canvas, 0, 0, WHITE);
-      await page.getByRole("button", { name: "Next move", exact: true }).click();
+      await page.getByRole("button", { name: "Forward 1 move", exact: true }).click();
       await expect(page.getByTestId("replay-move-count")).toHaveText("Move 5 / 9");
       await expectCellColour(canvas, 7, 7, BLACK);
       await page.emulateMedia({ reducedMotion: "no-preference" });
@@ -45,12 +45,12 @@ for (const mode of ["canvas", "webgl"] as const) {
       expect(animation.blackPixels).toBeGreaterThan(0);
       expect(animation.glError).toBe(0);
       await retainPixelEvidence(testInfo, "black-replay-animation", animation);
-      await page.getByRole("button", { name: "Previous move", exact: true }).click();
+      await page.getByRole("button", { name: "Back 1 move", exact: true }).click();
       await expect(page.getByTestId("replay-move-count")).toHaveText("Move 4 / 9");
       const removal = await observeBlackAnimation(canvas, 7, 7, 450);
       expect(removal.maximumGrey).toBeLessThanOrEqual(65);
       await retainPixelEvidence(testInfo, "black-removal-animation", removal);
-      await page.getByRole("button", { name: "Next move", exact: true }).click();
+      await page.getByRole("button", { name: "Forward 1 move", exact: true }).click();
       await page.emulateMedia({ reducedMotion: "reduce" });
       await expectCellColour(canvas, 7, 7, BLACK);
       await page.setViewportSize({ width: 600, height: 900 });
@@ -61,33 +61,33 @@ for (const mode of ["canvas", "webgl"] as const) {
     test("teaching diagrams retain tactical, winning and forbidden colours", async ({ page }) => {
       await page.goto("/guide/");
       for (const [name, row, col, colour] of [
-        ["Immediate threat diagram: Black has four stones and one winning target.", 3, 6, [255, 68, 68]],
-        ["Imminent threat diagram: Black has an open three with two replies.", 3, 1, [255, 122, 182]],
-        ["Counter threat diagram: White answers an open three by making a four.", 1, 3, [184, 119, 255]],
+        ["White blocks the left end of four black stones. The right end is open.", 3, 6, [255, 68, 68]],
+        ["Three black stones in a row with space at both ends.", 3, 1, [255, 122, 182]],
+        ["White can extend a vertical three above Black’s horizontal three.", 1, 3, [184, 119, 255]],
       ] as const) {
         const canvas = page.getByRole("img", { name, exact: true }).locator("canvas");
         await expectBoardRenderer(canvas, mode);
         await expectCellColour(canvas, row, col, colour, 7);
       }
-      const focus = page.getByRole("group", { name: "Forced corridor sequence", exact: true })
+      const focus = page.getByRole("group", { name: "Building a 4+3 combo", exact: true })
         .getByRole("figure")
-        .filter({ has: page.getByRole("heading", { name: "1. Forced reply 1", exact: true }) })
+        .filter({ has: page.getByRole("heading", { name: "1. Block the four", exact: true }) })
         .locator("canvas");
       await expectCellColour(focus, 1, 3, BLACK, 7);
       await expectCellColour(focus, 0, 3, WHITE, 7);
       await page.goto("/rules/");
-      const forbidden = page.getByRole("img", { name: "Renju forbidden move examples: Overline board diagram.", exact: true }).locator("canvas");
+      const forbidden = page.getByRole("img", { name: "Four black stones in a row, a forbidden gap, then one more black stone.", exact: true }).locator("canvas");
       await expectBoardRenderer(forbidden, mode);
-      await expectCellColour(forbidden, 3, 5, [255, 68, 68], 7);
-      const winning = page.getByRole("img", { name: "Freestyle win diagram: Black has five connected stones.", exact: true }).locator("canvas");
+      await expectCellColour(forbidden, 3, 4, [255, 68, 68], 7);
+      const winning = page.getByRole("img", { name: "Black wins with five stones in a horizontal line.", exact: true }).locator("canvas");
       await expectCellColour(winning, 3, 3, [68, 221, 68], 7);
     });
 
     test("both player pointers and an animated new Black stone use the player colour", async ({ page }, testInfo) => {
       for (const [ply, colour] of [[5, WHITE], [4, BLACK]] as const) {
         await page.goto(sharedLink(ply));
-        await page.getByRole("button", { name: "Play From Here", exact: true }).click();
-        await expect(page.getByRole("heading", { name: "Local Match" })).toBeVisible();
+        await page.getByRole("button", { name: "Play from here", exact: true }).click();
+        await expect(page.getByRole("heading", { name: "Local game" })).toBeVisible();
         const canvas = page.locator("canvas");
         await expectBoardRenderer(canvas, mode);
         // The semantic grid passes physical pointer events to Phaser's canvas.

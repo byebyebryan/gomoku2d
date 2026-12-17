@@ -270,7 +270,7 @@ describe("public profile routes and controls", () => {
         <Routes><Route path="/player/" element={<PublicPlayerRoute />} /></Routes>
       </MemoryRouter>,
     );
-    expect(await screen.findByText(/public catalog changed/i)).toBeInTheDocument();
+    expect(await screen.findByText(/published games have changed/i)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Public name" })).toBeInTheDocument();
     expect(sharing.loadCatalogPage).toHaveBeenCalledTimes(1);
     sharing.loadPublicProfile.mockResolvedValue(publicProfile({ uid: "uid-1" }));
@@ -346,7 +346,7 @@ describe("public profile routes and controls", () => {
     fireEvent.click(screen.getByRole("button", { name: "Next page" }));
     await waitFor(() => expect(sharing.loadCatalogPage).toHaveBeenLastCalledWith("uid-1", 1));
     expect(await screen.findByRole("button", { name: "Retry page" })).toBeInTheDocument();
-    expect(screen.getByRole("alert")).toHaveTextContent("network request timed out");
+    expect(screen.getByRole("alert")).toHaveTextContent("We couldn’t load these games. Try this page again.");
     fireEvent.click(screen.getByRole("button", { name: "Retry page" }));
     expect(await screen.findByText("Page 2 of 2")).toBeInTheDocument();
     expect(sharing.loadCatalogPage).toHaveBeenCalledTimes(3);
@@ -368,7 +368,7 @@ describe("public profile routes and controls", () => {
         <Routes><Route path="/player/" element={<PublicPlayerRoute />} /></Routes>
       </MemoryRouter>,
     );
-    expect(await screen.findByText("This public player is unavailable.")).toBeInTheDocument();
+    expect(await screen.findByText("We couldn’t open this profile. Check the link with the player.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
     expect(screen.queryByText("private Firestore details")).not.toBeInTheDocument();
     expect(sharing.loadCatalogPage).not.toHaveBeenCalled();
@@ -385,8 +385,8 @@ describe("public profile routes and controls", () => {
     </MemoryRouter>);
     expect(await screen.findByText("Public game 1")).toBeInTheDocument();
     const identity = screen.getByRole("complementary", { name: "Public player details" });
-    expect(within(identity).getByText("Shared game").parentElement).toHaveTextContent("1");
-    expect(screen.getByText("Matches").parentElement).toHaveTextContent("100");
+    expect(within(identity).getByText("Published game").parentElement).toHaveTextContent("1");
+    expect(screen.getByText("Games").parentElement).toHaveTextContent("100");
     expect(screen.getByText("Win rate").parentElement).toHaveTextContent("70.0%");
     expect(sharing.loadPublicProfile).toHaveBeenCalledTimes(1);
     expect(sharing.loadCatalogPage).toHaveBeenCalledTimes(1);
@@ -506,7 +506,7 @@ describe("public profile routes and controls", () => {
     await waitFor(() => expect(sharing.loadPublicProfile).toHaveBeenCalledWith(signedInUser.uid));
     expect(sharing.loadCatalogPage).toHaveBeenCalledTimes(4);
     expect(screen.getByDisplayValue("Local suggested name")).toBeInTheDocument();
-    expect(screen.getByText("Shown to anyone with your profile link.")).toBeInTheDocument();
+    expect(screen.getByText("If you turn on your profile, anyone with the link can see this name.")).toBeInTheDocument();
     expect(screen.queryByText(signedInUser.displayName)).not.toBeInTheDocument();
     expect(sharing.setPublicProfile).not.toHaveBeenCalled();
 
@@ -528,7 +528,7 @@ describe("public profile routes and controls", () => {
       true,
       null,
     ));
-    expect(screen.getByRole("status")).toHaveTextContent("Public profile enabled");
+    expect(screen.getByRole("status")).toHaveTextContent("Your name is public.");
   });
 
   it("keeps statistics off by default, requires ready history to opt in or refresh, and allows removal without it", async () => {
@@ -610,7 +610,7 @@ describe("public profile routes and controls", () => {
       resolveSave(publicProfile({ sharedStats: { ...ownerStats, updatedAt: "2026-10-22T00:00:00.000Z" } }));
     });
     expect(within(screen.getByRole("group", { name: "Share My games statistics publicly" })).getByRole("button", { name: "Off" })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.queryByText("Your current My games summary is now public.")).not.toBeInTheDocument();
+    expect(screen.queryByText("Your game totals are now public.")).not.toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "Public name" })).toHaveValue("second-owner");
   });
 
@@ -655,7 +655,7 @@ describe("public profile routes and controls", () => {
 
     renderManager();
     expect(await screen.findByText("Public game 7")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Unpublish" }));
+    fireEvent.click(screen.getByRole("button", { name: "Unpublish Public game 7" }));
     await waitFor(() => expect(sharing.saveCatalogPage).toHaveBeenCalledWith(
       signedInUser.uid,
       0,
@@ -664,10 +664,10 @@ describe("public profile routes and controls", () => {
       2,
       1,
     ));
-    expect(await screen.findByRole("status")).toHaveTextContent("Publication removed");
+    expect(await screen.findByRole("status")).toHaveTextContent("Listing removed");
 
     fireEvent.click(screen.getByRole("button", { name: "Disable public profile" }));
-    expect(screen.getByText(/Re-enabling starts empty with statistics off/)).toHaveTextContent("Shared replay copies remain");
+    expect(screen.getByText(/If you turn it back on, it starts empty/)).toHaveTextContent("Existing replay links still work");
     fireEvent.click(screen.getByRole("button", { name: "Confirm disable" }));
     await waitFor(() => expect(sharing.setPublicProfile).toHaveBeenCalledWith(
       signedInUser.uid,
@@ -688,7 +688,7 @@ describe("public profile routes and controls", () => {
       6,
     ));
     expect(sharing.loadPublicProfile).toHaveBeenCalledTimes(1);
-    expect(await screen.findByRole("status")).toHaveTextContent("Public profile enabled with an empty catalog");
+    expect(await screen.findByRole("status")).toHaveTextContent("Your name is public. No games published yet.");
   });
 
   it("reports a full public catalog and leaves the catalog untouched", async () => {
@@ -711,7 +711,7 @@ describe("public profile routes and controls", () => {
 
     fireEvent.change(screen.getByRole("textbox", { name: "Public replay title" }), { target: { value: "Winning game" } });
     fireEvent.click(screen.getByRole("button", { name: "Publish this replay" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("catalog is full");
+    expect(await screen.findByRole("alert")).toHaveTextContent("publish up to 32 games");
     expect(sharing.loadCatalogPage).toHaveBeenCalledTimes(4);
     expect(sharing.saveCatalogPage).not.toHaveBeenCalled();
   });
@@ -729,16 +729,17 @@ describe("public profile routes and controls", () => {
     render(<MemoryRouter><Draft /></MemoryRouter>);
     const input = await screen.findByRole("textbox", { name: "Public replay title" });
     expect(input).toHaveValue("Replay after move 9");
-    fireEvent.click(screen.getByRole("button", { name: "Choose opening" }));
+    fireEvent.click(screen.getByRole("button", { name: "Choose position" }));
     fireEvent.change(screen.getByRole("slider", { name: "Replay timeline" }), { target: { value: "0" } });
-    fireEvent.click(screen.getByRole("button", { name: "Use move 0" }));
+    fireEvent.click(screen.getByRole("button", { name: "Use this board" }));
     expect(screen.getByRole("textbox", { name: "Public replay title" })).toHaveValue("Replay after move 0");
     fireEvent.change(screen.getByRole("textbox", { name: "Public replay title" }), { target: { value: "Keep this title" } });
-    fireEvent.click(screen.getByRole("button", { name: "Choose opening" }));
+    fireEvent.click(screen.getByRole("button", { name: "Choose position" }));
     fireEvent.change(screen.getByRole("slider", { name: "Replay timeline" }), { target: { value: "4" } });
     fireEvent.keyDown(screen.getByRole("slider"), { key: "Escape" });
     expect(screen.getByRole("textbox", { name: "Public replay title" })).toHaveValue("Keep this title");
-    expect(screen.getByRole("group", { name: "Publication preview" })).toHaveTextContent("Move 0 / 9");
+    expect(screen.getByText("Empty board")).toBeVisible();
+    expect(screen.getByRole("group", { name: "Publication preview" })).toHaveTextContent("Your recorded name links to your public profile.");
     fireEvent.click(screen.getByRole("button", { name: "Back to replay" }));
     expect(screen.getByRole("button", { name: "Keep editing" })).toHaveFocus();
     expect(close).not.toHaveBeenCalled();

@@ -40,15 +40,15 @@ export function AnalysisHowToReadSection() {
 const rankingTerms = [
   {
     title: "Score",
-    body: "Win = 1 point, draw = 0.5. Open a row to compare that bot against each opponent.",
+    body: "A win earns one point and a draw earns half. Open a row to see how the bot scored against each opponent.",
   },
   {
     title: "Elo",
-    body: "Relative rating within this report only. Shuffled Elo averages repeated passes over randomized match order.",
+    body: "Shuffled Elo is the average rating across different orders of the same games. It compares bots in this tournament.",
   },
   {
     title: "Width",
-    body: "Average number of child moves searched after tactical filtering. The secondary pre value is width before trimming.",
+    body: "The average number of moves the bot explored at each step after filtering. The value marked “pre” shows how many it considered first.",
   },
   {
     title: "Games",
@@ -59,46 +59,46 @@ const rankingTerms = [
 const searchTerms = [
   {
     title: "Nodes",
-    body: "Average search nodes per move. Higher is not automatically better; it mainly explains cost.",
+    body: "The average number of positions the bot searched per move. A larger search takes more work and can still miss a good move.",
   },
   {
-    title: "Time Split",
+    title: "Time split",
     body: "Per-move CPU time split across move generation, ordering, scoring, threat detection, corridor proof, and remaining overhead.",
   },
   {
-    title: "Budget Hit",
-    body: "Share of moves cut off by the tournament CPU budget before search finished naturally.",
+    title: "Budget hit",
+    body: "The share of moves where the tournament’s time limit stopped the search.",
   },
   {
     title: "Proof",
-    body: "Corridor proof is the extra tactical verification pass used by proof-enabled variants.",
+    body: "Some bots spend extra time checking whether a tactical sequence is forced.",
   },
 ];
 
 const analysisTerms = [
   {
-    title: "Failure",
-    body: "What the losing side missed: a response, lethal prevention, or an escape. Unresolved games are labeled unclear or error.",
+    title: "Finding",
+    body: "A possible move survived a limited search. A confirmed defense breaks the sequence under review. Either move could still lose the game. A winning attack can start without a single identifiable mistake.",
   },
   {
-    title: "Lethal Onset",
-    body: "The ply where the position first became guaranteed lost under the analyzer model.",
+    title: "Winning threat",
+    body: "The move that created a threat the defender couldn’t stop in this line. A 4+3 creates a four and a three together.",
   },
   {
-    title: "Setup Corridor",
-    body: "The forced setup before onset. The length value counts that corridor, not the dead turns after the loss was already guaranteed.",
+    title: "Setup moves",
+    body: "The move numbers and length of the sequence leading to the winning threat. Each move places one stone.",
   },
   {
     title: "Frames",
-    body: "Open a game and read backward from the win. Boxes mark candidate replies or threat evidence; letters mark proof outcomes.",
+    body: "Read backward from the win. Boxes mark possible replies and the stones behind threats. The letters show what the search found.",
   },
 ];
 
 export function botReportIntro(view: BotReportView): string {
   if (view === "search") {
-    return "Per-move search cost profile. The time split shows where each config spends its compute budget.";
+    return "Longer bars mean the bot spent more time on each move. The colors show where that time went, from choosing moves to checking threats.";
   }
-  return "Round-robin bot results. Score is the primary outcome; shuffled Elo is a report-local stability check.";
+  return "We recalculated Elo with the games in different orders and ranked the bots by their average rating. Score is the percentage of available points earned. A win earns one point and a draw earns half.";
 }
 
 function TermRow({ title, body }: { title: string; body: string }) {

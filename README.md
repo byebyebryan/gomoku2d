@@ -2,68 +2,59 @@
 
 *An old favorite, built properly.*
 
-Play Gomoku and Renju in your browser, review how a game turned, and try
-another line. Gomoku2D combines configurable bots, tactical hints, replay
-analysis, and practice from earlier positions.
+Play Gomoku or Renju against a bot. Replay the finish, look for a turning
+point and try a different move.
 
-**[Play in your browser](https://gomoku2d.byebyebryan.com/)** — no account required.
+**[Play in your browser](https://gomoku2d.byebyebryan.com/)** · No account required
 
 [Rules](https://gomoku2d.byebyebryan.com/rules/) ·
 [Guide](https://gomoku2d.byebyebryan.com/guide/) ·
-[Dev site](https://gomoku2d.byebyebryan.com/dev/) ·
 [Docs](docs/README.md)
 
-Dev site source and review/export workflow: [maintainer contract](docs/reference/app/developer_area.md).
-The developer area is published in [v0.6.3](docs/archive/v0_6_3_release.md).
+[Explore the artwork, design reviews and bot experiments](https://gomoku2d.byebyebryan.com/dev/)
 
 [![CI](https://github.com/byebyebryan/gomoku2d/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/byebyebryan/gomoku2d/actions/workflows/ci.yml)
 
-![Branch from move 27 of a finished replay and play the winning move in a local match.](docs/assets/readme-gameplay.gif)
+![Play from move 27 of a replay and place the winning stone in a local game.](docs/assets/readme-gameplay.gif)
 
-Capture versions and sources are recorded in [media provenance](docs/assets/README.md).
-See [Project status](#project-status) for publication status.
+See [media provenance](docs/assets/README.md) for the version shown in each
+clip and [project status](#project-status) for the current release.
 
 ## Play
 
-- Start immediately against Easy, Normal, or Hard bots; no account is required.
-- Choose Freestyle or Renju, including recursive Renju forbidden-move checks.
+- Choose an Easy, Normal or Hard bot.
+- Play Freestyle or Renju. In Renju, the game checks for forbidden moves.
 - Tune bot depth, width, scoring, and proof options through advanced settings.
 - Enable hints for immediate threats, imminent threats, counter threats, and
   the stones behind them.
 - Play on desktop or portrait mobile with dedicated touch controls.
-- Keep history locally, or sign in with Google for private cloud continuity.
+- Keep games in your browser or sign in with Google to sync settings and game history.
 
 Bot decisions use the same tactical model as hints, replays, and the lab, so
 you can examine the threats behind a move.
 
 ## Analyze
 
-Replay Analysis walks backward from the ending through the losing side's
-decisions. It looks for forcing sequences and possible alternatives within a
-bounded tactical model:
+When a game has a winner, Replay Analysis works backward from the last stone.
+It looks for the threat that decided the game, the moves that set it up and
+the last chance to break that sequence.
 
-- **Combo onset:** the lethal threat that settled the result.
-- **Setup corridor:** the forced sequence that led into that threat.
-- **Last escape:** the latest position where the model finds a confirmed or
-  possible escape.
-- **Failure step:** the missed response, prevention, or escape when the analyzer
-  can classify one.
+An **E** marks a confirmed escape from the sequence the analyzer checked. A
+**P** marks a possible escape the search couldn’t rule out. Either move
+could still lose the game.
 
-The replay can still be scrubbed normally, and any eligible frame can become a
-new practice game.
-
-Analysis is bounded: a confirmed escape clears the modeled forcing corridor;
-a possible escape still needs verification. It is not a full-game solution.
+Step back to a position you want to try and choose **Play from here**.
+You take the side to move. You can also replay a draw and try another line.
 
 ![Replay Analysis steps back from a finished game and highlights threats at earlier moves.](docs/assets/readme-analysis.gif)
 
-## Keep And Share
+## Keep and share
 
 - Send a complete replay as a link, opening at a chosen move.
 - Keep private study copies in Saved replays with a title, note and opening
   position. Completed continuations appear in My games.
-- Publish selected own games and an optional dated statistics snapshot on a
-  public player profile.
+- Choose a public name and publish individual games. You can also share a
+  dated summary of My games, including games you haven’t published.
 
 [Example replays](https://gomoku2d.byebyebryan.com/guide/#examples) and short
 sharing help are available in Guide. Examples need no account.
@@ -72,27 +63,25 @@ sharing help are available in Guide. Examples need no account.
 
 ![Public player profile with an optional statistics snapshot and paged games.](docs/assets/readme-public-profile.png)
 
-## Inspect The System
+## Inside the game
 
-The Rust lab powers the browser bot, Replay Analysis, and the tactical
-vocabulary shared by the game. [Bot lab](https://gomoku2d.byebyebryan.com/lab/)
-lets you inspect bot rankings, search telemetry, and analyzed games.
-
-The curated report data retains its historical measurement dates and source
-provenance.
+The browser bot and Replay Analysis use the same Rust engine. In
+[Bot lab](https://gomoku2d.byebyebryan.com/lab/), compare the bots’ rankings
+and average search time per move. Review the turning points in
+selected games. Each report lists the date and engine revision for its run.
 
 ![The Lab report drills into bot rankings, search telemetry, and replay analysis examples.](docs/assets/readme-lab.gif)
 
-[Visual design](https://gomoku2d.byebyebryan.com/visuals/) presents the other half
-of the system: pixel sprites, icons, source sheets, design tokens, and the
-layering rules used on the board.
+[Visual design](https://gomoku2d.byebyebryan.com/visuals/) shows how sprites,
+icons, colors and type fit the board. Compare icons on the pixel grid or
+step through a sprite animation.
 
 ![The Visuals guide shows the pixel-art style system, icons, sprites, and source sheets.](docs/assets/readme-visuals.gif)
 
 [UI design](https://gomoku2d.byebyebryan.com/dev/reviews/core-screens-062/) brings
 together the screen reference, UI history and design reviews.
 
-## How It Was Built
+## How it was built
 
 Gomoku2D began as an unfinished project from nearly a decade ago and returned
 as a one-developer, agent-assisted production experiment. Agents made its
@@ -100,7 +89,7 @@ breadth practical across implementation, analysis, review, docs, reports, and
 release work. The human still owns the decisions that define the project:
 taste, scope, domain reasoning, and technical judgment.
 
-## Inside The Repository
+## Inside the repository
 
 ```text
 gomoku2d/
@@ -117,7 +106,7 @@ rendering, and cloud continuity. Start in
 analysis, evaluation, and the wasm bridge. Shared game facts originate in Rust;
 the web app presents them rather than maintaining a second rules model.
 
-## Run Locally
+## Run locally
 
 Install Node 24, Rust stable, and `wasm-pack`. From a fresh checkout:
 
@@ -135,7 +124,7 @@ The [web README](gomoku-web/README.md#local-development) covers optional cloud
 setup and rebuilding Wasm; the [testing guide](docs/reference/ops/testing.md)
 lists checks by area.
 
-## Project Status
+## Project status
 
 `v0.7.1` is published. Move numbers fit the existing stones, Replay Analysis
 shows the full desktop verdict, and the Visuals reference improves icon search
@@ -147,8 +136,10 @@ acceptance limits.
 [v0.7.1 changelog](CHANGELOG.md#071---2026-12-07) ·
 [Roadmap](docs/reference/product/roadmap.md)
 
-## Project References
+## Project references
 
+- [Dev site maintenance](docs/reference/app/developer_area.md) covers sources,
+  reviews and exports. The [Dev site launched in v0.6.3](docs/archive/v0_6_3_release.md).
 - [`gomoku-web/README.md`](gomoku-web/README.md): web app architecture, local
   development, build, and deploy notes.
 - [`gomoku-bot-lab/README.md`](gomoku-bot-lab/README.md): Rust workspace,

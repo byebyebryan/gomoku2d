@@ -80,7 +80,7 @@ describe("SettingsRoute", () => {
     renderSettingsRoute();
 
     await waitFor(() => {
-      expect(screen.queryByText(/^Current settings$/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/^Game settings$/)).not.toBeInTheDocument();
       expect(screen.queryByRole("group", { name: /freestyle normal bot/i })).not.toBeInTheDocument();
     });
   });
@@ -94,8 +94,8 @@ describe("SettingsRoute", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /renju/i }));
 
-    expect(await screen.findByText(/changes apply next game/i)).toBeInTheDocument();
-    expect(screen.queryByText(/^Current settings$/)).not.toBeInTheDocument();
+    expect(await screen.findByText(/changes for the next game/i)).toBeInTheDocument();
+    expect(screen.queryByText(/^Game settings$/)).not.toBeInTheDocument();
     expect(screen.queryByRole("group", { name: /renju normal bot/i })).not.toBeInTheDocument();
   });
 
@@ -103,7 +103,7 @@ describe("SettingsRoute", () => {
     mockSettingsMedia({ compact: true, touch: true });
     renderSettingsRoute();
 
-    expect(screen.getByRole("link", { name: "Back to Game" })).toHaveAttribute("href", "/match/local");
+    expect(screen.getByRole("link", { name: "Play" })).toHaveAttribute("href", "/match/local");
     expect(screen.getByRole("link", { name: "Profile" })).toHaveAttribute("href", "/profile");
     expect(screen.getByRole("link", { name: "Home" })).toHaveAttribute("href", "/");
   });
@@ -130,6 +130,8 @@ describe("SettingsRoute", () => {
 
     const immediate = screen.getByRole("group", { name: "Immediate hints" });
     const imminent = screen.getByRole("group", { name: "Imminent hints" });
+    expect(within(immediate).getByRole("button", { name: "Win + Block" })).toBeInTheDocument();
+    expect(within(imminent).getByRole("button", { name: "Threat + Counter threat" })).toBeInTheDocument();
     expect(within(imminent).getByRole("button", { name: "Threat" })).toBeInTheDocument();
     const evidence = screen.getByRole("group", { name: "Evidence hints" });
 
@@ -165,10 +167,12 @@ describe("SettingsRoute", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /custom/i }));
     fireEvent.click(screen.getByRole("button", { name: "D5" }));
+    expect(screen.getByText(/D5 allows W8 or W16/)).toBeVisible();
 
     expect(screen.getByRole("button", { name: "full" })).toBeDisabled();
 
     fireEvent.click(screen.getByRole("button", { name: "D7" }));
+    expect(screen.getByText(/D7 uses W8/)).toBeVisible();
 
     expect(screen.getByRole("button", { name: "W16" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "full" })).toBeDisabled();
@@ -187,12 +191,12 @@ describe("SettingsRoute", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /renju/i }));
 
-    expect(screen.getByText(/changes apply next game/i)).toBeInTheDocument();
+    expect(screen.getByText(/changes for the next game/i)).toBeInTheDocument();
     expect(screen.getAllByRole("link", { name: /back to game/i })[0]).toHaveAttribute("href", "/match/local");
 
     const confirm = vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true);
     vi.stubGlobal("confirm", confirm);
-    const restart = screen.getByRole("button", { name: /start new game/i });
+    const restart = screen.getByRole("button", { name: /^new game$/i });
     fireEvent.click(restart);
     expect(matchStore.getState()).toMatchObject({
       currentVariant: "freestyle",

@@ -40,10 +40,10 @@ for (const [width, fontSize] of [[320, "100%"], [640, "200%"]] as const) {
       expect(height).toBeLessThanOrEqual(lineHeight * 2 + 1);
       expect(await name.getAttribute("title")).toBe(await name.textContent());
     }
-    await expect(page.getByRole("button", { name: "Play From Here", exact: true })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "Play from here", exact: true })).toBeDisabled();
     await page.getByRole("button", { name: "Share replay", exact: true }).click();
     await expect(page.getByRole("textbox", { name: "Replay link", exact: true })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Play From Here", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Play from here", exact: true })).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(2);
     await page.addScriptTag({ content: axe.source });
     const report = await page.evaluate(async () => {

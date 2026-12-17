@@ -105,9 +105,10 @@ and clears them when a new round starts.
 
 ## Replay Analysis
 
-Replay Analysis is intentionally progressive. The product enters it from
-end-game `Analyze` or Profile `Inspect`, then streams analysis while preserving
-normal replay navigation:
+Open a finished game with `Analyze` after a win or loss, `Replay` after a draw,
+or `Inspect` in My games. The viewer shows the recorded result on the final
+board immediately. For games with a winner, analysis streams in while the
+player moves through the replay.
 
 ```text
 SavedMatchV2
@@ -130,9 +131,9 @@ published lab artifact; the Replay page runs the same analyzer in wasm.
 
 The [example corpus](replay_examples.md) copies only two complete move sequences
 and small content metadata from that report. It preserves bot participants,
-uses the ordinary portable codec/viewer and adds no cloud or played-history
-side effects on open. Chosen example plies are link viewing state, not saved
-library metadata.
+uses the ordinary portable codec and viewer, and can cache analysis locally.
+Opening either example leaves My games and Saved replays unchanged. The link
+selects the opening position. A new private copy defaults to the final board.
 
 ## Board Rendering
 

@@ -94,9 +94,16 @@
 
 .resetConfirmText {
   margin: 0;
+  overflow-wrap: anywhere;
   color: var(--text);
   font-size: var(--type-meta);
-  line-height: 1.24;
+  line-height: 1.4;
+}
+
+.resetConfirm :global(.uiAction) {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .resetConfirmActions {
@@ -106,7 +113,7 @@
 
 .resetConfirmPrimaryActions {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
   gap: 10px;
 }
 
@@ -214,6 +221,7 @@
 
 .recordHeader {
   display: flex;
+  flex-wrap: wrap;
   min-width: 0;
   align-items: baseline;
   gap: 12px;
@@ -229,7 +237,14 @@
   font-size: var(--type-meta);
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  white-space: nowrap;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.historyNotice {
+  margin: 12px 0;
+  color: var(--text-soft);
+  line-height: 1.45;
 }
 
 .historySyncStatusBusy {

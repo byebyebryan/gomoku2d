@@ -53,12 +53,13 @@ type HistorySyncTone = "busy" | "error" | "pending" | "synced";
 type ProfileDangerAction = "delete" | "reset";
 
 class ProfileActionAccountChanged extends Error {
-  constructor() { super("Account changed before cleanup finished. Sign in to the original account and retry; some cleanup may already have completed."); }
+  constructor() { super("Account changed before cleanup finished. Sign in to the original account and retry. Some cleanup may already be complete."); }
 }
 
 interface HistorySyncStatus {
   label: string;
   tone: HistorySyncTone;
+  notice?: string;
 }
 
 const HISTORY_VISIBLE_BATCH_SIZE = 16;
@@ -118,6 +119,8 @@ function historySideLabel(side: SavedMatchSide | null): "Black" | "White" | "Unk
 function historySyncStatus({
   authStatus,
   hasCloudHistoryLoaded,
+  profileHistoryMatchesCache,
+  hasGames,
   hasPendingError,
   loadStatus,
   pendingCount,
@@ -127,6 +130,8 @@ function historySyncStatus({
 }: {
   authStatus: ReturnType<typeof cloudAuthStore.getState>["status"];
   hasCloudHistoryLoaded: boolean;
+  profileHistoryMatchesCache: boolean;
+  hasGames: boolean;
   hasPendingError: boolean;
   loadStatus: ReturnType<typeof cloudHistoryStore.getState>["loadStatus"];
   pendingCount: number;
@@ -134,39 +139,55 @@ function historySyncStatus({
   promotionStatus: ReturnType<typeof cloudPromotionStore.getState>["status"];
   syncStatus: ReturnType<typeof cloudHistoryStore.getState>["syncStatus"];
 }): HistorySyncStatus | null {
-  if (authStatus !== "signed_in") {
-    return null;
-  }
+  const loading: HistorySyncStatus = {
+    label: "Checking games",
+    tone: "busy",
+    notice: hasGames
+      ? "Showing games on this device while we check your account."
+      : "Loading your games…",
+  };
+  if (authStatus === "loading") return loading;
+  if (authStatus !== "signed_in") return null;
 
-  if (profileStatus === "loading" || loadStatus === "loading") {
-    return { label: "Loading", tone: "busy" };
+  if (profileStatus === "error" && loadStatus === "ready" && hasCloudHistoryLoaded) {
+    return {
+      label: "Check failed",
+      tone: "error",
+      notice: hasGames
+        ? "We couldn’t check your account. Showing games on this device."
+        : "We couldn’t check your account. Reload the page to try again.",
+    };
   }
-
-  if (
-    loadStatus === "error"
-    || promotionStatus === "error"
-    || hasPendingError
-  ) {
-    return { label: "Retrying", tone: "error" };
+  if (profileStatus === "error" || loadStatus === "error") {
+    return {
+      label: "Load failed",
+      tone: "error",
+      notice: hasGames
+        ? "We couldn’t load your account games. Showing games on this device."
+        : "We couldn’t load your account games. Check your connection and reload the page.",
+    };
   }
+  if (profileStatus !== "ready" || loadStatus !== "ready" || !hasCloudHistoryLoaded) return loading;
 
-  if (!hasCloudHistoryLoaded) {
-    return { label: "Loading", tone: "busy" };
-  }
-
+  // Queued games can displace older replays from a full cache until sync finishes.
+  const notice = profileHistoryMatchesCache ? undefined : "Totals are unavailable until your games sync.";
   if (syncStatus === "syncing" || promotionStatus === "promoting") {
-    return { label: "Syncing", tone: "busy" };
+    return { label: "Syncing games…", tone: "busy", notice };
   }
-
+  if (promotionStatus === "error" || hasPendingError || (syncStatus === "error" && pendingCount > 0)) {
+    return { label: "Game sync failed", tone: "error", notice };
+  }
   if (pendingCount > 0) {
-    return { label: "Queued", tone: "pending" };
+    return { label: "Waiting to sync", tone: "pending", notice };
   }
-
-  if (profileStatus === "ready") {
-    return { label: "Synced", tone: "synced" };
+  if (!profileHistoryMatchesCache) {
+    return {
+      label: "Games may be out of date",
+      tone: "pending",
+      notice: "Your account and this device show different games. Reload the page to check again.",
+    };
   }
-
-  return null;
+  return { label: syncStatus === "error" ? "Games loaded" : "Games synced", tone: "synced" };
 }
 
 function cloudStateLabel(
@@ -195,55 +216,23 @@ function cloudStateLabel(
 function cloudCopyText({
   authStatus,
   hasCloudIdentity,
-  localMatchesSynced,
   promotionStatus,
   profileStatus,
 }: {
   authStatus: ReturnType<typeof cloudAuthStore.getState>["status"];
   hasCloudIdentity: boolean;
-  localMatchesSynced: number;
   promotionStatus: ReturnType<typeof cloudPromotionStore.getState>["status"];
   profileStatus: ReturnType<typeof cloudProfileStore.getState>["status"];
 }): string {
-  if (authStatus === "unconfigured") {
-    return "Cloud sync unavailable.";
-  }
-
-  if (authStatus === "loading") {
-    return "Checking cloud sync...";
-  }
-
-  if (authStatus === "error") {
-    return "Sign-in unavailable.";
-  }
-
-  if (!hasCloudIdentity) {
-    if (authStatus === "signed_in" || profileStatus === "loading") {
-      return "Loading cloud profile...";
-    }
-
-    if (profileStatus === "error") {
-      return "Cloud profile unavailable.";
-    }
-
-    return "Sign in to sync this profile and its history.";
-  }
-
-  if (promotionStatus === "promoting") {
-    return "Syncing local history...";
-  }
-
-  if (promotionStatus === "error") {
-    return "Sync will retry.";
-  }
-
-  if (promotionStatus === "complete") {
-    return localMatchesSynced > 0
-      ? "Local history synced to cloud."
-      : "Cloud sync is on.";
-  }
-
-  return "Cloud sync is on.";
+  if (authStatus === "unconfigured") return "Cloud sync unavailable.";
+  if (authStatus === "loading") return "Checking your account…";
+  if (authStatus === "error") return "Sign-in unavailable.";
+  if (authStatus !== "signed_in") return "Sign in with Google to sync settings and game history.";
+  if (profileStatus === "error") return "We couldn’t load your account settings.";
+  if (!hasCloudIdentity || profileStatus !== "ready") return "Loading your profile…";
+  if (promotionStatus === "promoting") return "Syncing games from this device…";
+  if (promotionStatus === "error") return "We couldn’t sync games from this device.";
+  return "Sync is on for settings and game history.";
 }
 
 function cloudTitleText({
@@ -443,8 +432,7 @@ export function ProfileRoute() {
     ?? cloudHistory.errorMessage;
   const cloudText = cloudCopyText({
     authStatus: cloudAuth.status,
-    hasCloudIdentity: Boolean(cloudIdentity),
-    localMatchesSynced: cloudPromotion.result?.localMatchesSynced ?? 0,
+    hasCloudIdentity: cloudIdentity?.uid === uid,
     promotionStatus: cloudPromotion.status,
     profileStatus: cloudProfile.status,
   });
@@ -454,9 +442,16 @@ export function ProfileRoute() {
   useEffect(() => {
     if (cloudError || profileActionError) setAccountOpen(true);
   }, [cloudError, profileActionError]);
+  const cachedMatchIds = new Set(cloudUserCache?.cachedMatches.map((match) => match.id) ?? []);
+  const currentProfileMatchIds = cloudProfile.profile?.matchHistory.replayMatches
+    .filter((match) => savedMatchIsAfterReset(match, cloudProfile.profile?.resetAt))
+    .map((match) => match.id) ?? [];
+  const profileHistoryMatchesCache = currentProfileMatchIds.every((matchId) => cachedMatchIds.has(matchId));
   const historyStatus = historySyncStatus({
     authStatus: cloudAuth.status,
-    hasCloudHistoryLoaded: Boolean(cloudUserCache?.loadedAt),
+    hasCloudHistoryLoaded: Boolean(cloudUserCache?.loadedAt && cloudProfile.profile?.uid === uid),
+    profileHistoryMatchesCache,
+    hasGames: history.length > 0,
     hasPendingError: hasPendingCloudMatchError,
     loadStatus: cloudHistory.loadStatus,
     pendingCount: pendingCloudMatchCount,
@@ -477,11 +472,6 @@ export function ProfileRoute() {
     ].join(" ")
     : "";
   const signedIn = cloudAuth.status === "signed_in" && Boolean(cloudAuth.user);
-  const cachedMatchIds = new Set(cloudUserCache?.cachedMatches.map((match) => match.id) ?? []);
-  const currentProfileMatchIds = cloudProfile.profile?.matchHistory.replayMatches
-    .filter((match) => savedMatchIsAfterReset(match, cloudProfile.profile?.resetAt))
-    .map((match) => match.id) ?? [];
-  const profileHistoryMatchesCache = currentProfileMatchIds.every((matchId) => cachedMatchIds.has(matchId));
   const statsReady = Boolean(
     signedIn
     && cloudProfile.status === "ready"
@@ -498,21 +488,15 @@ export function ProfileRoute() {
   );
   const statsBlocker = !signedIn
     ? "Sign in before sharing public statistics."
-    : cloudProfile.status !== "ready" || cloudProfile.profile?.uid !== cloudAuth.user?.uid
-      ? "Wait for this account’s cloud profile to load."
-      : cloudHistory.loadStatus !== "ready" || !cloudUserCache?.loadedAt
-        ? "Wait for this account’s private game history to finish loading."
-        : !profileHistoryMatchesCache
-          ? "Wait for the loaded game history to match this account’s cloud profile."
-        : cloudPromotion.status === "promoting"
-          ? "Wait for local history promotion to finish."
-          : cloudPromotion.status === "error"
-            ? "Resolve the history promotion error before sharing statistics."
-            : cloudHistory.syncStatus === "syncing" || pendingCloudMatchCount > 0
-              ? "Wait for pending game history sync to finish."
-              : cloudHistory.syncStatus === "error" || hasPendingCloudMatchError
-                ? "Resolve the game history sync error before sharing statistics."
-                : "Your complete game history is not ready to share.";
+    : cloudProfile.status === "error" || cloudHistory.loadStatus === "error"
+      ? "We couldn’t check your account games. Reload Profile before sharing statistics."
+      : cloudPromotion.status === "error" || cloudHistory.syncStatus === "error" || hasPendingCloudMatchError
+        ? "We couldn’t sync your games. Check your connection before sharing statistics."
+        : cloudPromotion.status === "promoting" || cloudHistory.syncStatus === "syncing" || pendingCloudMatchCount > 0
+          ? "Wait for your games to sync before sharing statistics."
+          : cloudProfile.status === "ready" && cloudHistory.loadStatus === "ready" && !profileHistoryMatchesCache
+            ? "Your game totals may be out of date. Reload the page before sharing statistics."
+            : "Wait for your account games to load before sharing statistics.";
 
   const navigateFromHistory = useCallback((
     action: MyGamesReplayReturn["action"],
@@ -629,12 +613,10 @@ export function ProfileRoute() {
     profileActionBusy
     || cloudAuth.status === "loading"
     || (signedIn && cloudProfile.status === "loading");
-  const confirmationText = confirmingProfileAction === "delete"
-    ? "Delete your cloud profile, history, saved replays, public name, shared statistics and publications, then sign out? Local copies stay on this device. Empty revision markers remain to block stale writes. Copied replay links still work."
-    : signedIn
-      ? "Reset private settings, games and saved replays here and in the cloud? Local replay analyses are cleared. Your public profile, shared statistics and publications stay unchanged; empty cloud revision markers remain."
-      : "Reset this profile? This clears settings, games, saved replays and replay analyses on this device.";
-  const confirmationButtonText = confirmingProfileAction === "delete" ? "Delete" : "Reset";
+  const resetText = signedIn
+    ? "Reset private settings, games and saved replays here and in your account? This clears cached analysis. Guest replays, your public profile, statistics and listings stay as they are."
+    : "Reset this local profile? This clears its settings, games, guest replays and cached analysis in this browser.";
+  const confirmationButtonText = confirmingProfileAction === "delete" ? "Delete cloud data" : "Reset";
 
   function resetLocalProfileData(): void {
     const localStore = localProfileStore.getState();
@@ -843,7 +825,25 @@ export function ProfileRoute() {
               {profileActionError ? <p role="alert">{profileActionError}</p> : null}
               {confirmingProfileAction ? (
                 <div className={styles.resetConfirm}>
-                  <p className={styles.resetConfirmText}>{confirmationText}</p>
+                  {signedIn && <p className={styles.resetConfirmText}>Signed in as <strong>{cloudAuth.user?.displayName}</strong></p>}
+                  {confirmingProfileAction === "delete" ? (
+                    <>
+                      <strong>Delete your cloud data and sign out?</strong>
+                      <p className={styles.resetConfirmText}>
+                        This removes your Gomoku2D cloud profile, games, saved replays, public name, statistics and listings.
+                        Empty records remain to block outdated updates.
+                      </p>
+                      <p className={styles.resetConfirmText}>
+                        This browser clears downloaded account history and pending history updates.
+                        Locally saved games and replay copies stay here. Review account copies before uploading them again.
+                      </p>
+                      <p className={styles.resetConfirmText}>
+                        Copied replay links still work. Your Google account is unaffected.
+                      </p>
+                    </>
+                  ) : (
+                    <p className={styles.resetConfirmText}>{resetText}</p>
+                  )}
                   <div className={styles.resetConfirmActions}>
                     <div className={styles.resetConfirmPrimaryActions}>
                       <button
@@ -877,7 +877,7 @@ export function ProfileRoute() {
                         }}
                         type="button"
                       >
-                        <Icon name="trash" /><span className="uiActionLabel">Delete Cloud</span>
+                        <Icon name="trash" /><span className="uiActionLabel">Delete cloud data…</span>
                       </button>
                     ) : null}
                   </div>
@@ -893,7 +893,7 @@ export function ProfileRoute() {
                   type="button"
                 >
                   <Icon className="uiIconDesktop" name="reset" />
-                  <span className="uiActionLabel">Reset Profile</span>
+                  <span className="uiActionLabel">{signedIn ? "Reset private data" : "Reset profile"}</span>
                 </button>
               )}
             </section>
@@ -924,10 +924,12 @@ export function ProfileRoute() {
               statsBlocker={statsBlocker}
             />
           ) : activeTab === 'saved' ? <ReplayLibraryPanel /> : <>
-          <div className={styles.summaryGrid}>
+          {historyStatus?.notice ? (
+            <p className={styles.historyNotice} role="status">{historyStatus.notice}</p>
+          ) : <div className={styles.summaryGrid}>
             <article className={styles.summaryTile}>
               <span className={styles.summaryValue}>{stats.matches}</span>
-              <span className={styles.summaryLabel}>Matches</span>
+              <span className={styles.summaryLabel}>Games</span>
             </article>
             <article className={styles.summaryTile}>
               <span className={styles.summaryValue}>{stats.wins}</span>
@@ -941,7 +943,7 @@ export function ProfileRoute() {
               <span className={styles.summaryValue}>{stats.draws}</span>
               <span className={styles.summaryLabel}>Draws</span>
             </article>
-          </div>
+          </div>}
           <div
             className={`${styles.historyHead} ${
               history.length === 0 ? styles.historyHeadEmpty : ""
@@ -973,12 +975,12 @@ export function ProfileRoute() {
                   />
                 ))}
               </ol>
-            ) : (
+            ) : historyStatus?.notice ? null : (
               <div className={styles.historyEmpty}>
                 <div className={styles.historyEmptyCopy}>
-                  <p className={styles.historyEmptyTitle}>No matches yet</p>
+                  <p className={styles.historyEmptyTitle}>{stats.matches ? "No replays available" : "No games yet"}</p>
                   <p className={styles.historyEmptyText}>
-                    Finish a game to inspect it here.
+                    Finish a game to replay it here.
                   </p>
                 </div>
                 <Link className="uiAction uiActionPrimary" to="/match/local">

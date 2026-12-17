@@ -290,9 +290,9 @@ async function waitForFonts(page) {
 /** @param {Page} page */
 async function waitForReplayAnalysis(page) {
   await page.waitForFunction(() => {
-    const status = document.querySelector('[data-testid="replay-analysis-status"]');
-    const text = status?.textContent ?? "";
-    return status && !/analyzing|loading|checking|tracing/i.test(text);
+    // The recorded result can appear before the search finishes.
+    const detail = document.querySelector('[data-testid="replay-analysis-detail"]')?.textContent?.trim();
+    return Boolean(detail && !/analyzing|checking move|looking for a turning point/i.test(detail));
   }, undefined, { timeout: 120_000 });
 }
 
@@ -306,7 +306,7 @@ async function goToReplayMove(page, moveLabel) {
     if (current === moveLabel) {
       return;
     }
-    await page.getByRole("button", { name: "Previous turn" }).click();
+    await page.getByRole("button", { name: "Back 2 moves" }).click();
     await page.waitForTimeout(250);
   }
   throw new Error(`Could not reach replay frame ${moveLabel}`);
@@ -383,8 +383,8 @@ async function captureGameplayScene(page, state, targetFrameDir, matchReport) {
   await page.locator("canvas").first().waitFor({ state: "visible" });
   await waitForReplayAnalysis(page);
   await goToReplayMove(page, `Move ${gameplayStartMoveIndex} / ${matchReport.move_cells.length}`);
-  await page.getByRole("button", { name: "Play From Here" }).click();
-  await page.getByRole("heading", { name: "Local Match" }).waitFor();
+  await page.getByRole("button", { name: "Play from here" }).click();
+  await page.getByRole("heading", { name: "Local game" }).waitFor();
   await page.locator("canvas").first().waitFor({ state: "visible" });
   await waitForFonts(page);
   const canvas = page.locator("canvas").first();
@@ -423,8 +423,8 @@ async function captureOgBoardScene(page) {
   await waitForReplayAnalysis(page);
   await waitForFonts(page);
   await goToReplayMove(page, "Move 26 / 28");
-  await page.getByRole("button", { name: "Play From Here" }).click();
-  await page.getByRole("heading", { name: "Local Match" }).waitFor();
+  await page.getByRole("button", { name: "Play from here" }).click();
+  await page.getByRole("heading", { name: "Local game" }).waitFor();
   await page.locator("canvas").first().waitFor({ state: "visible" });
   await waitForFonts(page);
   const canvas = page.locator("canvas").first();
@@ -447,7 +447,7 @@ async function captureOgBoardScene(page) {
  * @param {string} moveLabel
  */
 async function stepReplayBackward(page, moveLabel) {
-  await page.getByRole("button", { name: "Previous turn" }).click();
+  await page.getByRole("button", { name: "Back 2 moves" }).click();
   for (let attempts = 0; attempts < 12; attempts += 1) {
     const current = (await page.getByTestId("replay-move-count").textContent())?.trim();
     if (current === moveLabel) {
@@ -485,11 +485,10 @@ async function captureReplayScene(page, state, targetFrameDir) {
  * @param {"Ranking" | "Search" | "Analysis"} tabName
  */
 async function waitForLabTab(page, tabName) {
-  await page.getByRole("tab", { name: tabName }).waitFor({ state: "visible" });
-  await page.waitForFunction((name) => {
-    const selected = document.querySelector('[role="tab"][aria-selected="true"]');
-    return selected?.textContent?.trim() === name;
-  }, tabName);
+  await page.getByRole("navigation", { name: "Bot lab views" })
+    .getByRole("link", { name: tabName })
+    .and(page.locator('[aria-current="page"]'))
+    .waitFor({ state: "visible" });
 }
 
 /** @param {import("@playwright/test").Locator} details */
@@ -510,7 +509,7 @@ async function captureLabScene(page, state, targetFrameDir) {
   await page.goto(urlFor("/lab/"));
   await waitForFonts(page);
   await waitForLabTab(page, "Ranking");
-  await page.getByRole("heading", { name: "Results" }).waitFor({ state: "visible" });
+  await page.getByRole("heading", { name: "Bot rankings" }).waitFor({ state: "visible" });
   await frameCapture(page, state, targetFrameDir, 12);
 
   const rankingPanel = page.locator('section[data-view="ranking"]');
@@ -531,9 +530,9 @@ async function captureLabScene(page, state, targetFrameDir) {
   await finishedBoard.scrollIntoViewIfNeeded();
   await frameCapture(page, state, targetFrameDir, 16);
 
-  await page.getByRole("tab", { name: "Search" }).click();
+  await page.getByRole("link", { name: "Search" }).click();
   await waitForLabTab(page, "Search");
-  await page.getByRole("heading", { name: "Results" }).waitFor({ state: "visible" });
+  await page.getByRole("heading", { name: "Search time per move" }).waitFor({ state: "visible" });
   await frameCapture(page, state, targetFrameDir, 8);
   for (let index = 0; index < 4; index += 1) {
     await page.mouse.wheel(0, 220);
@@ -541,10 +540,10 @@ async function captureLabScene(page, state, targetFrameDir) {
   }
   await frameCapture(page, state, targetFrameDir, 5);
 
-  await page.getByRole("tab", { name: "Analysis" }).click();
+  await page.getByRole("link", { name: "Analysis" }).click();
   await waitForLabTab(page, "Analysis");
   await page.locator('section[data-view="analysis"]').waitFor({ state: "visible" });
-  await page.getByRole("heading", { name: "Results" }).waitFor({ state: "visible" });
+  await page.getByRole("heading", { name: "Turning points" }).waitFor({ state: "visible" });
   await frameCapture(page, state, targetFrameDir, 8);
 
   const targetPair = page
@@ -581,17 +580,16 @@ async function captureLabScene(page, state, targetFrameDir) {
  * @param {"Style" | "Icons" | "Sprites"} tabName
  */
 async function waitForVisualsTab(page, tabName) {
-  await page.getByRole("tab", { name: tabName }).waitFor({ state: "visible" });
-  await page.waitForFunction((name) => {
-    const selected = document.querySelector('[role="tab"][aria-selected="true"]');
-    return selected?.textContent?.trim() === name;
-  }, tabName);
+  await page.getByRole("navigation", { name: "Asset views" })
+    .getByRole("link", { name: tabName })
+    .and(page.locator('[aria-current="page"]'))
+    .waitFor({ state: "visible" });
 }
 
 /** @param {Page} page */
 async function scrollVisualsToTop(page) {
   await page.evaluate(() => {
-    document.querySelector("main")?.scrollTo({ top: 0 });
+    document.querySelector(".dev-page")?.scrollTo({ top: 0 });
   });
 }
 
@@ -618,24 +616,24 @@ async function captureVisualsScene(page, state, targetFrameDir) {
   await page.goto(urlFor("/visuals/"));
   await waitForFonts(page);
   await waitForVisualsTab(page, "Style");
-  await page.getByRole("heading", { name: "Style Guide" }).waitFor({ state: "visible" });
+  await page.getByRole("heading", { name: "How the board is drawn", exact: true }).waitFor({ state: "visible" });
   await frameCapture(page, state, targetFrameDir, 9);
   await captureWheelScroll(page, state, targetFrameDir, 5, 260);
   await frameCapture(page, state, targetFrameDir, 5);
 
-  await page.getByRole("tab", { name: "Icons" }).click();
+  await page.getByRole("link", { name: "Icons" }).click();
   await waitForVisualsTab(page, "Icons");
   await scrollVisualsToTop(page);
-  await page.getByRole("heading", { name: "Icons" }).waitFor({ state: "visible" });
-  await page.locator('[aria-labelledby="visuals-tab-icons"] img').first().waitFor({ state: "visible" });
+  await page.getByRole("heading", { name: "Icons", exact: true }).waitFor({ state: "visible" });
+  await page.locator('.asset-icon-inspection svg').first().waitFor({ state: "visible" });
   await frameCapture(page, state, targetFrameDir, 10);
   await captureWheelScroll(page, state, targetFrameDir, 5, 260);
   await frameCapture(page, state, targetFrameDir, 5);
 
-  await page.getByRole("tab", { name: "Sprites" }).click();
+  await page.getByRole("link", { name: "Sprites" }).click();
   await waitForVisualsTab(page, "Sprites");
   await scrollVisualsToTop(page);
-  await page.getByRole("heading", { name: "Sprites" }).waitFor({ state: "visible" });
+  await page.getByRole("heading", { name: "Sprites", exact: true }).waitFor({ state: "visible" });
   await page.waitForTimeout(700);
   await frameCapture(page, state, targetFrameDir, 10);
   await captureWheelScroll(page, state, targetFrameDir, 8, 300);
@@ -787,28 +785,31 @@ async function main() {
   const gameplayMatchReport = await analysisFixtureMatch(gameplayAnalysisPath);
   const analysisMatchReport = await analysisFixtureMatch(replayAnalysisPath);
   const browser = await chromium.launch({ headless: true });
-  const context = await browser.newContext({
-    deviceScaleFactor: 1,
-    viewport,
-  });
-  await installSeed(context, [
-    { id: gameplayReplayId, matchReport: gameplayMatchReport },
-    { id: analysisReplayId, matchReport: analysisMatchReport },
-  ]);
-  const page = await context.newPage();
-  page.setDefaultTimeout(45_000);
+  try {
+    const context = await browser.newContext({
+      deviceScaleFactor: 1,
+      viewport,
+    });
+    await installSeed(context, [
+      { id: gameplayReplayId, matchReport: gameplayMatchReport },
+      { id: analysisReplayId, matchReport: analysisMatchReport },
+    ]);
+    const page = await context.newPage();
+    page.setDefaultTimeout(45_000);
 
-  await captureGameplayScene(page, { frame: 0 }, gameplayFrameDir, gameplayMatchReport);
-  await captureReplayScene(page, { frame: 0 }, analysisFrameDir);
-  await captureOgBoardScene(page);
-  await captureLabScene(page, { frame: 0 }, labFrameDir);
-  await captureVisualsScene(page, { frame: 0 }, visualsFrameDir);
-  await renderGif(gameplayFrameDir, output.gameplayGif, "readme-gameplay", gameplayGifFps);
-  await renderGif(analysisFrameDir, output.analysisGif, "readme-analysis", analysisGifFps);
-  await renderGif(labFrameDir, output.labGif, "readme-lab", labGifFps);
-  await renderGif(visualsFrameDir, output.visualsGif, "readme-visuals", visualsGifFps);
-  await renderOgImage(browser);
-  await browser.close();
+    await captureGameplayScene(page, { frame: 0 }, gameplayFrameDir, gameplayMatchReport);
+    await captureReplayScene(page, { frame: 0 }, analysisFrameDir);
+    await captureOgBoardScene(page);
+    await captureLabScene(page, { frame: 0 }, labFrameDir);
+    await captureVisualsScene(page, { frame: 0 }, visualsFrameDir);
+    await renderGif(gameplayFrameDir, output.gameplayGif, "readme-gameplay", gameplayGifFps);
+    await renderGif(analysisFrameDir, output.analysisGif, "readme-analysis", analysisGifFps);
+    await renderGif(labFrameDir, output.labGif, "readme-lab", labGifFps);
+    await renderGif(visualsFrameDir, output.visualsGif, "readme-visuals", visualsGifFps);
+    await renderOgImage(browser);
+  } finally {
+    await browser.close();
+  }
 
   console.log(`Generated ${repoPath(output.gameplayGif)}`);
   console.log(`Generated ${repoPath(output.analysisGif)}`);

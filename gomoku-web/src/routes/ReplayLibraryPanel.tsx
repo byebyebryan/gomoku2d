@@ -3,11 +3,13 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useStore } from "zustand";
 
 import { cloudAuthStore } from "../cloud/auth_store";
+import { replayPositionLabel, replayRowTitles } from "../replay/local_replay";
 import { decodePortableReplay } from "../replay/portable_replay_codec";
 import type { PortableReplayV1 } from "../replay/portable_replay";
 import { currentReplayLibraryOwner, replayLibraryStore } from "../replay/replay_library_store";
 import {
-  commitReplayLibraryMerge, EMPTY_LIBRARY_SYNC, planReplayLibraryMerge, replayLibrarySync, type ReplayLibraryMergePlan,
+  commitReplayLibraryMerge, EMPTY_LIBRARY_SYNC, planReplayLibraryMerge, replayLibrarySync,
+  type LibrarySyncUser, type ReplayLibraryMergePlan,
 } from "../replay/replay_library_sync";
 import {
   commitGuestReplayImport, planGuestReplayImport, saveReplayCopy, type ReplayLibraryImportPlan,
@@ -27,7 +29,11 @@ function useOwner() {
   return currentReplayLibraryOwner();
 }
 
-export function SaveReplayButton({ replay, fingerprint }: { replay: PortableReplayV1; fingerprint: string }) {
+export function SaveReplayButton({ replay, fingerprint, moveIndex }: {
+  replay: PortableReplayV1;
+  fingerprint: string;
+  moveIndex?: number;
+}) {
   const owner = useOwner();
   const authStatus = useStore(cloudAuthStore, (state) => state.status);
   const bucket = useStore(replayLibraryStore, (state) => state.owners[owner]);
@@ -40,20 +46,27 @@ export function SaveReplayButton({ replay, fingerprint }: { replay: PortableRepl
   const saved = bucket?.entries.some((entry) => entry.fingerprint === fingerprint);
   const cloudSaved = saved && owner !== "guest" && !bucket?.dirty && sync.loaded && sync.status === "synced";
   const sessionOnly = !cloudSaved && (saved ? bucket?.durable === false : volatile);
+  const awayFromEnd = (moveIndex ?? replay.viewPly ?? replay.moves.length) < replay.moves.length;
   let saveMessage = "";
   if (cloudSaved) {
-    saveMessage = "Saved in your account library.";
-    if (storageError) saveMessage += " A copy could not be stored on this device.";
+    saveMessage = "Saved to your account.";
+    if (storageError) saveMessage += " This browser couldn’t save a copy.";
   } else if (sessionOnly) {
     saveMessage = saved
-      ? "Saved for this session only. This copy will be lost when you reload or close this tab. Keep the replay link to open it again."
-      : "Device storage is unavailable. Saving keeps a copy for this session only; keep the replay link to open it again.";
-    if (owner !== "guest") saveMessage += " Account sync has not been confirmed. Open Saved replays in Profile to review.";
+      ? "Saved in this tab only. Keep the link before you reload or close the tab."
+      : "Storage is unavailable. A new copy will last only until you reload or close this tab. Keep the replay link.";
+    if (owner !== "guest") saveMessage += " Account sync hasn’t been confirmed. Check Saved replays in Profile.";
   } else if (saved) {
-    saveMessage = owner === "guest" ? "Saved on this device"
-      : bucket?.dirty
-        ? "Saved on this device; account sync is pending. Open Saved replays in Profile to review."
-        : "Saved on this device; open Saved replays to confirm cloud copies.";
+    if (owner === "guest") saveMessage = "Saved in this browser.";
+    else if (sync.hasIncoming || sync.status === "conflict") {
+      saveMessage = "Saved here. Your lists differ. Review Saved replays in Profile before syncing.";
+    } else if (sync.status === "error") {
+      saveMessage = "Saved here. We couldn’t sync this replay. Check Saved replays in Profile.";
+    } else if (bucket?.dirty) {
+      saveMessage = "Saved here. Account sync pending. Check Saved replays in Profile.";
+    } else {
+      saveMessage = "Saved here. Check Saved replays in Profile to confirm your account copy.";
+    }
   }
   return <section className={styles.panel} aria-label="Save replay">
     <button className="uiAction uiActionSecondary" type="button" disabled={saved || busy || readOnly || authStatus === "loading"}
@@ -62,15 +75,17 @@ export function SaveReplayButton({ replay, fingerprint }: { replay: PortableRepl
         try { await saveReplayCopy(replay); } catch (failure) { setError(String(failure instanceof Error ? failure.message : failure)); }
         finally { setBusy(false); }
       }}><Icon name="save" /><span className="uiActionLabel">{saved ? sessionOnly ? "Saved for this session" : "Saved replay" : busy ? "Saving replay" : "Save replay"}</span></button>
-    {!saved && !readOnly && !volatile ? <div className={styles.saveScope}>
+    {!saved && !readOnly && !volatile && <div className={styles.saveScope}>
       <span className="uiSectionLabel">Private copy</span>
-      <span className={styles.saveTarget}>{owner === "guest" ? "This device" : "Account library"}</span>
-    </div> : saveMessage && <p className={storageError || (owner !== "guest" && !cloudSaved) ? styles.saveNotice : styles.saveStatus}>{saveMessage}</p>}
+      <span className={styles.saveTarget}>{owner === "guest" ? "This browser" : "Your account"}</span>
+    </div>}
+    {!saved && !readOnly && awayFromEnd && <p className={styles.saveNotice}>New copies open on the final board.</p>}
+    {saveMessage && <p role="status" className={storageError || (owner !== "guest" && !cloudSaved) ? styles.saveNotice : styles.saveStatus}>{saveMessage}</p>}
     {(error || bucket?.error || storageError) && <p role="alert">{error || bucket?.error || storageError}</p>}
   </section>;
 }
 
-function ReplayLibraryEntries() {
+function ReplayLibraryEntries({ canConfirmEmpty }: { canConfirmEmpty: boolean }) {
   const owner = useOwner();
   const location = useLocation();
   const navigate = useNavigate();
@@ -109,22 +124,23 @@ function ReplayLibraryEntries() {
     return () => window.cancelAnimationFrame(request);
   }, [location.key, origin, rows.length]);
 
-  if (entries.length === 0) return <p>No saved replays yet.</p>;
+  if (entries.length === 0) return canConfirmEmpty ? <p>No saved replays yet.</p> : null;
+  const rowTitles = replayRowTitles(rows.map(({ title }) => title));
   return <>
     <ul className={styles.entries}>
-      {rows.map(({ entry, title, info, position }) => (
+      {rows.map(({ entry, title, info, position }, index) => (
         <li className={styles.entry} key={entry.fingerprint}>
           <div className={styles.thumbnail}><ReplayThumbnail position={position} /></div>
           <div className={styles.entryCopy}>
             <h3>{title}</h3>
             {info && <small>{info}</small>}
             <small>
-              {position && (position.opening === position.moves.length ? "Final move · " : `Opens at move ${position.opening} · `)}
+              {position && `${replayPositionLabel(position.opening, position.moves.length)} · `}
               Saved {new Date(entry.saved_at).toLocaleDateString()}
             </small>
           </div>
           <div className={styles.actions}>
-            <Link aria-label="Inspect replay" className="uiAction uiActionSecondary" id={savedReplayControlId(entry.fingerprint)}
+            <Link aria-label={`Replay “${rowTitles[index]}”`} className="uiAction uiActionSecondary" id={savedReplayControlId(entry.fingerprint)}
               to={`/replay/portable-${entry.fingerprint}`}
               onClick={(event) => {
                 if (event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
@@ -138,7 +154,7 @@ function ReplayLibraryEntries() {
               }}>
               <Icon name="replay" /><span className="uiActionLabel">Replay</span>
             </Link>
-            <button aria-label="Remove replay" className="uiAction uiActionNeutral uiActionIconOnly" type="button" onClick={async () => {
+            <button aria-label={`Remove replay “${rowTitles[index]}”`} className="uiAction uiActionNeutral uiActionIconOnly" type="button" onClick={async () => {
               if (!window.confirm("Remove this saved replay and its private details?")) return;
               setError("");
               try {
@@ -158,9 +174,36 @@ function ReplayLibraryEntries() {
   </>;
 }
 
+function replayCount(count: number): string {
+  return `${count} ${count === 1 ? "replay" : "replays"}`;
+}
+
+function librarySyncMessage(sync: LibrarySyncUser, hasCopies: boolean, synced: boolean): string {
+  if (synced) return "Saved replays synced.";
+  switch (sync.status) {
+    case "error":
+      return "We couldn’t confirm your account replays. Choose Reload cloud library to try again.";
+    case "conflict":
+      if (!sync.hasIncoming) return "Reload the cloud library to compare your copies.";
+      if (hasCopies && !sync.incoming?.entries.length) {
+        return "Your account list is empty. Review the replays on this device before removing or uploading them.";
+      }
+      return "Review the two lists before syncing.";
+    case "syncing":
+      return "Syncing saved replays…";
+    case "pending":
+    case "synced": // The on-device list can change after the last successful sync.
+      return "Saved replays are waiting to sync.";
+    case "idle":
+    case "loading":
+      return hasCopies ? "Showing replays on this device while we check your account." : "Loading saved replays…";
+  }
+}
+
 export function ReplayLibraryPanel() {
   const owner = useOwner();
   const uid = owner === "guest" ? null : owner.slice(5);
+  const checkingAccount = useStore(cloudAuthStore, (state) => state.status === "loading");
   const bucket = useStore(replayLibraryStore, (state) => state.owners[owner]);
   const storageError = useStore(replayLibraryStore, (state) => state.storageError);
   const readOnly = useStore(replayLibraryStore, (state) => state.readOnly);
@@ -175,7 +218,11 @@ export function ReplayLibraryPanel() {
     kind: "import"; plan: ReplayLibraryImportPlan;
   } | null>(null);
   const visibleReview = review && review.plan.uid === uid ? review : null;
-  const syncError = visibleReview && sync.hasIncoming ? null : sync.error;
+  const syncError = sync.hasIncoming && sync.status === "conflict" ? null : sync.error;
+  const synced = sync.loaded && sync.status === "synced" && !bucket?.dirty;
+  const hasCopies = bucket?.entries.some((entry) => entry.kind === "saved");
+  const canConfirmEmpty = !checkingAccount && !readOnly && (!uid || synced);
+  const status = librarySyncMessage(sync, Boolean(hasCopies), synced);
   const reviewRows = useMemo<ReplayReviewRow[]>(() => !visibleReview ? [] : visibleReview.kind === "merge"
     ? visibleReview.plan.rows.map(({ fingerprint, status, local, cloud }) => ({
       fingerprint, conflict: status === "metadata-conflict", local, incoming: cloud,
@@ -198,10 +245,8 @@ export function ReplayLibraryPanel() {
   return <section className={styles.panel} aria-label="Saved replays">
     <h2>Saved replays</h2>
     <p>Private copies for study. These do not count as games you played.</p>
-    {uid ? <>
-      <p role="status">{sync.status === "synced" && !bucket?.dirty ? "Account library synced."
-        : sync.status === "loading" ? "Loading account library…"
-        : sync.status === "syncing" ? "Syncing account library…" : "Local copies have not been confirmed in the cloud."}</p>
+    {checkingAccount ? <p role="status">Loading saved replays…</p> : uid ? <>
+      <p role="status">{status}</p>
       <div className={styles.actions}>
         <button className="uiAction uiActionSecondary" type="button" disabled={busy} onClick={() => {
           setReview(null);
@@ -216,17 +261,18 @@ export function ReplayLibraryPanel() {
           onClick={() => void run(async () => {
             const plan = await planGuestReplayImport(uid);
             if (currentReplayLibraryOwner() === owner) setReview({ kind: "import", plan });
-          })}><Icon name="copy" />Copy guest replays into account ({guestCount})</button>}
+          })}><Icon name="copy" />Copy guest replays to account ({guestCount})</button>}
       </div>
       {sync.hasIncoming && !visibleReview && <div className={styles.conflict}>
-        <p>Review library changes: {bucket?.entries.length ?? 0} local copies; {sync.incoming?.entries.length ?? 0} cloud copies.</p>
-        <p>Merging keeps both lists, including cloud copies removed locally. Previously removed local copies may be added back only if you choose to merge.</p>
+        <p>On this device · {replayCount(bucket?.entries.length ?? 0)}</p>
+        <p>In your account · {replayCount(sync.incoming?.entries.length ?? 0)}</p>
+        <p>Using the account list removes unsynced copies here. Merging keeps replays from both lists, including some you may have removed.</p>
         <div className={styles.actions}>
           <button className="uiAction uiActionSecondary" type="button" disabled={busy} onClick={() => {
-            if (window.confirm("Replace this device's account library with the reviewed cloud library? Unsynced local copies will be removed from this library.")) {
+            if (window.confirm("Use the account list on this device? You’ll lose unsynced copies and changes here.")) {
               void run(() => replayLibrarySync.useCloud(uid, true));
             }
-          }}>Use cloud library</button>
+          }}>Use account list</button>
           <button className="uiAction uiActionSecondary" type="button" disabled={busy} onClick={() => void run(async () => {
             const plan = await planReplayLibraryMerge(uid);
             if (currentReplayLibraryOwner() === owner) setReview({ kind: "merge", plan });
@@ -246,11 +292,11 @@ export function ReplayLibraryPanel() {
           }
           if (currentReplayLibraryOwner() === owner) setReview(null);
         })} />}
-      {volatile && <p>Device storage is unavailable. Copies not confirmed in your account library are kept for this session only; keep their replay links in case you reload or close this tab.</p>}
+      {volatile && <p>This browser couldn’t save copies. Keep the links to any replays still waiting to sync before you reload or close the tab.</p>}
     </> : !readOnly && <p>{volatile
-      ? "Guest copies are kept for this session only and will be lost when you reload or close this tab. Keep their replay links to open them again."
-      : "Guest copies stay on this device."} Sign in to copy them to an account explicitly.</p>}
+      ? "Guest copies last only until you reload or close this tab. Keep the replay links."
+      : "Guest replays stay in this browser."} After signing in, you can copy them to your account here.</p>}
     {(error || syncError || bucket?.error || storageError) && <p role="alert">{error || syncError || bucket?.error || storageError}</p>}
-    <ReplayLibraryEntries key={owner} />
+    {!checkingAccount && <ReplayLibraryEntries key={owner} canConfirmEmpty={canConfirmEmpty} />}
   </section>;
 }

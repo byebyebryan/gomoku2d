@@ -148,7 +148,7 @@ async function checkPublishDraftViewport(page: Page, viewport: (typeof VIEWPORTS
   await page.evaluate((fontSize) => { document.documentElement.style.fontSize = fontSize; }, viewport.fontSize);
   await page.evaluate(() => document.fonts.ready);
   const panel = page.getByRole("region", { name: "Publish replay", exact: true });
-  const choose = panel.getByRole("button", { name: "Choose opening", exact: true });
+  const choose = panel.getByRole("button", { name: "Choose position", exact: true });
   const publish = panel.getByRole("button", { name: "Publish this replay", exact: true });
   await expect(panel).toBeVisible();
   await expect(choose).toBeVisible();
@@ -166,7 +166,7 @@ async function checkPublishDraftViewport(page: Page, viewport: (typeof VIEWPORTS
     const deckRect = deck?.getBoundingClientRect();
     const effectiveDeck = deck && deckRect && deckRect.width > 0 ? deck : panel;
     const buttons = Array.from(panel?.querySelectorAll<HTMLElement>("button") ?? []);
-    const choose = buttons.find((button) => button.textContent?.includes("Choose opening"));
+    const choose = buttons.find((button) => button.textContent?.includes("Choose position"));
     const publish = buttons
       .find((button) => button.textContent?.includes("Publish this replay"));
     return {
@@ -276,7 +276,7 @@ test("C23: My games publication resumes after separate profile setup and duplica
   await publicNameInput.fill(publicName);
   await page.getByRole("button", { name: "Enable public profile", exact: true }).click();
   await page.getByRole("button", { name: "Confirm enable", exact: true }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Public profile enabled with an empty catalog" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Your name is public. No games published yet." })).toBeVisible();
   const enabledRoot = await readFirestoreDocument(`public_profiles/${uid}`);
   expect(enabledRoot).toMatchObject({ enabled: true, display_name: publicName, catalog_page_counts: [0, 0, 0, 0] });
   expect(await readPublishedEntries(uid)).toEqual([]);
@@ -293,24 +293,24 @@ test("C23: My games publication resumes after separate profile setup and duplica
   await page.evaluate(() => { document.documentElement.style.fontSize = "100%"; });
   await titleInput.fill(title);
 
-  await page.getByRole("button", { name: "Choose opening", exact: true }).click();
+  await page.getByRole("button", { name: "Choose position", exact: true }).click();
   const timeline = page.getByRole("slider", { name: "Replay timeline", exact: true });
   await expect(timeline).toBeVisible();
   await timeline.press("Home");
   await expect(page.getByTestId("replay-move-count")).toHaveText("Move 0 / 9");
   await page.evaluate(() => window.history.back());
-  await expect(page.getByRole("heading", { name: "Choose opening", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Choose position", exact: true })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Publish replay", exact: true })).toBeVisible();
   await expect(page.getByTestId("replay-move-count")).toHaveText("Move 9 / 9");
   await expect(titleInput).toHaveValue(title);
   // The board remains keyboard-accessible while the portrait picker is open.
   await page.setViewportSize({ width: 390, height: 844 });
-  const chooseOpening = page.getByRole("button", { name: "Choose opening", exact: true });
+  const chooseOpening = page.getByRole("button", { name: "Choose position", exact: true });
   await chooseOpening.click();
   await expect(timeline).toBeFocused();
   await timeline.press("Home");
   await expect(page.getByTestId("replay-move-count")).toHaveText("Move 0 / 9");
-  const useOpening = page.getByRole("button", { name: "Use move 0", exact: true });
+  const useOpening = page.getByRole("button", { name: "Use this board", exact: true });
   const steps = page.getByRole("region", { name: "Publish replay", exact: true }).getByTestId("replay-step-controls");
   const stepBounds = await steps.boundingBox();
   const useBounds = await useOpening.boundingBox();
@@ -328,7 +328,7 @@ test("C23: My games publication resumes after separate profile setup and duplica
   await useOpening.click();
   await expect(chooseOpening).toBeFocused();
   await expect(titleInput).toHaveValue(title);
-  await expect(page.getByRole("group", { name: "Publication preview", exact: true }).getByText("Move 0 / 9", { exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Publish replay", exact: true }).getByText("Empty board", { exact: true })).toBeVisible();
 
   // Opening selection is review only; the public catalog changes only on the explicit final action.
   const profileBeforePublish = await readFirestoreDocument(`public_profiles/${uid}`);

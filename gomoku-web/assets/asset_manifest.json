@@ -140,7 +140,7 @@
         "file": "sprites/hover.png",
         "cols": 6,
         "rows": 1,
-        "label": "Actionable next-move hover target"
+        "label": "Next-move marker"
       },
       {
         "file": "sprites/marker.png",
@@ -209,7 +209,7 @@
       {
         "group": "Hover",
         "name": "hover static",
-        "role": "Next-move target rest pose",
+        "role": "Next-move marker at rest",
         "file": "sprites/hover.png",
         "cols": 6,
         "rows": 1,
@@ -552,7 +552,7 @@
       {
         "group": "Hover",
         "name": "hover",
-        "role": "About-to-play target",
+        "role": "Next-move marker",
         "file": "sprites/hover.png",
         "cols": 6,
         "rows": 1,

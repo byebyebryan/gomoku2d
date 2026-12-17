@@ -22,8 +22,11 @@ export function SharedReplayRoute() {
         const decoded = decodePortableReplayFragment(hash);
         const value = await portableReplayToSavedMatch(decoded.replay);
         if (!cancelled) setLoaded({ hash, value });
-      } catch (error) {
-        if (!cancelled) setFailure({ hash, message: error instanceof Error ? error.message : "This link could not be opened." });
+      } catch {
+        const message = !hash || hash === "#g2r1="
+          ? "This link is missing the game. Ask the sender to copy the full replay link again."
+          : "We couldn’t read this replay. Ask the sender for a new link.";
+        if (!cancelled) setFailure({ hash, message });
       }
     })();
     return () => { cancelled = true; };

@@ -44,12 +44,12 @@ test("finished board click advances to the next round with swapped colors", asyn
 
   await page.goto("/replay/fixture-next-round-source");
   await expect(page.getByRole("heading", { name: "Replay" })).toBeVisible();
-  await page.getByRole("button", { name: "Previous move" }).click();
+  await page.getByRole("button", { name: "Back 1 move" }).click();
   await expect(page.getByTestId("replay-move-count")).toHaveText("Move 8 / 9");
-  await page.getByRole("button", { name: "Play From Here" }).click();
-  await expect(page.getByRole("heading", { name: "Local Match" })).toBeVisible();
+  await page.getByRole("button", { name: "Play from here" }).click();
+  await expect(page.getByRole("heading", { name: "Local game" })).toBeVisible();
 
-  await page.getByRole("link", { name: "Source replay", exact: true }).press("Enter");
+  await page.getByRole("link", { name: "Back to replay", exact: true }).press("Enter");
   await expect(page.getByRole("heading", { name: "Replay Analysis" })).toBeFocused();
   await expect(page.getByTestId("replay-move-count")).toHaveText("Move 8 / 9");
   await page.goBack();
@@ -82,7 +82,45 @@ test("finished board click advances to the next round with swapped colors", asyn
   await expect(page.getByTestId("player-row-black").getByRole("img", { name: "Bot" })).toBeVisible();
   await expect(page.getByTestId("player-row-white").getByRole("img", { name: "Player" })).toBeVisible();
   await expect(page.getByTestId("match-move-count")).toHaveText(/^Move [01]$/);
-  await expect(page.getByRole("link", { name: "Source replay", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Back to replay", exact: true })).toHaveCount(0);
+});
+
+test("a draw can be replayed, continued and finished without promising an analysis", async ({ page }) => {
+  await page.goto("/");
+  // Alternating pairs avoid a five on any row, column or diagonal.
+  const black: Array<{ row: number; col: number }> = [];
+  const white: typeof black = [];
+  for (let row = 0; row < 15; row++) {
+    for (let col = 0; col < 15; col++) {
+      const side = (row + Math.floor(col / 2)) % 2 === 0 ? black : white;
+      side.push({ row, col });
+    }
+  }
+  const moves = black.flatMap((cell, i) => white[i] ? [cell, white[i]] : [cell]);
+  await seedLocalSavedMatch(page, {
+    displayName: "Guest",
+    id: "fixture-draw",
+    moves,
+    preferredVariant: "freestyle",
+    savedAt: "2026-05-18T05:00:00.000Z",
+    status: "draw",
+    variant: "freestyle",
+  });
+  await page.goto("/replay/fixture-draw");
+  const status = page.getByTestId("replay-analysis-status");
+  await expect(status).toHaveText("Draw");
+  const play = page.getByRole("button", { name: "Play from here" });
+  await expect(play).toBeDisabled();
+  await expect(play).toHaveAccessibleDescription("Go back a move to play from here.");
+  await page.getByRole("button", { name: "Back 1 move" }).click();
+  await expect(status).toHaveText("Black to move");
+  await play.click();
+  await page.getByRole("gridcell", { name: /: empty/ }).press("Enter");
+  await expect(page.getByTestId("match-status")).toHaveText("Draw");
+  await expect(page.getByRole("button", { name: "Next round" })).toHaveAccessibleDescription("Swap colors and play again.");
+  await page.getByRole("link", { name: "Replay", exact: true }).click();
+  await expect(status).toHaveText("Draw");
+  await expect(page.getByTestId("replay-move-count")).toHaveText("Move 225 / 225");
 });
 
 test.describe("compact touch finish", () => {
@@ -99,9 +137,9 @@ test.describe("compact touch finish", () => {
         document.documentElement.style.fontSize = size;
         await document.fonts.ready;
       }, textSize);
-      await page.getByRole("link", { name: "Open Review a finished game", exact: true }).tap();
-      await page.getByRole("button", { name: "Previous move", exact: true }).tap();
-      await page.getByRole("button", { name: "Play From Here", exact: true }).tap();
+      await page.getByRole("link", { name: "Open replay · Find White’s winning move", exact: true }).tap();
+      await page.getByRole("button", { name: "Back 1 move", exact: true }).tap();
+      await page.getByRole("button", { name: "Play from here", exact: true }).tap();
       await expect(page.getByTestId("match-move-count")).toHaveText("Move 27");
 
       const place = page.getByRole("button", { name: "Place", exact: true });
@@ -152,9 +190,9 @@ test.describe("compact touch finish", () => {
       await canvas.dispatchEvent("pointerup", pen);
       await expect(result).toHaveText("Guest wins");
 
-      await page.getByRole("link", { name: "Source replay", exact: true }).tap();
+      await page.getByRole("link", { name: "Back to replay", exact: true }).tap();
       await expect(page.getByTestId("replay-move-count")).toHaveText("Move 27 / 28");
-      await expect(page.getByRole("button", { name: "Resume current game", exact: true })).toHaveCount(0);
+      await expect(page.getByRole("button", { name: "Resume game", exact: true })).toHaveCount(0);
       await page.goBack();
       await analyze.tap();
       await expect(page.getByTestId("replay-move-count")).toHaveText("Move 28 / 28");

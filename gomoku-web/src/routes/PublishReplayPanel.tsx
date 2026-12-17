@@ -11,6 +11,7 @@ import {
 } from "../cloud/sharing_public";
 import type { SavedMatchSide, SavedMatchV2 } from "../match/saved_match";
 import { localProfileStore } from "../profile/local_profile_store";
+import { replayPositionLabel } from "../replay/local_replay";
 import { portableReplayFromSavedMatch, validatePortableReplay, type PortableReplayV1 } from "../replay/portable_replay";
 import { encodePortableReplay, portableReplayFingerprint } from "../replay/portable_replay_codec";
 import { publishReplaySide } from "../replay/publish_replay_eligibility";
@@ -207,7 +208,7 @@ export function PublishReplayPanel({
         !page || page.generation !== root.generation
           || (root.catalogPageCounts !== null && page.entries.length !== root.catalogPageCounts[pageId])
       ))) {
-        throw new Error("The public catalog changed or is incomplete. Reload your public profile and try again.");
+        throw new Error("Your list of published games changed or is incomplete. Reload your public profile and try again.");
       }
 
       const validated = validatePortableReplay(replayForPublish);
@@ -223,7 +224,7 @@ export function PublishReplayPanel({
 
       const availablePage = pages.find((page) => page!.entries.length < 8);
       if (!availablePage) {
-        throw new Error("Your public catalog is full. Remove a published game before adding another; the limit is 32 games.");
+        throw new Error("You can publish up to 32 games. Unpublish one to make room.");
       }
       const updated = await saveCatalogPage(currentUid, availablePage.pageId, [
         ...availablePage.entries,
@@ -351,13 +352,13 @@ export function PublishReplayPanel({
       <button className={`uiAction uiActionNeutral ${styles.back}`} type="button" ref={backRef} onClick={back} disabled={pending}>
         <Icon name="back" /><span className="uiActionLabel">{picking ? "Back to publish" : backToMyGames ? "Back to My games" : "Back to replay"}</span>
       </button>
-      <div className={styles.heading}><Icon name="publish" /><h2 ref={headingRef} tabIndex={-1}>{picking ? "Choose opening" : "Publish replay"}</h2></div>
+      <div className={styles.heading}><Icon name="publish" /><h2 ref={headingRef} tabIndex={-1}>{picking ? "Choose position" : "Publish replay"}</h2></div>
       {open && (
         <div className={styles.body}>
           {picking ? <div className={styles.choice} ref={pickerRef}>
             {playback}
             <button className="uiAction uiActionSecondary" type="button" onClick={() => finishPicker(true)}>
-              Use move {moveIndex}
+              Use this board
             </button>
             <button className="uiAction uiActionNeutral" type="button" onClick={() => finishPicker(false)}>Cancel</button>
           </div> : discarding ? <div className={styles.choice} role="group" aria-label="Discard publish draft">
@@ -408,8 +409,7 @@ export function PublishReplayPanel({
                     </label>
                     <div className={styles.preview} role="group" aria-label="Publication preview">
                       <div className={styles.previewHeading}>
-                        <span className="uiSectionLabel">In your profile</span>
-                        <span className={styles.moment}>Move {preview.openingPly} / {match.move_count}</span>
+                        <span className="uiSectionLabel">Names in the replay</span>
                       </div>
                       {[preview.replay.black, preview.replay.white].map((player, index) => <div className={styles.player} key={index}>
                         <span className={`${styles.stone} ${index === 0 ? styles.stoneBlack : styles.stoneWhite}`} aria-hidden="true" />
@@ -417,18 +417,22 @@ export function PublishReplayPanel({
                         <span className={styles.playerName} title={player.name}>{player.name}</span>
                         {player.kind === "human" && player.profileUid && <span className={styles.profileIcon} role="img" aria-label="Public profile link included"><Icon name="profile" /></span>}
                       </div>)}
-                      <p className={styles.access}>Full game · Public catalog</p>
+                      <p className={styles.access}>Anyone can see these names. Your recorded name links to your public profile.</p>
                       {preview.replay.practice && <p className={styles.origin}>Starts from move {preview.replay.practice.inheritedPly}</p>}
+                    </div>
+                    <div className={styles.previewHeading}>
+                      <span className="uiSectionLabel">Open at</span>
+                      <span className={styles.moment}>{replayPositionLabel(preview.openingPly, match.move_count)}</span>
                     </div>
                     {playback && <button className="uiAction uiActionNeutral" type="button" ref={chooseRef} disabled={pending}
                       onClick={() => { onMoveChange?.(opening); setPicking(true); }}>
-                      <Icon name="replay" />Choose opening
+                      <Icon name="replay" />Choose position
                     </button>}
                     <button className="uiAction uiActionPrimary" type="button" disabled={pending || !title.trim()}
                       onClick={() => void publish()}>
                       <Icon name="publish" />{pending ? "Publishing replay" : "Publish this replay"}
                     </button>
-                    <p className={styles.note}>Anyone can copy this replay. Unpublishing removes the listing. Shared copies remain.</p>
+                    <p className={styles.note}>Anyone can copy the whole game. Unpublishing removes the listing. Copies and replay links still work.</p>
                     <p className={styles.access}>Casual record · Unverified result</p>
                   </>
                 )}

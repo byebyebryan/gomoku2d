@@ -92,9 +92,9 @@ function step(...annotations: ReplayFrameAnnotations[]): ReplayAnalysisStepResul
 
 describe("mergeReplayAnalysisAnnotations", () => {
   it.each([
-    { roles: ["possible_escape"], label: "White: possible escape" },
-    { roles: ["confirmed_escape"], label: "White's last escape" },
-    { roles: ["possible_escape", "confirmed_escape"], label: "White's last escape" },
+    { roles: ["possible_escape"], label: "White may escape" },
+    { roles: ["confirmed_escape"], label: "White has an escape" },
+    { roles: ["possible_escape", "confirmed_escape"], label: "White has an escape" },
     { roles: ["unknown"], label: "White to move" },
   ] as const)("preserves escape certainty for $roles", ({ roles, label }) => {
     const frame = annotation(4, "White");
@@ -107,7 +107,7 @@ describe("mergeReplayAnalysisAnnotations", () => {
     );
     expect(result.label).toBe(label);
     if (roles[0] === "possible_escape" && roles.length === 1) {
-      expect(result.detail).toContain("analysis limit");
+      expect(result.detail).toContain("couldn’t rule out");
     }
   });
 
@@ -229,6 +229,26 @@ describe("replayTimelineAnalysis", () => {
 });
 
 describe("replayAnalysisStatusSummary", () => {
+  it.each([
+    ["unclear", "No clear answer"],
+    ["unsupported", "Analysis unavailable"],
+    ["error", "Analysis failed"],
+  ] as const)("preserves the result when the analysis is %s", (status, label) => {
+    const analysis = { ...step(), status, done: true, error: "internal diagnostic" };
+    const final = { currentPlayer: 1, status: "white_won", moveIndex: 10 } as const;
+    const earlier = { currentPlayer: 2, status: "playing", moveIndex: 9 } as const;
+    const won = tenMoveMatch("white_won");
+    expect(replayAnalysisStatusSummary(analysis, {}, won, final).label).toBe("White wins");
+    expect(replayAnalysisStatusSummary(analysis, {}, won, earlier).label).toBe(label);
+    const draw = tenMoveMatch("draw");
+    for (const v of [null, analysis]) {
+      expect(replayAnalysisStatusSummary(v, {}, draw, { ...final, status: "draw" })).toEqual({
+        label: "Draw", detail: "Only games with a winner get a tactical analysis.",
+      });
+      expect(replayAnalysisStatusSummary(v, {}, draw, earlier).label).toBe("White to move");
+    }
+  });
+
   it("summarizes running analysis with search counters", () => {
     const running = {
       ...step(annotation(8, "White")),
@@ -242,8 +262,8 @@ describe("replayAnalysisStatusSummary", () => {
       moveIndex: 10,
       status: "black_won",
     })).toEqual({
-      detail: "Move 8 · 144 line steps",
-      label: "Tracing the finish",
+      detail: "Checking move 8",
+      label: "Black wins",
     });
   });
 
@@ -264,8 +284,8 @@ describe("replayAnalysisStatusSummary", () => {
       moveIndex: 10,
       status: "black_won",
     })).toEqual({
-      detail: "Lethal sequence",
-      label: "Black has won",
+      detail: "Winning sequence",
+      label: "Black wins",
     });
   });
 
@@ -286,15 +306,15 @@ describe("replayAnalysisStatusSummary", () => {
       moveIndex: 4,
       status: "playing",
     })).toEqual({
-      detail: "Last chance to avoid loss",
-      label: "White's last escape",
+      detail: "Breaks this forcing line.",
+      label: "White has an escape",
     });
     expect(replayAnalysisStatusSummary(resolved, annotations, tenMoveMatch("black_won"), {
       currentPlayer: 1,
       moveIndex: 7,
       status: "playing",
     })).toEqual({
-      detail: "No viable escape",
+      detail: "No escape found in this line.",
       label: "Black can force a win",
     });
     expect(replayAnalysisStatusSummary(resolved, annotations, tenMoveMatch("black_won"), {
@@ -302,15 +322,15 @@ describe("replayAnalysisStatusSummary", () => {
       moveIndex: 8,
       status: "playing",
     })).toEqual({
-      detail: "No viable escape",
-      label: "White is locked in",
+      detail: "No escape found in this line.",
+      label: "Black can force a win",
     });
     expect(replayAnalysisStatusSummary(resolved, annotations, tenMoveMatch("black_won"), {
       currentPlayer: 1,
       moveIndex: 2,
       status: "playing",
     })).toEqual({
-      detail: "Normal play",
+      detail: "",
       label: "Black to move",
     });
     expect(replayAnalysisStatusSummary(resolved, annotations, tenMoveMatch("black_won"), {
@@ -318,8 +338,8 @@ describe("replayAnalysisStatusSummary", () => {
       moveIndex: 9,
       status: "playing",
     })).toEqual({
-      detail: "Lethal sequence",
-      label: "Black has won",
+      detail: "Winning sequence",
+      label: "Black can force a win",
     });
   });
 
@@ -350,7 +370,7 @@ describe("replayAnalysisStatusSummary", () => {
       moveIndex: 7,
       status: "playing",
     })).toEqual({
-      detail: "No viable escape",
+      detail: "No escape found in this line.",
       label: "Black can force a win",
     });
     expect(replayAnalysisStatusSummary(resolved, annotations, tenMoveMatch("black_won"), {
@@ -358,16 +378,16 @@ describe("replayAnalysisStatusSummary", () => {
       moveIndex: 8,
       status: "playing",
     })).toEqual({
-      detail: "by 4+3",
-      label: "White has lost",
+      detail: "4+3 combo",
+      label: "Black can force a win",
     });
     expect(replayAnalysisStatusSummary(resolved, annotations, tenMoveMatch("black_won"), {
       currentPlayer: 1,
       moveIndex: 9,
       status: "playing",
     })).toEqual({
-      detail: "by 4+3",
-      label: "Black has won",
+      detail: "4+3 combo",
+      label: "Black can force a win",
     });
   });
 
@@ -396,8 +416,8 @@ describe("replayAnalysisStatusSummary", () => {
       moveIndex: 10,
       status: "black_won",
     })).toEqual({
-      detail: "by open four",
-      label: "Black has won",
+      detail: "Open four",
+      label: "Black wins",
     });
   });
 
@@ -421,8 +441,8 @@ describe("replayAnalysisStatusSummary", () => {
       moveIndex: 4,
       status: "playing",
     })).toEqual({
-      detail: "Last chance to avoid loss",
-      label: "Black's last escape",
+      detail: "Breaks this forcing line.",
+      label: "Black has an escape",
     });
   });
 
@@ -460,8 +480,8 @@ describe("replayAnalysisStatusSummary", () => {
       moveIndex: 5,
       status: "playing",
     })).toEqual({
-      detail: "Last chance to avoid loss",
-      label: "White's last escape",
+      detail: "Breaks this forcing line.",
+      label: "White has an escape",
     });
   });
 
@@ -498,15 +518,15 @@ describe("replayAnalysisStatusSummary", () => {
       status: "playing",
     })).toEqual({
       detail: "Played B1 · Response: G8",
-      label: "Missed 3",
+      label: "Missed defense",
     });
     expect(replayAnalysisStatusSummary(resolved, {}, tenMoveMatch("black_won"), {
       currentPlayer: 2,
       moveIndex: 10,
       status: "black_won",
     })).toEqual({
-      detail: "Lethal sequence",
-      label: "Black has won",
+      detail: "Winning sequence",
+      label: "Black wins",
     });
   });
 
@@ -534,8 +554,8 @@ describe("replayAnalysisStatusSummary", () => {
       moveIndex: 10,
       status: "black_won",
     })).toEqual({
-      detail: "Lethal sequence",
-      label: "Black has won",
+      detail: "Winning sequence",
+      label: "Black wins",
     });
   });
 });
@@ -543,7 +563,7 @@ describe("replayAnalysisStatusSummary", () => {
 describe("replayFailureSummary", () => {
   it.each([
     { confidence: "confirmed", label: "Missed escape" },
-    { confidence: "possible", label: "Possible: Missed escape" },
+    { confidence: "possible", label: "Possible escape" },
     { confidence: "unclear", label: "Unconfirmed finding" },
   ] as const)("preserves $confidence attribution in the failure summary", ({ confidence, label }) => {
     expect(replayFailureSummary({
@@ -610,7 +630,7 @@ describe("replayFailureSummary", () => {
         },
       },
     })).toEqual(expect.objectContaining({
-      label: "Missed 4+3",
+      label: "Missed defense · 4+3",
     }));
 
     expect(replayFailureSummary({
@@ -633,7 +653,7 @@ describe("replayFailureSummary", () => {
         },
       },
     })).toEqual(expect.objectContaining({
-      label: "Missed forbidden 4",
+      label: "Missed defense · Four · forbidden block",
     }));
 
     expect(replayFailureSummary({
@@ -658,7 +678,7 @@ describe("replayFailureSummary", () => {
         terminal_targets: [{ row: 0, col: 2 }, { row: 0, col: 7 }],
       },
     })).toEqual(expect.objectContaining({
-      label: "Missed open four",
+      label: "Missed defense · Open four",
     }));
   });
 });
@@ -829,6 +849,21 @@ describe("analysisOverlaysForFrame", () => {
         side: "White",
       },
     })).toEqual([]);
+  });
+
+  it.each(["possible", "unclear"] as const)("does not mark a %s response as a definite mistake", (confidence) => {
+    const analysis = {
+      failure: {
+        actual_move: { row: 0, col: 1 },
+        confidence,
+        missed_candidates: [],
+        mode: "missed_immediate_response" as const,
+        prefix_ply: 5,
+        side: "White" as const,
+      },
+    };
+    expect(replayMistakePoint(analysis)).toBeNull();
+    expect(analysisOverlaysForFrame({}, match("black_won"), 5, analysis)).toEqual([]);
   });
 
   it("does not mark strategic response failures as unexpected mistake moves", () => {

@@ -21,7 +21,7 @@ export function StoredReplayRoute({ fingerprint }: { fingerprint: string }) {
   const resetAt = useStore(cloudProfileStore, (state) => state.profile?.uid === auth.user?.uid ? state.profile?.resetAt : null);
   const owner = currentReplayLibraryOwner();
   const entry = useStore(replayLibraryStore, (state) => state.owners[owner]?.entries.find((item) => item.fingerprint === fingerprint));
-  const sync = useStore(replayLibrarySync.store, (state) => launch && auth.user ? state.users[auth.user.uid] : undefined);
+  const sync = useStore(replayLibrarySync.store, (state) => auth.user ? state.users[auth.user.uid] : undefined);
   const [loaded, setLoaded] = useState<{
     owner: string; payload: string; initialMove: number | undefined; value: PortableReplaySavedMatchProjection;
   } | null>(null);
@@ -31,8 +31,8 @@ export function StoredReplayRoute({ fingerprint }: { fingerprint: string }) {
     setFailure("");
     if (!entry && auth.status === "signed_in" && auth.user
       && !replayLibrarySync.store.getState().users[auth.user.uid]?.loaded) {
-      void replayLibrarySync.reload(auth.user.uid).catch((error: unknown) => {
-        if (!cancelled) setFailure(error instanceof Error ? error.message : "The account library could not load.");
+      void replayLibrarySync.reload(auth.user.uid).catch(() => {
+        if (!cancelled) setFailure("We couldn’t load your account replays. Open Saved replays in Profile and choose Reload cloud library.");
       });
     }
     if (entry) void (async () => {
@@ -40,7 +40,9 @@ export function StoredReplayRoute({ fingerprint }: { fingerprint: string }) {
         const value = await portableReplayToSavedMatch(decodePortableReplay(entry.payload).replay);
         if (value.fingerprint !== fingerprint) throw new Error("This saved replay does not match its content fingerprint.");
         if (!cancelled) setLoaded({ owner, payload: entry.payload, initialMove: entry.metadata.opening_ply ?? undefined, value });
-      } catch (error) { if (!cancelled) setFailure(error instanceof Error ? error.message : "Replay unavailable."); }
+      } catch {
+        if (!cancelled) setFailure("We couldn’t read this saved replay. Check Saved replays in Profile for another copy.");
+      }
     })();
     return () => { cancelled = true; };
   }, [auth.status, auth.user?.uid, entry?.payload, fingerprint, location.key, owner]);
@@ -63,9 +65,11 @@ export function StoredReplayRoute({ fingerprint }: { fingerprint: string }) {
       state: origin ? { savedReplayReturn: origin } : undefined,
     } : undefined}
     contextLabel={entry.kind === "practice" ? "My game" : "Saved replay"} />;
+  const loading = !failure && (entry || launch || auth.status === "loading"
+    || (auth.status === "signed_in" && (!sync || sync.status === "idle" || sync.status === "loading")));
   return <main className={styles.page}><section className={`${styles.notFound} uiPanel`}>
-    <h1>{(entry || launch) && !failure ? "Loading saved replay" : "Replay unavailable"}</h1>
-    <p>{failure || "Open Saved replays in Profile to load your library."}</p>
-    <Link className="uiAction uiActionSecondary" to="/profile">Profile</Link>
+    <h1>{loading ? "Loading saved replay" : "Replay unavailable"}</h1>
+    <p>{loading ? "Checking your saved replays…" : failure || "We couldn’t find this copy. Check Saved replays in Profile."}</p>
+    <Link className="uiAction uiActionSecondary" to="/profile">Back to Profile</Link>
   </section></main>;
 }

@@ -156,7 +156,7 @@ This is the loudest text after the board itself.
 
 Examples:
 
-- `YOUR MOVE`
+- `GUEST TO MOVE`
 - `THINKING`
 - `NORMAL BOT WINS`
 
@@ -177,10 +177,11 @@ The goal is orientation, not exhaustive detail.
 
 Keep the action set short:
 
-- `New Game`
+- `New game`
 - `Profile`
+- `Settings`
 - `Home`
-- `Analyze` only after match end
+- `Analyze` after a win or loss, or `Replay` after a draw, when a replay is available
 
 Rules:
 
@@ -199,8 +200,9 @@ settings during an active game should not mutate that game in surprising ways.
 - if the board is empty, applying settings can start from that setup immediately
 - if a game is already underway, changed settings become the saved setup for the
   next game
-- the UI should make that pending state explicit and offer both resume-current
-  and start-new-game paths
+- Settings offers `Play` before a game exists and `Back to game` once it does
+- when the saved setup differs from a game in progress, show the next setup
+  and offer `New game` alongside `Back to game`
 
 This same interaction updates the saved local/cloud profile settings.
 
@@ -209,16 +211,15 @@ This same interaction updates the saved local/cloud profile settings.
 The end of a game should feel like a compact payoff, not a modal interruption.
 
 A win or draw finalizes the round and saves its result. Undo is available
-during active play. To try a different line after finishing, open Analyze and
-use Play From Here at an eligible position. The continuation counts as a new
-game when it finishes.
+during active play. To try a different line, choose **Analyze** after a win or
+loss, or **Replay** after a draw. Step back to an eligible position and choose
+**Play from here**. The continuation counts as a new game when it finishes.
 
-A continuation offers **Source replay** to reopen the position it branched
-from. **Resume current game** returns to the same live round from that replay
-visit. **Analyze** opens the result of the current round after it finishes.
+In a continuation, **Back to replay** reopens the position it branched from.
+On that visit, **Resume game** returns to the same unfinished round.
 
-New Game, Settings' Start New Game, and Play From Here ask for confirmation
-before replacing a round in progress that contains stones.
+**New game** in the game or Settings and **Play from here** in Replay ask
+for confirmation before replacing an unfinished round that contains stones.
 
 Use a stronger result block than the normal in-play HUD:
 
@@ -228,8 +229,8 @@ Use a stronger result block than the normal in-play HUD:
 
 Preferred actions:
 
-- `Next round`
-- `Analyze`
+- `Next round` swaps colors
+- `Analyze` or `Replay`, depending on the result
 - `Home`
 
 Arcade shortcut:
@@ -241,9 +242,8 @@ Arcade shortcut:
 
 ### Replay Analysis (`/replay/:matchId`)
 
-Replay Analysis is the dedicated chronology and post-game analysis surface, but
-it should still stay sparse. It is entered from the end-game `Analyze` action
-or from Profile history via `Inspect`.
+Replay Analysis opens from a finished game, `Inspect` in My games, a saved
+replay or a shared link. Keep the controls and position summary compact.
 
 Primary structure:
 
@@ -252,13 +252,14 @@ Primary structure:
 Short, high-signal summary:
 
 - analysis status
-- compact analysis detail, e.g. current traceback move or proof node count
+- compact analysis detail, such as the move currently being checked
 - move position, e.g. `Move 8 / 23`
 - rule set
 
-After analysis resolves, status should become frame-aware: winner frame, winner
-inside corridor, loser locked in, last escape, or ordinary side-to-move outside
-the corridor.
+Show the recorded result on the final board even while analysis is running or
+if it fails. Earlier boards describe the side to move, a possible or confirmed
+escape, the setup sequence or a win the attacker can force. A draw supports
+replay and continuations without a tactical verdict.
 
 In compact layouts, show the frame verdict and let it wrap. Keep the worker
 detail out of the compact view so the board, timeline, and transport stay
@@ -273,12 +274,12 @@ control pane and restores the originating action when closed.
 
 Transport is the main secondary UI on the page.
 
-- previous turn
-- previous move
-- auto play / pause
-- next move
-- next turn
-- `Play From Here` once the replay is far enough in to form a meaningful branch
+- `Back 2 moves` and `Back 1 move`
+- `Play automatically` and `Pause`
+- `Forward 1 move` and `Forward 2 moves`
+- `Play from here` on a nonterminal board after at least four moves and at or
+  beyond the inherited position. Explain why the action is unavailable on
+  other boards.
 
 #### C. Timeline
 
@@ -291,8 +292,9 @@ Rules:
 - no extra side chronology surface
 - board remains the hero
 - metadata stays compact and quiet
-- replay opens on the finished board; the scrubber remains the path to any raw
-  move index, while the outer transport buttons move by whole turns
+- replays default to the final board. Links, listings and edited private copies
+  can specify an opening position. The scrubber reaches every move, and the
+  two-move buttons stop at the beginning or end.
 - timeline fill is analysis-first: neutral by default, red for the setup
   corridor up to lethal onset, and a green point marker for the latest detected
   escape
@@ -323,10 +325,10 @@ and storage boundaries.
 
 Saved and published games open in the existing Replay Analysis view.
 **Edit details** swaps the replay sidebar to a private title, note and opening
-editor. **Use move N** stages the opening, and **Save details** commits it.
-Public settings opens the same viewer in a separate publication-edit mode for
+editor. **Use this board** stages the opening, and **Save details** commits it.
+In Public profile, **Edit** opens the same viewer in **Edit listing** mode for
 the public title and opening. The visitor list preview shows the position its
-Replay link will open.
+Replay link will open. Copied links keep their original opening.
 
 Enabling a public profile uses an inline confirmation with the selected name.
 Opening or canceling confirmation performs no write; editing the name or
@@ -334,7 +336,8 @@ switching account clears it. It follows the existing disable/reset interaction
 language and does not opt into statistics automatically.
 
 Publish from My games opens Replay Analysis at the final move with the publish
-sidebar ready. **Choose opening** stages a position and keeps a custom title.
+sidebar ready. **Choose position** opens the picker and **Use this board**
+stages the position without changing a custom title.
 If the profile is off, setup offers **Continue publishing this game** once it
 is enabled. Publication still requires a separate confirmation. Back restores
 the originating row or inspected move. **View published games** focuses the
@@ -346,7 +349,8 @@ The three record tabs share one row where space permits and can wrap with
 enlarged text. My games shows the action labels and played time in compact rows.
 Short landscape places actions at the trailing edge. Statistics reflow with
 enlarged text. My games sync status belongs to My games. Saved entries use compact
-paired Inspect and Remove actions while retaining complete accessible names.
+paired Replay and Remove actions. Include the title in each accessible name
+and distinguish repeated titles by their visible row number.
 
 Tone:
 
@@ -357,7 +361,9 @@ Tone:
 Rules:
 
 - no placeholder settings that do nothing
-- summary stays fixed and visible while history can scroll independently
+- keep the summary above the independently scrolling history. During the
+  initial account check or when the cache is incomplete, show a status in
+  place of unverified totals. Keep available games visible.
 - recent matches should show only the metadata needed to open the right replay
 
 ### Public player (`/player/?id=...`)
@@ -398,16 +404,16 @@ navigation reaches Tactics, Replays & sharing and Example replays without
 scrolling through every diagram. Direct section links and repeated activation
 scroll/focus their headings in the app's actual scroll surface.
 
-Replays & sharing uses compact action rows for Share, Save, Publish and Play
-From Here. Secondary local/private/public and snapshot/copy scope notes stay
+Replays & sharing uses compact action rows for Share replay, Save replay,
+Publish replay and Play from here. Secondary scope notes stay
 under a disclosure. Keep this explanation out of the replay sidebars.
 
 The two [example replays](replay_examples.md) are static complete bot games with
-truthful participant presets, no user UIDs and no automatic persistence. They
-open in the existing portable viewer at the finished board or selected eligible
-move. Home's Examples link provides direct guest discovery. Save/Share and
-continuation retain their normal actions and guards; no lesson/editor or new
-backend is implied.
+truthful participant presets and no user UIDs. Opening one may cache analysis
+locally. It does not add the game to My games or Saved replays. The examples
+open in the portable viewer on the final board or after move 26. Home's
+Examples link provides direct guest access. Saving, sharing and continuing
+use the same controls and safeguards as other replays.
 
 ### Bot controls
 

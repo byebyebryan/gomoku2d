@@ -226,8 +226,8 @@ export function ReplayViewer({ match, localDisplayName, preserveNames = false, i
     settings.boardHints.evidence === "on",
   );
   const analysisStatus = replayAnalysisStatusSummary(analysisStep, analysisAnnotations, match, frame);
-  const announceVerdict = !autoplaying && analysisStatus.detail !== "Normal play"
-    && (frame.status === "playing" || analysisStep?.status !== "resolved");
+  const announceVerdict = !autoplaying && frame.status === "playing"
+    && match.status !== "draw" && analysisStatus.detail !== "";
   const timelineAnalysis = replayTimelineAnalysis(analysisAnnotations, match.move_count, analysisSummary);
   const timelineStyle = {
     "--timeline-analyzed-end": timelineAnalysis.analyzedEndPercent ?? "0%",
@@ -300,7 +300,7 @@ export function ReplayViewer({ match, localDisplayName, preserveNames = false, i
     }}>
       <header className={`${styles.header} ${publicReplayReturn ? styles.headerWithReturn : ""}`}>
         <div className={styles.headerCopy}>
-          <p className="uiPageEyebrow">{contextLabel ?? (preserveNames ? "Shared replay" : "Saved match")}</p>
+          <p className="uiPageEyebrow">{contextLabel ?? (preserveNames ? "Shared replay" : "My game")}</p>
           <h1 className={styles.title} ref={headingRef} tabIndex={-1}>Replay Analysis</h1>
         </div>
         {!publishOpen && <div className={`${styles.headerActions} ${publicReplayReturn ? styles.headerActionsWithReturn : ""}`}>
@@ -364,7 +364,7 @@ export function ReplayViewer({ match, localDisplayName, preserveNames = false, i
                 onClick={() => openSidebar("publish")}><Icon name="publish" /><span className="uiActionLabel">Publish replay</span></button>}
               {detailsNotice && <p className={styles.detailsNotice} role="status">{detailsNotice}</p>}
             </section>
-            {source && fingerprint && <SaveReplayButton replay={source} fingerprint={fingerprint} />}
+            {source && fingerprint && <SaveReplayButton replay={source} fingerprint={fingerprint} moveIndex={frame.moveIndex} />}
           </div>
           {sidebar === "details" && details && <ReplayDetailsPanel binding={details}
             move={frame.moveIndex} total={match.move_count} draftState={draftState}
@@ -428,7 +428,7 @@ function ReplayUnavailable({ loading }: { loading: boolean }) {
     <main className={styles.page}>
       <section className={`${styles.notFound} uiPanel`}>
         <h1 className={styles.title}>{loading ? "Loading replay" : "Replay unavailable"}</h1>
-        <p className={styles.notFoundText}>{loading ? "Checking saved match history." : "This replay is no longer available."}</p>
+        <p className={styles.notFoundText}>{loading ? "Checking your games…" : "We couldn’t find this game. Check My games in Profile."}</p>
         <Link className="uiAction uiActionSecondary" to="/profile">Back to Profile</Link>
       </section>
     </main>

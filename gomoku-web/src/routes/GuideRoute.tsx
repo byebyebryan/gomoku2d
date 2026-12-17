@@ -5,6 +5,7 @@ import { useDocumentTitle } from "../app/useDocumentTitle";
 import type { BoardOverlay, BoardViewModel } from "../board/board_model";
 import { Board } from "../components/Board/Board";
 import type { CellStone } from "../game/types";
+import { replayPositionLabel } from "../replay/local_replay";
 import { exampleReplayPath, REPLAY_EXAMPLES } from "../replay/replay_examples";
 import { Icon } from "../ui/Icon";
 
@@ -201,30 +202,33 @@ export function GuideRoute() {
         <div className={styles.content}>
           <section className={`${styles.panel} ${styles.mistakePanel}`}>
             <div className={styles.sectionIntro}>
-              <p className="uiSectionLabel">Avoid mistakes</p>
-              <h2 className={styles.sectionAnchor} id="tactics" tabIndex={-1}>Respond to threats.</h2>
+              <p className="uiSectionLabel">Defense</p>
+              <h2 className={styles.sectionAnchor} id="tactics" tabIndex={-1}>Can your opponent win next move?</h2>
               <p>
-                When a threat appears, win now, block it, or answer with something
-                stronger.
+                If so, win now or block. Against an open three, you may have time
+                to make a stronger threat of your own.
               </p>
             </div>
             <div className={styles.tileGrid}>
               <GuideTile
-                label="Immediate threat diagram: Black has four stones and one winning target."
+                label="White blocks the left end of four black stones. The right end is open."
                 model={guideModelFromCells(IMMEDIATE_THREAT)}
                 title="Immediate threat"
+                caption="Black needs just one more stone. White must block on the right."
                 tone="danger"
               />
               <GuideTile
-                label="Imminent threat diagram: Black has an open three with two replies."
+                label="Three black stones in a row with space at both ends."
                 model={guideModelFromCells(IMMINENT_THREAT)}
                 title="Imminent threat"
+                caption="Black can make an open four. White can block either end now."
                 tone="imminent"
               />
               <GuideTile
-                label="Counter threat diagram: White answers an open three by making a four."
+                label="White can extend a vertical three above Black’s horizontal three."
                 model={guideModelFromCells(COUNTER_THREAT)}
                 title="Counter threat"
+                caption="White can make a four instead, forcing Black to answer."
                 tone="counter"
               />
             </div>
@@ -233,29 +237,32 @@ export function GuideRoute() {
           <section className={`${styles.panel} ${styles.tacticsPanel}`}>
             <div className={styles.sectionIntro}>
               <p className="uiSectionLabel">Tactics</p>
-              <h2>Make a combo.</h2>
+              <h2>Two threats in one move</h2>
               <p>
-                A combo brings several threats together. One reply cannot stop them
-                all.
+                A combo creates threats that one reply can’t stop. The numbers tell
+                you the length of each line.
               </p>
             </div>
             <div className={styles.tileGrid}>
               <GuideTile
-                label="Four plus four combo diagram: White has two immediate winning targets."
+                label="White has a horizontal four and a vertical four, each with one open end."
                 model={guideModelFromCells(WHITE_FOUR_FOUR)}
                 title="4+4 combo"
+                caption="White can win at either marked point. Black can block only one."
                 tone="danger"
               />
               <GuideTile
-                label="Three plus three combo diagram: White has multiple ways to make a lethal four."
+                label="Two open white threes cross at the center."
                 model={guideModelFromCells(THREE_THREE)}
                 title="3+3 combo"
+                caption="Stop one three and White can turn the other into an open four."
                 tone="danger"
               />
               <GuideTile
-                label="Four plus three combo diagram: Black's legal Renju combo."
+                label="Black has a horizontal four and a vertical open three. This is legal in Renju."
                 model={guideModelFromCells(RENJU_FOUR_THREE)}
                 title="4+3 combo"
+                caption="White has to stop the four. Black can still extend the three."
                 tone="danger"
               />
             </div>
@@ -264,24 +271,22 @@ export function GuideRoute() {
           <section className={`${styles.panel} ${styles.strategyPanel}`}>
             <div className={styles.sectionIntro}>
               <p className="uiSectionLabel">Strategy</p>
-              <h2>Force a combo.</h2>
+              <h2>Build a combo</h2>
               <p>
-                Strong players do not wait for combos to appear. They force one
-                through a sequence of must-answer threats.
+                Force a reply. Then look for a move that creates two threats at once.
               </p>
               <p>
-                These crops follow one illustrative continuation, showing selected
-                stones from the full position. Other stones and possible replies
-                are omitted.
+                Here’s one way the game could go. The diagrams leave out other
+                stones and possible replies.
               </p>
             </div>
             <GuideFramePanel
-              label="Forced corridor sequence"
+              label="Building a 4+3 combo"
               frames={[
                 {
                   description:
-                    "Black's I3 completes a four on I3–I6. I2 is the open end of that four. White plays I2. This closes the line because White already holds I7.",
-                  label: "1. Forced reply 1",
+                    "Black plays I3 to make a four from I3 to I6. White already has I7, so White blocks at I2.",
+                  label: "1. Block the four",
                   model: guideModelFromReplayFrame({
                     currentPlayer: "white",
                     extraStones: GUIDE_SEQUENCE_EXTRA_CONTEXT_STONES,
@@ -302,8 +307,8 @@ export function GuideRoute() {
                 },
                 {
                   description:
-                    "Black's H3 forms a three on H3–I4–J5. The overlays mark G2 and K6 as extension points. White answers at G2. K6 stays open.",
-                  label: "2. Forced reply 2",
+                    "H3 gives Black a diagonal three through I4 and J5. White covers G2, leaving K6 open.",
+                  label: "2. Answer the three",
                   model: guideModelFromReplayFrame({
                     currentPlayer: "white",
                     extraStones: GUIDE_SEQUENCE_EXTRA_CONTEXT_STONES,
@@ -331,8 +336,8 @@ export function GuideRoute() {
                 },
                 {
                   description:
-                    "Black's J3 completes a four on G6–H5–I4–J3. White holds F7, leaving K2 as the marked winning point. Black also has the three H3–I3–J3. G3 and K3 are its marked extension points. White's block at K2 leaves that three intact.",
-                  label: "3. 4+3 combo",
+                    "J3 completes a diagonal four from G6 to J3. White has F7 and must block K2. Black can still extend the three across H3–J3 at G3 or K3.",
+                  label: "3. Two threats at once",
                   model: guideModelFromReplayFrame({
                     currentPlayer: "white",
                     extraStones: GUIDE_SEQUENCE_EXTRA_CONTEXT_STONES,
@@ -367,27 +372,26 @@ export function GuideRoute() {
           <section className={`${styles.panel} ${styles.analysisPanel}`}>
             <div className={styles.sectionIntro}>
               <p className="uiSectionLabel">Replay analysis</p>
-              <h2>Figure out what went wrong.</h2>
+              <h2>Where did the game turn?</h2>
               <p>
-                After a match, Analyze opens the replay at the end and works
-                backward through the losing side&apos;s decisions. Scrub any move,
-                or follow the marked line from combo onset back to an escape candidate.
+                Step back through the ending one move at a time. If someone won,
+                Analyze looks for a forcing line and a way out. You can replay a draw, too.
               </p>
             </div>
             <div className={styles.stepGrid}>
               <div>
                 <h3>Combo onset</h3>
-                <p>The lethal combo that forces the result within the analyzer&apos;s model.</p>
+                <p>The point where the search finds a winning attack against every legal reply.</p>
               </div>
               <div>
                 <h3>Setup corridor</h3>
-                <p>The forced run into onset: every reply is mandatory, or every alternative still loses.</p>
+                <p>The sequence of threats and replies leading up to that attack.</p>
               </div>
               <div>
                 <h3>Last escape</h3>
                 <p>
-                  E marks a confirmed escape in this analysis. P marks a possible
-                  escape: the search has not proved that candidate loses.
+                  E marks a move that breaks this forcing line. P marks a possible
+                  escape that the search couldn’t rule out. Either move could still lose the game.
                 </p>
               </div>
             </div>
@@ -399,19 +403,19 @@ export function GuideRoute() {
               <h2 className={styles.sectionAnchor} id="replays" tabIndex={-1}>Replays &amp; sharing</h2>
             </div>
             <dl className={styles.actionGuide}>
-              <div><dt><Icon name="share" />Share replay</dt><dd>Create a game link. Review the names and optional profile links before copying. Anyone with the link can replay it.</dd></div>
-              <div><dt><Icon name="save" />Save replay</dt><dd>Keep a private study copy in Saved replays. Open it and choose Edit details to add a title, note or opening move.</dd></div>
-              <div><dt><Icon name="publish" />Publish replay</dt><dd>Sign in, open My games, and choose Publish on an eligible game. Set its title and opening before publishing. You can change both from Published games.</dd></div>
-              <div><dt><Icon name="plus" />Play From Here</dt><dd>Start a new game from an earlier position against your selected bot. When finished, it appears in My games like any other game.</dd></div>
+              <div><dt><Icon name="share" />Share replay</dt><dd>Anyone with the link can replay the whole game. Check the names and profile links before you copy it.</dd></div>
+              <div><dt><Icon name="save" />Save replay</dt><dd>Keep a private copy in Saved replays. A new copy opens on the final board. Choose Edit details to change where it opens or add a title and note.</dd></div>
+              <div><dt><Icon name="publish" />Publish replay</dt><dd>List a game on your public profile. Sign in, open My games and choose Publish on an eligible game. Check the names, title and starting position first.</dd></div>
+              <div><dt><Icon name="plus" />Play from here</dt><dd>Take the next move against your selected bot. Finish the game to add it to My games.</dd></div>
             </dl>
             <details className={styles.sharingDetails}>
               <summary><Icon name="help" /><span>What stays private?</span></summary>
               <dl className={styles.stateGuide}>
-                <div><dt>My games</dt><dd>Games you played, including completed continuations.</dd></div>
-                <div><dt>Saved replays</dt><dd>Private copies you deliberately kept. Local copies stay in this browser; a signed-in library can sync when connected.</dd></div>
-                <div><dt>Public profile</dt><dd>Only the games you publish and the statistics you choose to share. The shared record is a dated My games snapshot, refreshed explicitly.</dd></div>
+                <div><dt>My games</dt><dd>Games you finished, including games started from a replay.</dd></div>
+                <div><dt>Saved replays</dt><dd>Private copies you chose to keep. Guest copies stay in this browser. Signed-in copies can sync to your account.</dd></div>
+                <div><dt>Public profile</dt><dd>Anyone with your profile link can see your public name. You choose which games to publish and whether to share a dated summary of My games. You decide when to update it.</dd></div>
               </dl>
-              <p>Opening a replay does not save or publish it. Removing a public listing does not remove portable links or copies other people already hold.</p>
+              <p>Opening a replay won’t add it to Saved replays or publish it. If you unpublish a game, existing replay links and copies still work.</p>
             </details>
           </section>
 
@@ -419,7 +423,7 @@ export function GuideRoute() {
             <div className={styles.sectionIntro}>
               <p className="uiSectionLabel">Try it without signing in</p>
               <h2 className={styles.sectionAnchor} id="examples" tabIndex={-1}>Example replays</h2>
-              <p>Two bot-generated games. Nothing is saved when you open one.</p>
+              <p>Both games were played by bots. Opening one won’t add it to My games or Saved replays.</p>
             </div>
             <ul className={styles.replayExamples} aria-label="Example replays">
               {REPLAY_EXAMPLES.map((example) => (
@@ -427,9 +431,9 @@ export function GuideRoute() {
                   <div className={styles.exampleCopy}>
                     <h3>{example.title}</h3>
                     <p>{example.description}</p>
-                    <span className={styles.exampleMeta}>Freestyle · {example.replay.moves.length} moves · {example.replay.viewPly === undefined ? "Final board" : `From move ${example.replay.viewPly}`}</span>
+                    <span className={styles.exampleMeta}>Freestyle · {example.replay.moves.length} moves · {replayPositionLabel(example.replay.viewPly, example.replay.moves.length)}</span>
                   </div>
-                  <Link aria-label={`Open ${example.title}`} className="uiAction uiActionSecondary" to={exampleReplayPath(example)}>
+                  <Link aria-label={`Open replay · ${example.title}`} className="uiAction uiActionSecondary" to={exampleReplayPath(example)}>
                     <Icon name="replay" /><span className="uiActionLabel">Open replay</span>
                   </Link>
                 </li>
@@ -494,6 +498,7 @@ function frameGridClassName(frameCount: number): string {
 }
 
 function GuideTile({
+  caption,
   label,
   model,
   title,
@@ -502,12 +507,14 @@ function GuideTile({
   label: string;
   model: BoardViewModel;
   title: string;
+  caption: string;
   tone: "counter" | "danger" | "imminent";
 }) {
   return (
     <article className={`${styles.guideTile} ${styles[`${tone}Insert`]}`}>
       <GuideDiagram label={label} model={model} />
       <h3>{title}</h3>
+      <p>{caption}</p>
     </article>
   );
 }

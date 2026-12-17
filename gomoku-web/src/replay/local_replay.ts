@@ -39,6 +39,18 @@ export function defaultReplayMoveIndex(totalMoves: number): number {
   return Math.max(0, Math.min(totalMoves, Math.floor(totalMoves)));
 }
 
+export function replayPositionLabel(move: number | null | undefined, total: number): string {
+  if (move == null || move === total) return "Final board";
+  return move === 0 ? "Empty board" : `After move ${move}`;
+}
+
+/** Disambiguate identical names within the visible list without exposing storage IDs. */
+export function replayRowTitles(titles: readonly string[]): string[] {
+  return titles.map((title, index) => titles.indexOf(title) === titles.lastIndexOf(title)
+    ? title
+    : `${title} (row ${index + 1})`);
+}
+
 export function previousReplayTurnMoveIndex(moveIndex: number): number {
   return Math.max(0, Math.floor(moveIndex) - 2);
 }
@@ -47,13 +59,16 @@ export function nextReplayTurnMoveIndex(moveIndex: number, totalMoves: number): 
   return Math.min(Math.max(0, Math.floor(totalMoves)), Math.floor(moveIndex) + 2);
 }
 
+export function firstPlayableReplayPosition(undoFloor: number): number {
+  const floor = Number.isFinite(undoFloor) ? Math.floor(undoFloor) : 0;
+  return Math.max(REPLAY_RESUME_MIN_MOVE_INDEX, floor);
+}
+
 export function canResumeReplay(
   frame: Pick<LocalReplayFrame, "moveIndex" | "status">,
   undoFloor = 0,
 ): boolean {
-  const floor = Number.isFinite(undoFloor) ? Math.max(0, Math.floor(undoFloor)) : 0;
-  const minimumMoveIndex = Math.max(REPLAY_RESUME_MIN_MOVE_INDEX, floor);
-  return frame.status === "playing" && frame.moveIndex >= minimumMoveIndex;
+  return frame.status === "playing" && frame.moveIndex >= firstPlayableReplayPosition(undoFloor);
 }
 
 export function replayResumeUndoFloor(

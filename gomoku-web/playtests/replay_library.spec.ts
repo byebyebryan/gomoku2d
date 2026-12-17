@@ -84,7 +84,7 @@ test("shared replays save once across viewing plies, survive reload, and remove 
 
   await page.getByRole("button", { name: "Save replay", exact: true }).click();
   await expect(page.getByRole("button", { name: "Saved replay", exact: true })).toBeDisabled();
-  await expect(page.getByText("Saved on this device", { exact: true })).toBeVisible();
+  await expect(page.getByText("Saved in this browser.", { exact: true })).toBeVisible();
   await expect(page.getByTestId("replay-move-count")).toHaveText("Move 8 / 9");
 
   // Viewing another moment changes the shared URL, not the saved game's identity.
@@ -101,8 +101,8 @@ test("shared replays save once across viewing plies, survive reload, and remove 
   await page.reload();
   await expect(page.getByRole("heading", { name: "Profile", exact: true })).toBeVisible();
   await page.getByRole("tab", { name: "Saved replays", exact: true }).click();
-  await expect(page.getByRole("link", { name: "Inspect replay", exact: true })).toHaveCount(1);
-  await expect(page.getByRole("button", { name: "Remove replay", exact: true })).toHaveCount(1);
+  await expect(page.getByRole("link", { name: /^Replay “/ })).toHaveCount(1);
+  await expect(page.getByRole("button", { name: /^Remove replay “/ })).toHaveCount(1);
   await expectNoHorizontalOverflow(page);
   await captureEvidence(
     page, testInfo, "saved-replays-mobile",
@@ -119,10 +119,10 @@ test("shared replays save once across viewing plies, survive reload, and remove 
   );
 
   page.once("dialog", (dialog) => dialog.accept());
-  await page.getByRole("button", { name: "Remove replay", exact: true }).click();
-  await expect(page.getByRole("link", { name: "Inspect replay", exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: /^Remove replay “/ }).click();
+  await expect(page.getByRole("link", { name: /^Replay “/ })).toHaveCount(0);
   await page.getByRole("tab", { name: "My games", exact: true }).click();
-  await expectProfileStat(page, "Matches", 0);
+  await expectProfileStat(page, "Games", 0);
   await expectProfileStat(page, "Wins", 0);
 });
 
@@ -141,10 +141,10 @@ test("a replay kept after a storage failure is clearly temporary and disappears 
   await page.getByRole("button", { name: "Save replay", exact: true }).click();
 
   await expect(page.getByRole("button", { name: "Saved for this session", exact: true })).toBeDisabled();
-  await expect(page.getByText(/lost when you reload or close this tab/i)).toBeVisible();
-  await expect(page.getByText(/keep the replay link/i)).toBeVisible();
+  await expect(page.getByText(/Saved in this tab only/)).toBeVisible();
+  await expect(page.getByText(/Keep the link before you reload or close the tab/)).toBeVisible();
   await expect(page.getByRole("alert")).toContainText("Storage full");
-  await expect(page.getByText("Saved on this device", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Saved in this browser.", { exact: true })).toHaveCount(0);
   await expectNoHorizontalOverflow(page);
   await auditAccessibility(page, testInfo, "session-only-replay-mobile");
 
@@ -157,21 +157,21 @@ test("a replay kept after a storage failure is clearly temporary and disappears 
 test("private details follow a saved replay and do not enter a portable link", async ({ page }, testInfo) => {
   await page.goto(sharedLink(8));
   await page.getByRole("button", { name: "Save replay", exact: true }).click();
-  await expect(page.getByText("Saved on this device", { exact: true })).toBeVisible();
+  await expect(page.getByText("Saved in this browser.", { exact: true })).toBeVisible();
   await page.goto("/profile?tab=saved");
-  const inspect = page.getByRole("link", { name: "Inspect replay", exact: true });
+  const inspect = page.getByRole("link", { name: /^Replay “/ });
   await inspect.click();
   await expect(page.getByTestId("replay-move-count")).toHaveText("Move 9 / 9");
   await page.getByRole("button", { name: "Edit details", exact: true }).click();
   const details = page.getByRole("region", { name: "Replay details", exact: true });
   await expect(details).toBeVisible();
-  await expect(details.getByTestId("replay-details-opening")).toHaveText("Final move");
+  await expect(details.getByTestId("replay-details-opening")).toHaveText("Final board");
   await details.getByLabel("Private title").fill("Position to study");
   await details.getByLabel("Private note").fill("Review White's reply.\n🟡 Then find a defense.");
   await details.getByRole("slider", { name: "Replay timeline" }).press("Home");
-  await details.getByRole("button", { name: "Next turn", exact: true }).click();
-  await expect(details.getByTestId("replay-details-opening")).toHaveText("Final move");
-  await details.getByRole("button", { name: "Use move 2", exact: true }).click();
+  await details.getByRole("button", { name: "Forward 2 moves", exact: true }).click();
+  await expect(details.getByTestId("replay-details-opening")).toHaveText("Final board");
+  await details.getByRole("button", { name: "Use this board", exact: true }).click();
 
   // Browser Back is guarded independently from the sidebar Back button.
   const editorUrl = page.url();
@@ -182,7 +182,7 @@ test("private details follow a saved replay and do not enter a portable link", a
   await prompt.dismiss();
   await expect(page).toHaveURL(editorUrl);
   await expect(details.getByLabel("Private title")).toHaveValue("Position to study");
-  await expect(details.getByTestId("replay-details-opening")).toHaveText("Move 2 / 9");
+  await expect(details.getByTestId("replay-details-opening")).toHaveText("After move 2");
 
   await details.getByRole("button", { name: "Save details", exact: true }).click();
   await expect(page.getByRole("button", { name: "Edit details", exact: true })).toBeFocused();
@@ -259,7 +259,7 @@ test("a full legacy library draws visible rows and keeps the edit through migrat
   await expect(more).toHaveCount(0);
   await expect(thumbnails.last().locator("canvas")).toHaveAttribute("data-ready", "true");
   await page.setViewportSize({ width: 1100, height: 800 });
-  const lastReplay = page.getByRole("link", { name: "Inspect replay", exact: true }).last();
+  const lastReplay = page.getByRole("link", { name: /^Replay “/ }).last();
   const profileLayoutScrollTop = () => page.locator("main > section").filter({ has: lastReplay })
     .evaluate((element) => element.scrollTop);
   await lastReplay.scrollIntoViewIfNeeded();
@@ -292,9 +292,9 @@ test("a full legacy library draws visible rows and keeps the edit through migrat
 test("concurrent tabs preserve the first saved edit and keep the stale draft visible", async ({ page, context }) => {
   await page.goto(sharedLink(8));
   await page.getByRole("button", { name: "Save replay", exact: true }).click();
-  await expect(page.getByText("Saved on this device", { exact: true })).toBeVisible();
+  await expect(page.getByText("Saved in this browser.", { exact: true })).toBeVisible();
   await page.goto("/profile?tab=saved");
-  await page.getByRole("link", { name: "Inspect replay", exact: true }).click();
+  await page.getByRole("link", { name: /^Replay “/ }).click();
   const other = await context.newPage();
   try {
     await other.goto(page.url());
@@ -342,7 +342,7 @@ test("playing from a shared frame records a regular game and keeps its source at
   await expect(page.getByRole("button", { name: "Saved replay", exact: true })).toBeDisabled();
   await page.goto("/profile");
   await page.getByRole("tab", { name: "Saved replays", exact: true }).click();
-  const sourceHref = await page.getByRole("link", { name: "Inspect replay", exact: true }).getAttribute("href");
+  const sourceHref = await page.getByRole("link", { name: /^Replay “/ }).getAttribute("href");
   const sourceFingerprint = sourceHref?.match(/\/replay\/portable-([A-Za-z0-9_-]{43})$/)?.[1];
   expect(sourceFingerprint).toBeTruthy();
 
@@ -353,8 +353,8 @@ test("playing from a shared frame records a regular game and keeps its source at
     await dialog.dismiss();
   };
   page.on("dialog", trackUnexpectedDialog);
-  await page.getByRole("button", { name: "Play From Here", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Local Match" })).toBeVisible();
+  await page.getByRole("button", { name: "Play from here", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Local game" })).toBeVisible();
   expect(dialogs).toEqual([]);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   page.off("dialog", trackUnexpectedDialog);
@@ -407,12 +407,12 @@ test("playing from a shared frame records a regular game and keeps its source at
   await expect(page.getByRole("tab", { name: "My games", exact: true })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("heading", { name: "Practice games", exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^Inspect game / })).toHaveCount(1);
-  await expectProfileStat(page, "Matches", 1);
+  await expectProfileStat(page, "Games", 1);
   await expectProfileStat(page, "Wins", 1);
   await expectNoHorizontalOverflow(page);
   await page.reload();
   await expect(page.getByRole("button", { name: /^Inspect game / })).toHaveCount(1);
-  await expectProfileStat(page, "Matches", 1);
+  await expectProfileStat(page, "Games", 1);
   await captureChromiumScreenshot(page, "../docs/working/v0_6_evidence/portable_replay_practice_mobile.png", testInfo);
 
   await page.setViewportSize({ width: 1440, height: 1100 });
@@ -422,20 +422,20 @@ test("playing from a shared frame records a regular game and keeps its source at
   const sourceEntry = page.getByRole("listitem").filter({ hasText: /Alice.*Bob.*9 moves/ });
   await expect(sourceEntry).toBeVisible();
   page.once("dialog", (dialog) => dialog.accept());
-  await sourceEntry.getByRole("button", { name: "Remove replay", exact: true }).click();
-  await expect(page.getByRole("link", { name: "Inspect replay", exact: true })).toHaveCount(0);
+  await sourceEntry.getByRole("button", { name: /^Remove replay “/ }).click();
+  await expect(page.getByRole("link", { name: /^Replay “/ })).toHaveCount(0);
 
   await page.getByRole("tab", { name: "My games", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Practice games", exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^Inspect game / })).toHaveCount(1);
-  await expectProfileStat(page, "Matches", 1);
+  await expectProfileStat(page, "Games", 1);
   await expectProfileStat(page, "Wins", 1);
 
-  // The first completion is recorded. An explicit Play From Here from the same
+  // The first completion is recorded. An explicit Play from here from the same
   // shared frame starts a separate round with the same winning line.
   await page.goto(sharedLink(8));
   await expect(page.getByTestId("replay-move-count")).toHaveText("Move 8 / 9");
-  await page.getByRole("button", { name: "Play From Here", exact: true }).click();
+  await page.getByRole("button", { name: "Play from here", exact: true }).click();
   await expect(page.getByTestId("match-move-count")).toHaveText("Move 8");
   await expect(page.getByRole("button", { name: "Undo", exact: true })).toBeDisabled();
   const secondWinningCell = page.getByRole("gridcell", { name: "J8: empty" });
@@ -450,10 +450,10 @@ test("playing from a shared frame records a regular game and keeps its source at
   await expect(page.getByTestId("replay-move-count")).toHaveText("Move 9 / 9");
   await page.goto("/profile");
   await expect(page.getByRole("button", { name: /^Inspect game / })).toHaveCount(2);
-  await expectProfileStat(page, "Matches", 2);
+  await expectProfileStat(page, "Games", 2);
   await expectProfileStat(page, "Wins", 2);
   await page.reload();
   await expect(page.getByRole("button", { name: /^Inspect game / })).toHaveCount(2);
-  await expectProfileStat(page, "Matches", 2);
+  await expectProfileStat(page, "Games", 2);
   await expectProfileStat(page, "Wins", 2);
 });

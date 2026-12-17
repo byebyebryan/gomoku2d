@@ -66,12 +66,8 @@ function publishedReplayEditReturnFromState(
   };
 }
 
-function errorMessage(error: unknown, fallback: string): string {
-  return error instanceof Error && error.message ? error.message : fallback;
-}
-
 export function PublishedReplayEditRoute({ fingerprint }: { fingerprint: string }) {
-  useDocumentTitle("Edit publication");
+  useDocumentTitle("Edit listing");
   const location = useLocation();
   const navigate = useNavigate();
   const auth = useStore(cloudAuthStore);
@@ -123,11 +119,11 @@ export function PublishedReplayEditRoute({ fingerprint }: { fingerprint: string 
       return () => { cancelled = true; };
     }
     if (!/^[A-Za-z0-9_-]{43}$/.test(fingerprint)) {
-      setRouteState({ uid, sessionUser: sessionUser!, status: "error", message: "This publication link is invalid." });
+      setRouteState({ uid, sessionUser: sessionUser!, status: "error", message: "This edit link is invalid. Open the game from your public profile." });
       return () => { cancelled = true; };
     }
     if (pageId === null) {
-      setRouteState({ uid, sessionUser: sessionUser!, status: "error", message: "The publication page is missing. Return to Public settings and open it again." });
+      setRouteState({ uid, sessionUser: sessionUser!, status: "error", message: "This edit link is incomplete. Open the game from your public profile." });
       return () => { cancelled = true; };
     }
 
@@ -140,23 +136,23 @@ export function PublishedReplayEditRoute({ fingerprint }: { fingerprint: string 
         ]);
         if (!isCurrent()) return;
         if (!profile?.enabled || profile.uid !== uid) {
-          throw new SharingConflictError("This public profile is disabled or unavailable. Reload before editing this publication.");
+          throw new SharingConflictError("This public profile is off or unavailable. Check your public profile before editing.");
         }
         if (!page || page.uid !== uid || page.pageId !== pageId || page.generation !== profile.generation) {
-          throw new SharingConflictError("The public catalog page changed or is missing. Reload Public settings before editing.");
+          throw new SharingConflictError("Your published games have changed. Reload your public profile before editing.");
         }
         if (profile.catalogPageCounts !== null && page.entries.length !== profile.catalogPageCounts[pageId]) {
-          throw new SharingConflictError("The public catalog no longer matches its page counts. Reload Public settings before editing.");
+          throw new SharingConflictError("Your list of published games is incomplete. Reload your public profile before editing.");
         }
         const entry = page.entries.find((candidate) => candidate.fingerprint === fingerprint);
         if (!entry) {
-          throw new SharingConflictError("This publication was removed. Edits cannot recreate a removed listing.");
+          throw new SharingConflictError("This listing was removed. To put it back, publish the replay again.");
         }
         const validated = decodePortableReplay(entry.payload);
         const actualFingerprint = await portableReplayFingerprint(validated);
         if (!isCurrent()) return;
         if (actualFingerprint !== fingerprint) {
-          throw new Error("This publication payload does not match its fingerprint.");
+          throw new SharingConflictError("This replay doesn’t match the listing. Reopen it from your public profile.");
         }
         const openingPly = validated.replay.viewPly ?? validated.replay.moves.length;
         const match = portableReplaySavedMatch(validated, fingerprint, new Date().toISOString());
@@ -172,7 +168,7 @@ export function PublishedReplayEditRoute({ fingerprint }: { fingerprint: string 
           openingPly,
         });
       } catch (error) {
-        if (isCurrent()) setRouteState({ uid, sessionUser: sessionUser!, status: "error", message: errorMessage(error, "This publication could not be loaded.") });
+        if (isCurrent()) setRouteState({ uid, sessionUser: sessionUser!, status: "error", message: error instanceof SharingConflictError ? error.message : "We couldn’t load this listing. Try again." });
       }
     })();
 
@@ -181,9 +177,9 @@ export function PublishedReplayEditRoute({ fingerprint }: { fingerprint: string 
 
   const visible = routeState?.uid === uid && routeState.sessionUser === sessionUser ? routeState : null;
   if (!uid) return <main className={styles.page}><section className={`${styles.notFound} uiPanel`}>
-    <h1>{auth.status === "loading" ? "Checking account" : "Sign in to edit this publication"}</h1>
-    <p>{auth.status === "loading" ? "Waiting for the current account." : "Sign in as the owner of this public profile, then reopen the publication from Public settings."}</p>
-    <Link className="uiAction uiActionSecondary" to="/profile?tab=public">Public settings</Link>
+    <h1>{auth.status === "loading" ? "Checking account" : "Sign in to edit this listing"}</h1>
+    <p>{auth.status === "loading" ? "Checking which account is signed in…" : "Use the account that published this game. Open Public profile and choose Edit."}</p>
+    <Link className="uiAction uiActionSecondary" to="/profile?tab=public">Public profile</Link>
   </section></main>;
 
   if (visible?.status === "ready") {
@@ -197,9 +193,9 @@ export function PublishedReplayEditRoute({ fingerprint }: { fingerprint: string 
         const current = cloudAuthStore.getState();
         if (current.status !== "signed_in" || current.user?.uid !== publication.uid
           || current.user !== publication.sessionUser) {
-          throw new SharingConflictError("The signed-in account changed. Reopen this publication from its owner profile.");
+          throw new SharingConflictError("The signed-in account changed. Reopen this listing with the account that published it.");
         }
-        if (draft.note) throw new Error("Public publications do not store private replay notes.");
+        if (draft.note) throw new Error("Private notes can’t be added to a public listing.");
         const effectiveOpening = draft.opening_ply ?? publication.replay.moves.length;
         const unchanged = draft.title === publication.entry.title && effectiveOpening === publication.openingPly;
         if (unchanged) {
@@ -224,7 +220,7 @@ export function PublishedReplayEditRoute({ fingerprint }: { fingerprint: string 
         const afterSave = cloudAuthStore.getState();
         if (afterSave.status !== "signed_in" || afterSave.user?.uid !== publication.uid
           || afterSave.user !== publication.sessionUser) {
-          throw new SharingConflictError("The signed-in account changed before the publication update finished.");
+          throw new SharingConflictError("The signed-in account changed. Check the listing before saving again.");
         }
         returnToManager();
       },
@@ -243,11 +239,11 @@ export function PublishedReplayEditRoute({ fingerprint }: { fingerprint: string 
 
   const error = visible?.status === "error" ? visible.message : null;
   return <main className={styles.page}><section className={`${styles.notFound} uiPanel`}>
-    <h1>{error ? "Publication unavailable" : "Loading publication"}</h1>
-    <p>{error ?? "Checking the current public catalog and owner account."}</p>
+    <h1>{error ? "Listing unavailable" : "Loading listing"}</h1>
+    <p>{error ?? "Checking your account and published games."}</p>
     <div>
-      {error && <button className="uiAction uiActionPrimary" type="button" onClick={() => setReloadKey((key) => key + 1)}>Reload publication</button>}
-      <button className="uiAction uiActionSecondary" type="button" onClick={returnToManager}>Public settings</button>
+      {error && <button className="uiAction uiActionPrimary" type="button" onClick={() => setReloadKey((key) => key + 1)}>Try again</button>}
+      <button className="uiAction uiActionSecondary" type="button" onClick={returnToManager}>Public profile</button>
     </div>
   </section></main>;
 }

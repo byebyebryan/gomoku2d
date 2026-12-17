@@ -9,20 +9,20 @@ export const DEVELOPER_SECTIONS = [
     match: "/visuals/*",
     label: "Visual design",
     icon: "settings",
-    description: "The visual language, actual controls and the pixels behind them.",
+    description: "See how stones, hints and icons fit the pixel grid.",
   },
   {
     to: UI_DESIGN_ENTRY_PATH,
     match: "/dev/reviews/*",
     label: "UI design",
     icon: "replay",
-    description: "Inspect screen references, compare layout changes and review the findings.",
+    description: "Compare game screens across releases and read why they changed.",
   },
   {
     to: "/lab/",
     match: "/lab/*",
     label: "Bot lab",
     icon: "bot",
-    description: "Inspect recorded experiments, search costs and where games turned.",
+    description: "Compare bots, then trace a game back to a possible escape.",
   },
 ] as const;

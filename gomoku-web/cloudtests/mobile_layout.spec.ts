@@ -33,13 +33,13 @@ test("M01: mobile record, account, saved and sharing surfaces remain reachable",
   await page.goto("/profile");
   await expect(page.getByRole("tab", { name: "My games", exact: true })).toBeVisible();
   const controls = page.getByText("Profile controls", { exact: true });
-  await expect(page.getByRole("button", { name: "Reset Profile", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Reset profile", exact: true })).toHaveCount(0);
   const tabs = page.getByRole("tab");
   const boxes = await Promise.all((await tabs.all()).map((tab) => tab.boundingBox()));
   expect(Math.max(...boxes.map((box) => box!.y)) - Math.min(...boxes.map((box) => box!.y))).toBeLessThanOrEqual(1);
   expect(boxes[0]!.y).toBeLessThan(260);
   await controls.click();
-  await expect(page.getByRole("button", { name: "Reset Profile", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Reset profile", exact: true })).toBeVisible();
   await controls.click();
   await capture(page, info, "guest-games-390");
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -207,7 +207,7 @@ test("M01: mobile record, account, saved and sharing surfaces remain reachable",
 
   await page.goto(`/replay/${matchId}`);
   await expect(page.getByRole("grid", { name: "Gomoku board" })).toBeVisible();
-  await page.getByRole("button", { name: "Previous move", exact: true }).click();
+  await page.getByRole("button", { name: "Back 1 move", exact: true }).click();
   await capture(page, info, "replay-390");
   await page.getByRole("button", { name: "Share replay", exact: true }).click();
   const back = page.getByRole("button", { name: "Back to replay", exact: true });
@@ -218,7 +218,7 @@ test("M01: mobile record, account, saved and sharing surfaces remain reachable",
   for (const width of [667, 844]) {
     await page.setViewportSize({ width, height: 390 });
     await expect(page.getByRole("grid", { name: "Gomoku board" })).toBeInViewport();
-    await expect(page.getByRole("button", { name: "Next move", exact: true })).toBeInViewport();
+    await expect(page.getByRole("button", { name: "Forward 1 move", exact: true })).toBeInViewport();
     await capture(page, info, `replay-landscape-${width}`);
   }
   await page.getByRole("button", { name: "Share replay", exact: true }).click();
@@ -240,7 +240,7 @@ test("M01: mobile record, account, saved and sharing surfaces remain reachable",
   await expect(page.getByRole("button", { name: "Saved replay", exact: true })).toBeVisible();
   await page.goto("/profile");
   await page.getByRole("tab", { name: "Saved replays", exact: true }).click();
-  await expect(page.getByRole("link", { name: "Inspect replay", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Replay “/ })).toBeVisible();
   await page.evaluate(() => window.scrollTo(0, 0));
   await capture(page, info, "owner-saved-390");
   for (const [width, height] of [[320, 900], [844, 390]] as const) {

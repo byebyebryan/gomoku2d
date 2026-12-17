@@ -61,14 +61,15 @@ try {
   await page.screenshot({ path: resolve(temporary, "examples.png"), animations: "disabled" });
   const sharing = await clipRecorder(page, "readme-sharing");
   await sharing.hold(8);
-  const example = page.getByRole("link", { name: "Open Review a finished game", exact: true });
+  const example = page.getByRole("link", { name: "Open replay · Find White’s winning move", exact: true });
   const examplePath = await example.getAttribute("href");
   if (!examplePath) throw new Error("Missing portable example link.");
   await example.click();
   await page.getByRole("grid", { name: "Gomoku board" }).waitFor();
   await page.getByTestId("replay-move-count").filter({ hasText: "Move 28 / 28" }).waitFor();
+  await page.getByTestId("replay-analysis-detail").filter({ hasText: "4+3 combo" }).waitFor();
   await sharing.hold(6);
-  await page.getByRole("button", { name: "Previous turn", exact: true }).click();
+  await page.getByRole("button", { name: "Back 2 moves", exact: true }).click();
   await sharing.hold(4);
   await page.getByRole("button", { name: "Share replay", exact: true }).click();
   await page.getByRole("textbox", { name: "Replay link", exact: true }).waitFor();
@@ -76,15 +77,15 @@ try {
   const sharingFrames = await sharing.finish();
 
   await page.getByRole("button", { name: "Back to replay", exact: true }).click();
-  await page.getByRole("button", { name: "Next turn", exact: true }).click();
+  await page.getByRole("button", { name: "Forward 2 moves", exact: true }).click();
   await page.getByTestId("replay-move-count").filter({ hasText: "Move 28 / 28" }).waitFor();
-  await page.getByTestId("replay-analysis-status").filter({ hasText: /./ }).waitFor();
+  await page.getByTestId("replay-analysis-detail").filter({ hasText: "4+3 combo" }).waitFor();
   await settle(page);
   await page.screenshot({ path: resolve(output, "readme-replay-analysis.png"), animations: "disabled" });
   const analysis = await clipRecorder(page, "readme-analysis");
   await analysis.hold(6);
   for (let turn = 0; turn < 7; turn++) {
-    await page.getByRole("button", { name: "Previous turn", exact: true }).click();
+    await page.getByRole("button", { name: "Back 2 moves", exact: true }).click();
     await analysis.hold(3);
   }
   const analysisFrames = await analysis.finish();

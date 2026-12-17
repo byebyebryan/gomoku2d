@@ -8,6 +8,7 @@ import styles from "./Board.module.css";
 
 export interface BoardProps {
   announcePosition?: boolean;
+  botThinking?: boolean;
   // Teaching diagrams provide their own text alternative on the parent image.
   decorative?: boolean;
   model: BoardViewModel;
@@ -47,7 +48,7 @@ export function Board(props: BoardProps) {
   const interactive = model.interaction.kind === "play" && model.interaction.interactive;
   const sideToMove = model.position.currentPlayer === 1 ? "Black" : "White";
   const positionStatus = model.position.status === "playing"
-    ? `${sideToMove} to move.`
+    ? props.botThinking ? `${sideToMove} is thinking.` : `${sideToMove} to move.`
     : model.position.status === "draw" ? "Draw." : model.position.status === "black_won" ? "Black wins." : "White wins.";
 
   useEffect(() => {
@@ -195,7 +196,7 @@ export function Board(props: BoardProps) {
               {model.interaction.kind === "play"
                 ? model.position.status === "playing"
                   ? " Enter or Space places a stone on your turn."
-                  : " Game finished. Choose Analyze to inspect it or Next round to play again."
+                  : " Game finished. Choose Next round to swap colors and play again."
                 : " This board is read only."}
             </span>
             <span className={styles.screenReaderText} role="status"

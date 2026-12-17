@@ -18,7 +18,8 @@ test("reduced motion keeps replay cues visible and still, including a live prefe
   });
   await page.goto("/replay/motion-source");
   await expect(page.getByTestId("replay-analysis-status")).toBeVisible();
-  await expect(page.getByTestId("replay-analysis-status")).not.toHaveText("Tracing the finish");
+  await expect(page.getByTestId("replay-analysis-status")).toHaveText("Black wins");
+  await expect(page.getByTestId("replay-analysis-detail")).not.toHaveText(/Analyzing|Checking move/);
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(100);
   const canvas = page.locator("canvas");
@@ -59,10 +60,10 @@ test("a keyboard player can branch, finish, analyze, and find the saved game", a
     status: "black_won",
   });
   await page.goto("/replay/keyboard-source");
-  const previous = page.getByRole("button", { name: "Previous move", exact: true });
+  const previous = page.getByRole("button", { name: "Back 1 move", exact: true });
   await previous.focus();
   await previous.press("Enter");
-  const branch = page.getByRole("button", { name: "Play From Here" });
+  const branch = page.getByRole("button", { name: "Play from here" });
   await branch.focus();
   await branch.press("Enter");
   await expect(page.getByTestId("match-move-count")).toHaveText("Move 8");
@@ -96,7 +97,7 @@ test("a keyboard player can branch, finish, analyze, and find the saved game", a
   await profile.focus();
   await profile.press("Enter");
   await expect(page.getByRole("button", { name: /^Inspect game / })).toHaveCount(2);
-  const playedMatchCount = page.getByText("Matches", { exact: true }).locator("..").locator("span").first();
+  const playedMatchCount = page.getByText("Games", { exact: true }).locator("..").locator("span").first();
   await expect(playedMatchCount).toHaveText("2");
 
   const inspect = page.locator("#my-games-inspect-keyboard-source");
@@ -130,10 +131,31 @@ test("a keyboard player can branch, finish, analyze, and find the saved game", a
 
   await page.getByRole("link", { name: "Play", exact: true }).press("Enter");
   await page.getByRole("button", { name: "Next round", exact: true }).press("Enter");
-  await expect(page.getByRole("heading", { name: "Local Match", exact: true })).toBeFocused();
+  await expect(page.getByRole("heading", { name: "Local game", exact: true })).toBeFocused();
   await expect(page.getByTestId("player-row-black")).toContainText("Normal Bot");
   await expect(page.getByTestId("player-row-white")).toContainText("Guest");
   await expect(page.getByTestId("match-move-count")).toHaveText("Move 1");
+});
+
+test("compact settings keep hint names inside their buttons, including with enlarged text", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.goto("/settings");
+  await expect(page.getByRole("button", { name: "Win + Block" })).toHaveText("+ Block");
+  await expect(page.getByRole("button", { name: "Threat + Counter threat" })).toHaveText("+ Counter");
+  await page.evaluate(() => document.fonts.ready);
+  for (const scale of [100, 150]) {
+    await page.evaluate((size) => { document.documentElement.style.fontSize = `${size}%`; }, scale);
+    const overflow = await page.getByRole("group", { name: /^(Immediate|Imminent) hints$/ })
+      .getByRole("button").evaluateAll((buttons) => buttons.flatMap((button) => {
+        const text = document.createRange();
+        text.selectNodeContents(button);
+        const bounds = button.getBoundingClientRect();
+        const label = text.getBoundingClientRect();
+        return bounds.left < 0 || bounds.right > innerWidth || label.left < bounds.left + 2 || label.right > bounds.right - 2
+          ? [button.textContent] : [];
+      }));
+    expect(overflow, `Hint controls at ${scale}%`).toEqual([]);
+  }
 });
 
 test("settings expose their selected rule, bot, and hints", async ({ page }) => {
@@ -189,6 +211,26 @@ for (const failure of ["denied getter", "write quota", "corrupt document", "newe
   });
 }
 
+test("the live board announces the bot’s turn and returns to the player after its reply", async ({ page }) => {
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => { release = resolve; });
+  await page.route("**/assets/bot_worker-*.js", async (route) => {
+    await gate;
+    await route.continue();
+  });
+  await page.goto("/match/local");
+  const boardStatus = page.getByRole("status").filter({ hasText: /Last move/ });
+  try {
+    await page.getByRole("gridcell", { name: /^H8:/ }).press("Enter");
+    await expect(page.getByTestId("match-status")).toHaveText("Thinking");
+    await expect(boardStatus).toHaveText("White is thinking. Last move H8.");
+    await expect(boardStatus).toHaveAttribute("aria-live", "polite");
+  } finally {
+    release();
+  }
+  await expect(boardStatus).toHaveText(/^Black to move\. Last move [A-O]\d+\.$/);
+});
+
 for (const width of [1440, 430]) {
   test(`a repeated bot worker crash offers usable recovery at ${width}px`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: width === 430 ? 932 : 1100 });
@@ -203,7 +245,7 @@ for (const width of [1440, 430]) {
     const center = page.getByRole("gridcell", { name: /^H8:/ });
     await center.focus();
     await center.press("Enter");
-    await expect(page.getByRole("alert")).toContainText("Retry this turn");
+    await expect(page.getByRole("alert")).toContainText("Choose Retry bot");
     await expect(page.getByTestId("match-move-count")).toHaveText("Move 1");
     await expect(page.getByRole("button", { name: "Retry bot" })).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath(`bot-recovery-${width}.png`) });
@@ -220,10 +262,22 @@ test("the published Lab keeps possible findings and escapes qualified", async ({
   await page.goto("/lab/?tab=analysis");
   const analysis = page.locator("[data-view='analysis']");
   await analysis.locator("summary").first().click();
-  const game = analysis.locator("summary", { hasText: "#65" });
-  await expect(game).toContainText("possible: missed forbidden 4");
+  const game = analysis.locator("summary", { hasText: "Game 65" });
+  await expect(game).toContainText("Possible defense");
   await game.click();
-  await expect(analysis.getByText("Black to respond / possible escape", { exact: true })).toBeVisible();
+  await expect(analysis.getByText("Move 15 · Black played J8", { exact: true })).toBeVisible();
+  await expect(analysis.getByText("Possible alternative · J3", { exact: true })).toBeVisible();
+  await expect(analysis.getByText("White played J3 next. The only block was J5, a forbidden move for Black.")).toBeVisible();
+  await expect(analysis.getByText("Black to move · Possible escape", { exact: true })).toBeVisible();
+
+  const attack = analysis.locator("summary", { hasText: "Game 96" });
+  await expect(attack).toContainText("Winning attack");
+  await attack.click();
+  await expect(analysis.getByText("Move 15 · Black started the winning sequence at H7")).toBeVisible();
+  await expect(analysis.getByText("The analysis doesn’t identify a specific missed move.")).toBeVisible();
+  await expect(analysis.getByText(/E marks I7 as a reply to explore before move 16/)).toBeVisible();
+  await expect(analysis.getByRole("img", { name: /before move 16 · White to move · Forced loss in this line/ })).toBeVisible();
+  await expect(analysis.getByText("4,249 ms · 1 probe · 1 node · depth 0")).toBeVisible();
 });
 
 test("a stale tab keeps its changes in memory instead of replacing another tab's saved profile", async ({ page, context }) => {

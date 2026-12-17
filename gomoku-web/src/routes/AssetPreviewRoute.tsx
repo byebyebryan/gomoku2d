@@ -7,10 +7,11 @@ import { SpriteInspector } from "../developer/SpriteInspector";
 import "../developer/assets.css";
 
 export function AssetPreviewRoute() {
-  useDocumentTitle("Visual design");
   const [params] = useSearchParams(),
     selected = params.get("view"),
     view = selected === "icons" || selected === "sprites" ? selected : "style";
+  const title = view === "icons" ? "Icons" : view === "sprites" ? "Sprites" : "How the board is drawn";
+  useDocumentTitle(view === "style" ? "Visual design" : `${title} | Visual design`);
   const needsManifest = view !== "icons";
   const [manifest, setManifest] = useState<AssetManifest | null>(null),
     [error, setError] = useState("");
@@ -23,8 +24,8 @@ export function AssetPreviewRoute() {
       .then((value) => {
         if (active) setManifest(value);
       })
-      .catch((reason: unknown) => {
-        if (active) setError(reason instanceof Error ? reason.message : "Assets unavailable");
+      .catch(() => {
+        if (active) setError("We couldn’t load the design files. Reload to try again.");
       });
     return () => {
       active = false;
@@ -34,9 +35,11 @@ export function AssetPreviewRoute() {
     <>
       <header className="dev-heading">
         <p className="dev-eyebrow">Visual design</p>
-        <h1>Pixels with a purpose</h1>
+        <h1>{title}</h1>
         <p className="dev-lead">
-          The current visual language, from controls to the smallest source pixel.
+          {view === "icons" ? "Compare the shapes behind the game controls."
+            : view === "sprites" ? "Step through the frames behind stones, hints and replay markers."
+            : "See how color, type and spacing distinguish stones, hints and controls."}
         </p>
       </header>
       <nav className="dev-views" aria-label="Asset views">
@@ -92,18 +95,18 @@ function StyleReference({ manifest }: { manifest: AssetManifest }) {
               src={`${import.meta.env.BASE_URL}reviews/core-screens-062/replay-desktop.png`}
               width={1280}
               height={900}
-              alt="Replay board with played stones and a dark next-move mark beside them."
+              alt="Replay board with played stones and a dark next-move marker beside them."
             />
             <figcaption className="dev-meta">Replay, move 4 of 9 · v0.6.2</figcaption>
           </figure>
           <div className="dev-readable">
             <p>
-              The dark stones are moves already played. The small mark to their right shows the
-              next move. The green Play button advances the replay.
+              The large stones are already on the board. The small marker to their right
+              shows where the next stone goes. The green Play button advances the replay.
             </p>
             <p>
               <Link to="/visuals/?view=sprites&animation=hover&tint=black" state={{ focusSprite: true }}>
-                Inspect the next-move sprite
+                Inspect the next-move marker
               </Link>
             </p>
             <p><Link to="/dev/reviews/core-screens-062/?pair=replay">View the v0.6.2 replay reference</Link></p>
@@ -111,10 +114,9 @@ function StyleReference({ manifest }: { manifest: AssetManifest }) {
         </div>
       </section>
       <section>
-        <h2>Colours with a job</h2>
+        <h2>Colors and their roles</h2>
         <p className="dev-muted dev-readable">
-          Current values from application CSS. Semantic roles stay consistent as the product
-          evolves.
+          Each swatch shows the CSS variable, its current value and where the game uses it.
         </p>
         {manifest.guide.palette.map((group) => (
           <div className="asset-palette-group" key={group.title}>
@@ -137,9 +139,9 @@ function StyleReference({ manifest }: { manifest: AssetManifest }) {
         ))}
       </section>
       <section className="dev-section">
-        <h2>Actual app controls</h2>
+        <h2>Buttons and states</h2>
         <p className="dev-muted">
-          The same classes, with pointer, pressed, focus and disabled states.
+          Hover, press or use Tab to see how the game’s buttons respond.
         </p>
         <div className="asset-controls">
           {["Primary", "Secondary", "Neutral", "Danger", "Accent"].map((role) => (
@@ -153,7 +155,7 @@ function StyleReference({ manifest }: { manifest: AssetManifest }) {
         </div>
       </section>
       <section className="dev-section">
-        <h2>Pixel type, with room to read</h2>
+        <h2>Type for labels and moves</h2>
         <div className="asset-inventory">
           {manifest.guide.font_roles.map((font) => (
             <article key={font.file}>
@@ -184,7 +186,7 @@ function StyleReference({ manifest }: { manifest: AssetManifest }) {
         </p>
       </section>
       <section className="dev-section">
-        <h2>Principles in the product</h2>
+        <h2>Design choices</h2>
         <div className="asset-inventory">
           {manifest.guide.principles.map((item) => (
             <article key={item.title}>
@@ -195,7 +197,7 @@ function StyleReference({ manifest }: { manifest: AssetManifest }) {
         </div>
         <p>
           <Link to="/dev/reviews/core-screens-062/">
-            Inspect the released core-screen reference
+            See the v0.6.2 screen reference
           </Link>
         </p>
       </section>
@@ -203,9 +205,8 @@ function StyleReference({ manifest }: { manifest: AssetManifest }) {
         <summary>Source files</summary>
         <div className="dev-readable">
           <p>
-            Tokens are read from this build's CSS. Icons and sprites link to the canonical source
-            files bundled with it. Availability in the pack does not imply that every icon has a
-            current control assignment.
+            The colors come from this build’s CSS. Follow the icon and sprite links to the
+            original files. The icon set includes some shapes the game doesn’t currently use.
           </p>
           <a href={`${import.meta.env.BASE_URL}assets/asset_manifest.json`}>Asset manifest</a>
         </div>

@@ -63,7 +63,7 @@ export function useReplayContinuation({
       const portable = source ?? portableReplayFromSavedMatch(match).replay;
       const sourceFingerprint = fingerprint ?? await portableReplayFingerprint(validatePortableReplay(portable));
       if (requestRef.current !== request) return;
-      if (!confirmLocalMatchReplacement("Replace your active game with a new game from this position?")) return;
+      if (!confirmLocalMatchReplacement("Discard your unfinished game and play from this position?")) return;
       if (requestRef.current !== request) return;
 
       const inheritedPly = seed.moves.length;

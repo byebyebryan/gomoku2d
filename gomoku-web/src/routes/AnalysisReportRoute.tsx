@@ -7,6 +7,7 @@ import {
   type PublishedAnalysisReport,
 } from "../reports/analysis_report";
 import { displayBotSpec } from "../reports/bot_report";
+import { analysisFinding, searchDetailsLabel } from "./lab-report/analysis_finding";
 import { ProofFrames } from "./lab-report/AnalysisProofFrames";
 
 import styles from "./ReportRoute.module.css";
@@ -41,10 +42,11 @@ export function AnalysisReportContent({
     >
       <div className={styles.headerRow}>
         <div>
-          <h2>Results</h2>
+          <h2>Turning points</h2>
           <p className={styles.reportNote}>
-            The analyzer reads each game backward: win, lethal onset, setup
-            corridor, last escape.
+            Each finding describes a turning point. Some suggest a move the defender could
+            have tried. Others show how the winning attack began. Open a game and follow
+            the boards backward from the final move.
           </p>
         </div>
       </div>
@@ -82,7 +84,7 @@ function AnalysisPairRow({
   const [isOpen, setIsOpen] = useState(defaultOpen);
   const [renderGames, setRenderGames] = useState(defaultOpen);
   const title = analysisPairTitle(section);
-  const failureCount = section.entries.filter((entry) => entry.failure).length;
+  const findingCount = section.entries.filter((entry) => entry.failure).length;
 
   useEffect(() => {
     if (!defaultOpen) {
@@ -120,7 +122,7 @@ function AnalysisPairRow({
           </span>
         </span>
         <SummaryMetric label="Games" value={`${section.analyzed}/${section.total}`} />
-        <SummaryMetric label="Failures" value={`${failureCount}`} />
+        <SummaryMetric label="Findings" value={`${findingCount}`} />
         <SummaryMetric label="Unclear" value={`${section.summary.unclear}`} />
         <SummaryMetric label="Errors" value={`${section.failed}`} />
       </summary>
@@ -154,6 +156,7 @@ function AnalysisGameRow({
   const [isOpen, setIsOpen] = useState(defaultOpen);
   const [renderDetails, setRenderDetails] = useState(defaultOpen);
   const title = entryTitle(entry, pair);
+  const finding = analysisFinding(entry);
 
   useEffect(() => {
     if (!defaultOpen) {
@@ -191,17 +194,19 @@ function AnalysisGameRow({
             ))}
           </span>
         </span>
-        <SummaryMetric label="Failure" value={failureLabel(entry)} />
-        <SummaryMetric label="Lethal onset" value={lethalOnsetLabel(entry.lethal_onset)} />
-        <SummaryMetric label="Setup corridor" value={setupCorridorSummaryLabel(entry.setup_corridor)} />
-        <SummaryMetric label="Game len" value={`${entry.match_report.move_count}`} />
+        <SummaryMetric label="Finding" value={finding.label} />
+        <SummaryMetric label="Winning threat" value={lethalOnsetLabel(entry.lethal_onset)} />
+        <SummaryMetric label="Setup moves" value={setupCorridorSummaryLabel(entry.setup_corridor)} />
+        <SummaryMetric label="Moves" value={`${entry.match_report.move_count}`} />
       </summary>
       {renderDetails ? (
         <div className={styles.details}>
           <div className={styles.detailGrid}>
-            <DetailCard label="Failure step" value={failureStepLabel(entry)} />
+            <DetailCard label="Turning point" value={finding.detail} />
             <DetailCard label="Search details" value={searchDetailsLabel(entry)} />
           </div>
+          {finding.alternatives && <p className={styles.reportNote}>{finding.alternatives}</p>}
+          {finding.explanation && <p className={styles.reportNote}>{finding.explanation}</p>}
           <ProofFrames entry={entry} />
         </div>
       ) : null}
@@ -237,7 +242,7 @@ function entryTitle(entry: AnalysisEntry, pair: AnalysisSection): {
 } {
   const entrants = [pair.entrant_a, pair.entrant_b];
   return {
-    match: `#${entry.match_report.match_index}`,
+    match: `Game ${entry.match_report.match_index}`,
     players: entrants.map((entrant) => ({
       config: cleanBotName(entrant),
       side: sideForEntrant(entry, entrant),
@@ -300,64 +305,12 @@ function presetClassName(preset: BotPresetId | null): string {
   }
 }
 
-function failureLabel(entry: AnalysisEntry): string {
-  const label = failureModeLabel(entry);
-  if (entry.failure && entry.failure.confidence !== "confirmed" && entry.failure.confidence !== "possible") {
-    return `unconfirmed: ${label}`;
-  }
-  return entry.failure?.confidence === "possible" ? `possible: ${label}` : label;
-}
-
-function failureModeLabel(entry: AnalysisEntry): string {
-  if (!entry.failure) {
-    return entry.root_cause ?? entry.unclear_reason ?? "-";
-  }
-  switch (entry.failure.mode) {
-    case "missed_immediate_win":
-      return "missed win";
-    case "missed_immediate_response":
-      return "missed 4";
-    case "missed_imminent_response":
-      return "missed 3";
-    case "missed_lethal_prevention":
-      return missedLethalOnsetLabel(entry.lethal_onset);
-    case "missed_escape":
-      return "missed escape";
-    case "unclear":
-      return "unclear";
-  }
-}
-
-function failureStepLabel(entry: AnalysisEntry): string {
-  const ply = `Ply ${plyLabel(entry.critical_loser_ply)}`;
-  const move = entry.failure?.actual_notation?.trim();
-  const outcome = failureLabel(entry);
-  return move ? `${ply} - ${move}: ${outcome}` : `${ply}: ${outcome}`;
-}
-
-function searchDetailsLabel(entry: AnalysisEntry): string {
-  const details = entry.search_details;
-  if (!details) {
-    return `${entry.elapsed_ms}ms`;
-  }
-  return [
-    `${entry.elapsed_ms}ms`,
-    `${formatCompact(details.branch_probes)} probes`,
-    `${formatCompact(details.search_nodes)} nodes`,
-    `d${details.max_depth_reached}`,
-  ].join(" / ");
-}
-
 function lethalOnsetLabel(onset: AnalysisEntry["lethal_onset"]): string {
   if (!onset) {
     return "-";
   }
   const shape = lethalOnsetShapeLabel(onset);
   return shape ? `${onset.prefix_ply} · ${shape}` : `${onset.prefix_ply}`;
-}
-
-function missedLethalOnsetLabel(onset: AnalysisEntry["lethal_onset"]): string {
-  return `missed ${lethalOnsetShapeLabel(onset) ?? "fork"}`;
 }
 
 function lethalOnsetShapeLabel(onset: AnalysisEntry["lethal_onset"]): string | null {
@@ -377,36 +330,14 @@ function lethalOnsetShapeLabel(onset: AnalysisEntry["lethal_onset"]): string | n
     return "open four";
   }
   if (forbidden && !multiRoute) {
-    return `forbidden ${label}`;
+    return label === "4" ? "no legal block" : "forbidden reply";
   }
-  return label;
-}
-
-function setupCorridorRangeLabel(interval: AnalysisEntry["setup_corridor"]): string {
-  if (!interval) {
-    return "-";
-  }
-  return `${interval.start_ply}-${interval.end_ply}`;
+  return label.replace(/(\d)x(?=\d)/g, "$1+");
 }
 
 function setupCorridorSummaryLabel(interval: AnalysisEntry["setup_corridor"]): string {
-  if (!interval) {
-    return "-";
-  }
-  return `${setupCorridorRangeLabel(interval)} / ${setupCorridorLengthLabel(interval)}`;
-}
-
-function setupCorridorLengthLabel(interval: AnalysisEntry["setup_corridor"]): string {
-  if (!interval) {
-    return "-";
-  }
-  return `${Math.max(0, interval.end_ply - interval.start_ply + 1)}`;
-}
-
-function plyLabel(value: number | null | undefined): string {
-  return value == null ? "-" : `${value}`;
-}
-
-function formatCompact(value: number): string {
-  return Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(value);
+  if (!interval) return "—";
+  const { start_ply, end_ply } = interval;
+  const count = end_ply - start_ply + 1;
+  return count === 1 ? `Move ${start_ply}` : `${start_ply}–${end_ply} · ${count} moves`;
 }

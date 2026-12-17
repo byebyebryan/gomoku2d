@@ -52,15 +52,16 @@ test("published static report routes render their current artifacts", async ({ p
   expect(analysisJson.status()).toBe(200);
 
   await page.goto("/lab/");
-  await expect(page).toHaveTitle("Bot lab | Gomoku2D");
+  await expect(page).toHaveTitle("Rankings | Bot lab | Gomoku2D");
   await expect(page.getByRole("heading", { name: "Inside the bot lab" })).toBeVisible();
   await expect(
-    page.getByRole("link", { name: "0.7.0 bot and analysis comparison", exact: true }),
+    page.getByRole("link", { name: "Compare v0.6.5 with the November 20 candidate for v0.7.0", exact: true }),
   ).toHaveAttribute("href", /v0_7_refinement_plan\.md#bot-and-analysis-baseline$/);
   await expect(page.getByRole("link", { name: "Ranking", exact:true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Search", exact:true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Analysis", exact:true })).toBeVisible();
-  const resultsSection = page.locator("section", { hasText: "Results" });
+  const resultsSection = page.locator('section[data-view="ranking"]');
+  await expect(resultsSection.getByText(/ranked the bots by their average rating/)).toBeVisible();
   await resultsSection.locator("summary").first().click();
   await expect(resultsSection.locator("details details summary").first()).toBeVisible();
   const reportScroller = page.locator(".dev-page");
@@ -81,16 +82,18 @@ test("published static report routes render their current artifacts", async ({ p
 
   await page.getByRole("link", { name: "Analysis", exact:true }).click();
   await expect(page).toHaveURL(/\/lab\/\?tab=analysis$/);
+  await expect(page).toHaveTitle("Analysis | Bot lab | Gomoku2D");
   await expect(page.getByText("Easy").first()).toBeVisible();
   await expect(page.locator("[data-proof-board='analysis']")).toHaveCount(0);
   const analysis = page.locator("[data-view='analysis']");
   await analysis.locator("summary").first().click();
-  await expect(analysis.getByText("#65")).toBeVisible();
-  await analysis.locator("summary", { hasText: "#65" }).click();
+  await expect(analysis.getByText("Game 65")).toBeVisible();
+  await analysis.locator("summary", { hasText: "Game 65" }).click();
   await expect(analysis.locator("[data-proof-board='analysis']").first()).toBeVisible();
 
   await page.goto("/lab/?tab=search");
   await expect(page).toHaveURL(/\/lab\/\?tab=search$/);
+  await expect(page).toHaveTitle("Search time | Bot lab | Gomoku2D");
 });
 
 test("published visual design route renders manifest-driven assets", async ({ page }) => {
@@ -99,15 +102,15 @@ test("published visual design route renders manifest-driven assets", async ({ pa
 
   await page.goto("/visuals/");
   await expect(page).toHaveTitle("Visual design | Gomoku2D");
-  await expect(page.getByRole("heading", { level: 1, name: "Pixels with a purpose" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "How the board is drawn" })).toBeVisible();
   await expect(page.getByRole("link", { name: "style", exact:true })).toBeVisible();
   await expect(page.getByRole("link", { name: "sprites", exact:true })).toBeVisible();
   await expect(page.getByRole("link", { name: "icons", exact:true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Fonts" })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Inventory" })).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: "Colours with a job" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Colors and their roles" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Primary" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Pixel type, with room to read" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Type for labels and moves" })).toBeVisible();
 
   await page.getByRole("link", { name: "sprites", exact:true }).click();
   await expect(page.getByRole("button", { name: "pointer-idle-blocked", exact:true })).toBeVisible();
@@ -138,11 +141,11 @@ test("rules explanation route renders inside the app shell", async ({ page }) =>
   await page.goto("/rules/");
   await expect(page).toHaveTitle("Rules | Gomoku2D");
   await expect(page.getByRole("heading", { level: 1, name: "Rules" })).toBeVisible();
-  await expect(page.getByRole("img", { name: "Renju forbidden move examples: Overline board diagram." })).toBeVisible();
+  await expect(page.getByRole("img", { name: "Four black stones in a row, a forbidden gap, then one more black stone." })).toBeVisible();
   await expect(page.getByText("Double-three", { exact: true })).toBeVisible();
-  await expect(page.getByText(/Black needs exactly five/)).toBeVisible();
-  await expect(page.getByText(/Play uses a free opening/)).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Four + Three" })).toBeVisible();
+  await expect(page.getByText(/Black wins with exactly five/)).toBeVisible();
+  await expect(page.getByText(/Gomoku2D blocks forbidden moves/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "4+3 combo" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Trap" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Only real threats count." })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Blocked branch" })).toBeVisible();
@@ -153,16 +156,16 @@ test("guide route explains threat vocabulary inside the app shell", async ({ pag
   await page.goto("/guide/");
   await expect(page).toHaveTitle("Guide | Gomoku2D");
   await expect(page.getByRole("heading", { level: 1, name: "Guide" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Respond to threats." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Can your opponent win next move?" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Immediate threat" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Imminent threat" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Counter threat" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Make a combo." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Two threats in one move" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "4+4 combo" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "4+3 combo", exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Force a combo." })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "3. 4+3 combo", exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Figure out what went wrong." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Build a combo" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "3. Two threats at once", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Where did the game turn?" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Combo onset" })).toBeVisible();
 });
 
@@ -186,10 +189,8 @@ test("profile and replay analysis boot without requiring cloud configuration", a
   await expect(page.getByRole("heading", { name: "Replay" })).toBeVisible();
   await expect(page.getByTestId("replay-rule")).toHaveText("Renju");
   await expect(page.getByTestId("replay-move-count")).toHaveText("Move 10 / 10");
-  await expect(page.getByTestId("replay-analysis-status")).toBeVisible();
-  await expect
-    .poll(async () => page.getByTestId("replay-analysis-status").textContent(), { timeout: 15_000 })
-    .toMatch(/has won|last escape|locked in|can force|Analysis unclear|Analysis unavailable|Analysis error/);
+  await expect(page.getByTestId("replay-analysis-status")).toHaveText("White wins");
+  await expect(page.getByTestId("replay-analysis-detail")).not.toHaveText(/Analyzing|Checking/, { timeout: 15_000 });
 });
 
 test("home boot and local bot match smoke flow", async ({ page }) => {
@@ -201,8 +202,8 @@ test("home boot and local bot match smoke flow", async ({ page }) => {
 
   await page.getByRole("link", { name: "Play" }).click();
 
-  await expect(page).toHaveTitle("Local Match | Gomoku2D");
-  await expect(page.getByRole("heading", { name: "Local Match" })).toBeVisible();
+  await expect(page).toHaveTitle("Local game | Gomoku2D");
+  await expect(page.getByRole("heading", { name: "Local game" })).toBeVisible();
   await expect(page.getByTestId("match-move-count")).toHaveText("Move 0");
   await expect(page.getByTestId("match-rule")).toHaveText("Freestyle");
   await expect(page.getByTestId("match-status")).toHaveText("Guest to move");
@@ -244,22 +245,22 @@ test("home boot and local bot match smoke flow", async ({ page }) => {
   await expect(page).toHaveTitle("Settings | Gomoku2D");
   await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
   await page.getByRole("button", { name: "Renju" }).click();
-  await expect(page.getByText("Changes apply next game.")).toBeVisible();
+  await expect(page.getByText("Changes for the next game")).toBeVisible();
 
-  await page.getByRole("link", { name: "Back to Game" }).first().click();
-  await expect(page).toHaveTitle("Local Match | Gomoku2D");
-  await expect(page.getByRole("heading", { name: "Local Match" })).toBeVisible();
+  await page.getByRole("link", { name: "Back to game" }).first().click();
+  await expect(page).toHaveTitle("Local game | Gomoku2D");
+  await expect(page.getByRole("heading", { name: "Local game" })).toBeVisible();
   await expect(page.getByTestId("match-rule")).toHaveText("Freestyle");
-  await expect(page.getByText("Next: Renju · Normal")).toBeVisible();
+  await expect(page.getByText("Next game · Renju · Normal")).toBeVisible();
 
   await page.getByRole("link", { name: "Settings" }).click();
-  const startNew = page.getByRole("button", { name: "Start New Game" });
+  const startNew = page.getByRole("button", { name: "New game" });
   const cancelRestart = page.waitForEvent("dialog");
   const canceledStart = startNew.click();
   await (await cancelRestart).dismiss();
   await canceledStart;
-  await expect(page.getByText("Changes apply next game.")).toBeVisible();
-  await page.getByRole("link", { name: "Back to Game" }).first().click();
+  await expect(page.getByText("Changes for the next game")).toBeVisible();
+  await page.getByRole("link", { name: "Back to game" }).first().click();
   await expect(page.getByTestId("match-move-count")).toHaveText("Move 2");
   await expect(page.getByTestId("match-rule")).toHaveText("Freestyle");
 
@@ -276,7 +277,7 @@ test("home boot and local bot match smoke flow", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
   await expect(page.getByRole("group", { name: "Renju Normal Bot" })).toBeVisible();
 
-  await page.getByRole("link", { name: "Back to Game" }).first().click();
+  await page.getByRole("link", { name: "Play", exact: true }).click();
   await expect(page.getByTestId("match-move-count")).toHaveText("Move 0");
   await expect(page.getByTestId("match-rule")).toHaveText("Renju");
 
@@ -298,7 +299,7 @@ test("home boot and local bot match smoke flow", async ({ page }) => {
 test("local match keeps the board frame stable with the compact HUD", async ({ page }) => {
   await page.goto("/match/local");
 
-  await expect(page.getByRole("heading", { name: "Local Match" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Local game" })).toBeVisible();
 
   const metrics = await page.evaluate(() => {
     const frame = document.querySelector('[class*="frame"]');
@@ -328,7 +329,7 @@ test("local match keeps the board frame stable with the compact HUD", async ({ p
 test("desktop local match rail keeps compact section and player spacing", async ({ page }) => {
   await page.goto("/match/local");
 
-  await expect(page.getByRole("heading", { name: "Local Match" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Local game" })).toBeVisible();
 
   const metrics = await page.evaluate(() => {
     const statusSection = document.querySelector('[class*="statusSection"]');
@@ -389,7 +390,7 @@ test("desktop local match rail keeps compact section and player spacing", async 
 test("direct entry to the local match route loads the app", async ({ page }) => {
   await page.goto("/match/local");
 
-  await expect(page.getByRole("heading", { name: "Local Match" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Local game" })).toBeVisible();
   await expect(page.getByTestId("match-rule")).toHaveText("Freestyle");
   const canvas = page.locator("canvas").first();
   await expect(canvas).toBeVisible();
@@ -418,7 +419,7 @@ test("portrait local match keeps the board frame tight while allowing page scrol
   await page.setViewportSize({ width: 430, height: 760 });
   await page.goto("/match/local");
 
-  await expect(page.getByRole("heading", { name: "Local Match" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Local game" })).toBeVisible();
 
   const ratios = await page.evaluate(() => {
     const header = document.querySelector("header");
@@ -526,7 +527,7 @@ test("portrait touch input uses Place instead of auto-placing on release", async
   try {
     await page.goto("/match/local");
 
-    await expect(page.getByRole("heading", { name: "Local Match" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Local game" })).toBeVisible();
 
     const placeButton = page.getByRole("button", { name: "Place" });
     await expect(placeButton).toBeDisabled();
@@ -545,7 +546,7 @@ test("portrait touch input uses Place instead of auto-placing on release", async
     await expect(page.getByTestId("match-move-count")).toHaveText("Move 0");
     await expect(placeButton).toBeEnabled();
 
-    await page.getByRole("button", { name: "New Game" }).click();
+    await page.getByRole("button", { name: "New game" }).click();
     await expect(page.getByTestId("match-move-count")).toHaveText("Move 0");
     await expect(placeButton).toBeDisabled();
 
@@ -560,7 +561,7 @@ test("portrait touch input uses Place instead of auto-placing on release", async
     await page.touchscreen.tap(box.x + box.width * 0.1, box.y + box.height * 0.1);
     await expect(placeButton).toBeEnabled();
     const cancelRestart = page.waitForEvent("dialog");
-    const restart = page.getByRole("button", { name: "New Game" }).click();
+    const restart = page.getByRole("button", { name: "New game" }).click();
     await (await cancelRestart).dismiss();
     await restart;
     await expect(page.getByTestId("match-move-count")).toHaveText("Move 2");
@@ -574,7 +575,7 @@ test("narrow non-touch portrait keeps direct click placement without Place mode"
   await page.setViewportSize({ width: 430, height: 760 });
   await page.goto("/match/local");
 
-  await expect(page.getByRole("heading", { name: "Local Match" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Local game" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Place" })).toHaveCount(0);
 
   const canvas = page.locator("canvas").first();
@@ -598,7 +599,7 @@ test("narrow non-touch portrait keeps direct click placement without Place mode"
 test("canvas stays matched to the board viewport after resizing into portrait", async ({ page }) => {
   await page.setViewportSize({ width: 1200, height: 800 });
   await page.goto("/match/local");
-  await expect(page.getByRole("heading", { name: "Local Match" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Local game" })).toBeVisible();
 
   await page.setViewportSize({ width: 430, height: 932 });
 

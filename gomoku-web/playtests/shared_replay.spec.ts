@@ -24,7 +24,7 @@ test("shared replay loads directly, preserves names and position, and never impo
   await expect(page.getByTestId("replay-player-row-black")).toContainText("Alice");
   await expect(page.getByTestId("replay-player-row-white")).toContainText("Bob");
   await expect(page.getByRole("link", { name: "Alice" })).toHaveAttribute("href", "/player/?id=alice-public");
-  await page.getByRole("button", { name: "Next move", exact: true }).click();
+  await page.getByRole("button", { name: "Forward 1 move", exact: true }).click();
   await expect(page.getByTestId("replay-move-count")).toHaveText("Move 5 / 9");
   await expect(page.getByTestId("replay-analysis-status")).not.toHaveText("");
   const historyCount = await page.evaluate(() => {
@@ -43,12 +43,12 @@ test("share preview controls exported names and has a usable clipboard fallback"
   const exported = async () => JSON.parse(Buffer.from(
     new URL(await input.inputValue()).hash.slice("#g2r1=".length), "base64url",
   ).toString("utf8"));
-  await expect(page.getByRole("button", { name: "Move 4", exact: true })).toHaveAttribute("aria-pressed", "true");
-  const finalMove = page.getByRole("button", { name: "Final move", exact: true });
+  await expect(page.getByRole("button", { name: "After move 4", exact: true })).toHaveAttribute("aria-pressed", "true");
+  const finalMove = page.getByRole("button", { name: "Final board", exact: true });
   await finalMove.focus();
   await finalMove.press("Enter");
   expect((await exported()).at).toBe(9);
-  await page.getByRole("button", { name: "Move 4", exact: true }).click();
+  await page.getByRole("button", { name: "After move 4", exact: true }).click();
   await page.getByRole("button", { name: "Generic names", exact: true }).click();
   const copied = await input.inputValue();
   const json = JSON.parse(Buffer.from(new URL(copied).hash.slice("#g2r1=".length), "base64url").toString("utf8"));
@@ -76,14 +76,14 @@ test("sharing replaces the replay deck, pauses playback and returns to the same 
   const boardCanvas = page.locator("canvas");
   await expect(boardCanvas).toBeVisible();
   const canvasHandle = await boardCanvas.elementHandle();
-  await page.getByRole("button", { name: "Auto play", exact: true }).click();
+  await page.getByRole("button", { name: "Play automatically", exact: true }).click();
   await expect(page.getByRole("button", { name: "Pause", exact: true })).toBeVisible();
   const share = page.getByRole("button", { name: "Share replay", exact: true });
   await share.click();
   const back = page.getByRole("button", { name: "Back to replay", exact: true });
   await expect(back).toBeFocused();
   await expect(page.getByRole("heading", { name: "Share replay", exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Next move", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Forward 1 move", exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Save replay", exact: true })).toHaveCount(0);
   await expect(board).toBeVisible();
   expect(await canvasHandle!.evaluate((element) => element.isConnected)).toBe(true);
@@ -95,7 +95,7 @@ test("sharing replaces the replay deck, pauses playback and returns to the same 
   await page.keyboard.press("Escape");
   await expect(share).toBeFocused();
   await expect(page.getByTestId("replay-move-count")).toHaveText(`Move ${at} / 9`);
-  await expect(page.getByRole("button", { name: "Auto play", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Play automatically", exact: true })).toBeVisible();
   await expect(back).toHaveCount(0);
   await share.click();
   await expect(page.getByRole("button", { name: "Generic names", exact: true })).toHaveAttribute("aria-pressed", "true");
@@ -114,6 +114,8 @@ test("sharing replaces the replay deck, pauses playback and returns to the same 
 });
 
 for (const [label, link] of [
+  ["missing game", "/replay/shared/"],
+  ["empty payload", "/replay/shared/#g2r1="],
   ["unsupported version", sharedLink({ v: 2 })],
   ["moves after a win", sharedLink({ m: Buffer.from([...WIN_MOVES, 224]).toString("base64url") })],
   ["malformed encoding", "/replay/shared/#g2r1=***"],
@@ -121,6 +123,10 @@ for (const [label, link] of [
   test(`shared replay rejects ${label}`, async ({ page }) => {
     await page.goto(link);
     await expect(page.getByRole("heading", { name: "Replay unavailable" })).toBeVisible();
+    const message = label === "missing game" || label === "empty payload"
+      ? "This link is missing the game. Ask the sender to copy the full replay link again."
+      : "We couldn’t read this replay. Ask the sender for a new link.";
+    await expect(page.getByText(message, { exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Share replay", exact: true })).toHaveCount(0);
   });
 }

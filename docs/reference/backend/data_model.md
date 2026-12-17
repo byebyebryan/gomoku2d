@@ -160,12 +160,12 @@ Rules:
 - A newly created profile can perform one immediate initial sync while
   `created_at == updated_at`; this lets local profile promotion import settings
   and local history right after sign-in without waiting for the normal cooldown.
-- Reset Profile while signed in writes `reset_at`, resets cloud profile
+- **Reset private data** while signed in writes `reset_at`, resets cloud profile
   display/settings fields to provider/default values, clears every
   `match_history` tier, and clears this device's local/cloud caches.
-- Delete Cloud while signed in deletes `profiles/{uid}`, clears this device's
-  cloud cache for that user, and signs out. Local browser profile and local
-  match history remain local unless the user resets them separately.
+- **Delete cloud data** deletes `profiles/{uid}`, clears the downloaded history
+  and pending history updates for that account in this browser, and signs out.
+  The local profile and locally saved games remain in this browser.
 
 ### Match History Tiers
 
@@ -435,7 +435,7 @@ the v2 key. The device cache is capped at 600,000 UTF-8 bytes. Malformed/newer
 data is preserved and reported instead of silently overwritten. Persistence
 denial leaves a visible in-memory copy; it does not claim reload durability.
 
-Saving a study copy never adds a played game. Completing Play From Here records
+Saving a study copy never adds a played game. Completing **Play from here** records
 a normal `SavedMatchV2` through existing history, promotion and statistics. Its
 optional `replay_origin` contains `source_fingerprint` and `inherited_ply`, with
 the latter equal to `undo_floor`. Cloud promotion preserves this optional field;
@@ -454,14 +454,15 @@ Private reset leaves public identity, explicitly shared statistics and
 publications unchanged. The public root may carry a four-page count manifest
 and a dated aggregate snapshot (matches, wins, losses, draws); both are separate
 from private history. Stats sharing defaults off and updates only by explicit
-owner action. Delete Cloud
-atomically clears public identity/pages and the private cloud library first,
-then performs existing private profile/history deletion and sign-out. Failures
-stay visible for retry; cleanup is not claimed complete after a partial failure.
-All local copies remain on-device after Delete Cloud, including account-scoped
-library copies. Those copies are marked pending and require explicit review/
-merge before uploading again. Six empty cloud markers retain revisions, with
-no name, statistics or game payload. Copied portable URLs cannot be recalled.
+owner action.
+
+**Delete cloud data** first clears public identity, public pages and the private
+cloud library in one transaction. It then clears the account history cache
+and pending updates in this browser, deletes the cloud profile and signs out.
+Partial failures stay visible for retry. Locally saved games and replay library
+copies remain in this browser. Account copies require explicit review before
+uploading again. Six empty cloud markers retain revisions without names,
+statistics or game payloads. Copied portable URLs cannot be recalled.
 
 ## Migration Notes
 

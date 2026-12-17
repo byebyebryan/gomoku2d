@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import type { PrivateLibraryEntry } from "../cloud/sharing_private";
+import { replayPositionLabel } from "../replay/local_replay";
 import { decodePortableReplay } from "../replay/portable_replay_codec";
 import { Icon } from "../ui/Icon";
 import styles from "./ReplayLibraryPanel.module.css";
@@ -15,13 +16,17 @@ export interface ReplayReviewRow {
   conflict: boolean;
 }
 
-export function replayReviewTitle(entry: PrivateLibraryEntry): string {
+function reviewReplay(entry: PrivateLibraryEntry) {
   try {
-    const { replay } = decodePortableReplay(entry.payload);
-    return `${replay.black.name} · ${replay.white.name} · ${replay.moves.length} moves`;
+    return decodePortableReplay(entry.payload).replay;
   } catch {
-    return "Replay unavailable";
+    return null;
   }
+}
+
+export function replayReviewTitle(entry: PrivateLibraryEntry): string {
+  const replay = reviewReplay(entry);
+  return replay ? `${replay.black.name} · ${replay.white.name} · ${replay.moves.length} moves` : "Replay unavailable";
 }
 
 function Version({ entry, source, choice, selected, disabled, onChoose, title }: {
@@ -34,11 +39,12 @@ function Version({ entry, source, choice, selected, disabled, onChoose, title }:
   title: string;
 }) {
   const { metadata } = entry;
+  const replay = reviewReplay(entry);
   return <div className={`${styles.reviewVersion} ${selected ? styles.reviewSelected : ""}`}>
     <p className="uiSectionLabel">{source}</p>
     <strong>{metadata.title || "Untitled"}</strong>
     <p className={styles.reviewNote}>{metadata.note || "No note"}</p>
-    <small>{metadata.opening_ply === null ? "Final move" : `Opens at move ${metadata.opening_ply}`}</small>
+    <small>{replay ? replayPositionLabel(metadata.opening_ply, replay.moves.length) : "Position unavailable"}</small>
     <button className={`uiAction ${selected ? "uiActionAccent" : "uiActionNeutral"}`} type="button"
       aria-pressed={selected} aria-label={`Keep ${source.toLowerCase()} details for ${title}`}
       disabled={disabled} onClick={() => onChoose(choice)}>Keep {source.toLowerCase()} details</button>
@@ -57,7 +63,7 @@ export function ReplayLibraryReview({ kind, rows, busy, onCancel, onApply }: {
   useEffect(() => { heading.current?.focus(); }, []);
   const isImport = kind === "import";
   const localLabel = isImport ? "Account" : "Device";
-  const incomingLabel = isImport ? "Guest" : "Cloud";
+  const incomingLabel = isImport ? "Guest" : "Account";
   const localOnly = rows.filter((row) => row.local && !row.incoming);
   const incomingOnly = rows.filter((row) => row.incoming && !row.local);
   const conflicts = rows.filter((row) => row.conflict);
@@ -65,14 +71,14 @@ export function ReplayLibraryReview({ kind, rows, busy, onCancel, onApply }: {
 
   return <section className={styles.conflict} aria-label={isImport ? "Review guest copies" : "Review library changes"}>
     <h3 ref={heading} tabIndex={-1}>{isImport ? "Review guest copies" : "Review library changes"}</h3>
-    {conflicts.length > 0 && <p>Choose which details to keep for each replay.</p>}
-    {isImport && incomingOnly.length > 0 && <p>New guest copies will be added to your account.</p>}
+    {conflicts.length > 0 && <p>Choose one version of the title, note and opening position for each replay.</p>}
+    {isImport && incomingOnly.length > 0 && <p>Copies go into your account. The guest originals stay in this browser.</p>}
     {isImport && incomingOnly.length === 0 && conflicts.length === 0 && <p>These replays are already in your account.</p>}
-    {!isImport && (localOnly.length > 0 || incomingOnly.length > 0) && <p>Copies removed on one side may be restored by this merge.</p>}
+    {!isImport && (localOnly.length > 0 || incomingOnly.length > 0) && <p>Merging can bring back replays you removed from one list.</p>}
     {(incomingOnly.length > 0 || (!isImport && localOnly.length > 0)) && <details>
       <summary>{isImport
         ? `New copies (${incomingOnly.length})`
-        : `Device-only (${localOnly.length}) and cloud-only (${incomingOnly.length}) copies`}</summary>
+        : `Only on this device (${localOnly.length}) · Only in your account (${incomingOnly.length})`}</summary>
       <ul className={styles.reviewAdditions}>
         {[...(!isImport ? localOnly : []), ...incomingOnly].map((row) =>
           <li key={row.fingerprint}>{row.title} · {row.local ? localLabel : incomingLabel}</li>)}

@@ -35,7 +35,7 @@ test("C19: explicit owner enable and account-free examples preserve visibility a
   expect(before?.enabled).toEqual({ booleanValue: true });
   expect(before?.shared_stats).toEqual({ nullValue: null });
   await page.goto("/guide/#examples");
-  const href = await page.getByRole("link", { name: "Open Try another line", exact: true }).getAttribute("href");
+  const href = await page.getByRole("link", { name: "Open replay · Try another line", exact: true }).getAttribute("href");
   expect(href).toMatch(/^\/replay\/shared\/#g2r1=/);
   const standalone = await page.context().newPage();
   const database: string[] = [];
@@ -46,7 +46,7 @@ test("C19: explicit owner enable and account-free examples preserve visibility a
   await expect(standalone.getByTestId("replay-move-count")).toHaveText("Move 26 / 36");
   await expect(standalone.getByRole("button", { name: "Save replay", exact: true })).toBeVisible();
   await expect(standalone.getByRole("button", { name: "Publish replay", exact: true })).toHaveCount(0);
-  await expect(standalone.getByRole("button", { name: "Play From Here", exact: true })).toBeEnabled();
+  await expect(standalone.getByRole("button", { name: "Play from here", exact: true })).toBeEnabled();
   expect(database).toEqual([]);
   expect(await publicRoot(uid)).toEqual(before);
   await standalone.close();

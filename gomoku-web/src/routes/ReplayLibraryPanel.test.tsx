@@ -55,7 +55,7 @@ describe("replay save persistence messages", () => {
     const { createReplayLibraryStore, fingerprint } = await setup();
     fireEvent.click(screen.getByRole("button", { name: "Save replay" }));
 
-    expect(await screen.findByText("Saved on this device")).toBeInTheDocument();
+    expect(await screen.findByText("Saved in this browser.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Saved replay" })).toBeDisabled();
     expect(createReplayLibraryStore().getState().owners.guest?.entries[0]?.fingerprint).toBe(fingerprint);
     expect(sharing.savePrivateLibrary).not.toHaveBeenCalled();
@@ -69,10 +69,10 @@ describe("replay save persistence messages", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save replay" }));
 
     expect(await screen.findByRole("button", { name: "Saved for this session" })).toBeDisabled();
-    expect(screen.getByText(/lost when you reload or close this tab/i)).toBeInTheDocument();
-    expect(screen.getByText(/keep the replay link/i)).toBeInTheDocument();
+    expect(screen.getByText(/reload or close (?:this|the) tab/i)).toBeInTheDocument();
+    expect(screen.getByText(/keep the link/i)).toBeInTheDocument();
     expect(screen.getByRole("alert")).toHaveTextContent("Storage full");
-    expect(screen.queryByText(/saved on this device/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/saved in this browser/i)).not.toBeInTheDocument();
     expect(replayLibraryStore.getState().owners.guest?.entries[0]?.fingerprint).toBe(fingerprint);
     expect(createReplayLibraryStore().getState().owners.guest).toBeUndefined();
   });
@@ -95,10 +95,10 @@ describe("replay save persistence messages", () => {
     cleanup();
     render(<MemoryRouter><ReplayLibraryPanel /></MemoryRouter>);
 
-    expect(screen.getByText(/guest copies are kept for this session only/i)).toBeInTheDocument();
-    expect(screen.getByText(/lost when you reload or close this tab/i)).toBeInTheDocument();
-    expect(screen.queryByText(/guest copies stay on this device/i)).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Inspect replay" })).toBeInTheDocument();
+    expect(screen.getByText(/guest copies last only/i)).toBeInTheDocument();
+    expect(screen.getByText(/reload or close (?:this|the) tab/i)).toBeInTheDocument();
+    expect(screen.queryByText(/guest replays stay in this browser/i)).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /^Replay “/ })).toBeInTheDocument();
   });
 
   it("keeps an unconfirmed account save session-only when local storage and cloud saving fail", async () => {
@@ -108,9 +108,9 @@ describe("replay save persistence messages", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save replay" }));
 
     expect(await screen.findByRole("button", { name: "Saved for this session" })).toBeDisabled();
-    expect(await screen.findByText(/account sync has not been confirmed/i)).toBeInTheDocument();
-    expect(screen.getByText(/lost when you reload or close this tab/i)).toBeInTheDocument();
-    expect(screen.queryByText(/saved in your account library/i)).not.toBeInTheDocument();
+    expect(await screen.findByText(/account sync hasn’t been confirmed/i)).toBeInTheDocument();
+    expect(screen.getByText(/reload or close (?:this|the) tab/i)).toBeInTheDocument();
+    expect(screen.queryByText(/saved to your account/i)).not.toBeInTheDocument();
     await waitFor(() => expect(replayLibrarySync.store.getState().users["library-reader"]?.status).toBe("error"));
     expect(replayLibraryStore.getState().owners["user:library-reader"]?.dirty).toBe(true);
   });
@@ -123,11 +123,25 @@ describe("replay save persistence messages", () => {
     }));
     fireEvent.click(screen.getByRole("button", { name: "Save replay" }));
 
-    expect(await screen.findByText(/saved in your account library/i)).toBeInTheDocument();
-    expect(screen.getByText(/could not be stored on this device/i)).toBeInTheDocument();
+    expect(await screen.findByText(/saved to your account/i)).toBeInTheDocument();
+    expect(screen.getByText(/browser couldn’t save a copy/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Saved replay" })).toBeDisabled();
-    expect(screen.queryByText(/lost when you reload/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/saved in this tab only/i)).not.toBeInTheDocument();
     expect(sharing.savePrivateLibrary).toHaveBeenCalledOnce();
+  });
+
+  it("only shows an empty account list after a successful read, including on retry", async () => {
+    const { ReplayLibraryPanel } = await setup(true);
+    cleanup();
+    sharing.loadPrivateLibrary.mockRejectedValueOnce(new Error("Offline"));
+    render(<MemoryRouter><ReplayLibraryPanel /></MemoryRouter>);
+    expect(screen.getByText("Loading saved replays…")).toBeInTheDocument();
+    expect(screen.queryByText("No saved replays yet.")).not.toBeInTheDocument();
+    expect(await screen.findByText(/We couldn’t confirm your account replays/)).toBeInTheDocument();
+    expect(screen.queryByText("No saved replays yet.")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Reload cloud library" }));
+    expect(await screen.findByText("No saved replays yet.")).toBeInTheDocument();
+    expect(screen.getByText("Saved replays synced.")).toBeInTheDocument();
   });
 
   it("keeps ordinary sync and guest import disabled while a failed reload still needs review", async () => {
@@ -146,8 +160,8 @@ describe("replay save persistence messages", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Offline");
     await waitFor(() => expect(screen.getByRole("button", { name: "Reload cloud library" })).toBeEnabled());
     expect(screen.getByRole("button", { name: "Sync saved replays" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Copy guest replays into account (1)" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Use cloud library" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Copy guest replays to account (1)" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Use account list" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "Review merge" })).toBeEnabled();
     expect(sharing.savePrivateLibrary).not.toHaveBeenCalled();
   });

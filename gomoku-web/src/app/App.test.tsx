@@ -34,7 +34,7 @@ vi.mock("../routes/ReplayRoute", () => ({
 vi.mock("../routes/LocalMatchRoute", () => ({
   LocalMatchRoute: () => (
     <main>
-      <h1>Local Match</h1>
+      <h1>Local game</h1>
       <p>Black to move</p>
     </main>
   ),
@@ -172,7 +172,7 @@ describe("App", () => {
     fireEvent.click(screen.getByRole("link", { name: /play/i }));
 
     expect(
-      await screen.findByRole("heading", { name: /local match/i }),
+      await screen.findByRole("heading", { name: /local game/i }),
     ).toBeInTheDocument();
     expect(screen.getByText(/black to move/i)).toBeInTheDocument();
   });

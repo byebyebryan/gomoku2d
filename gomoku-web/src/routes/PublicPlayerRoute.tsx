@@ -8,6 +8,7 @@ import {
   type PublicCatalogPageSnapshot,
   type PublicProfileSnapshot,
 } from "../cloud/sharing_public";
+import { replayPositionLabel, replayRowTitles } from "../replay/local_replay";
 import { playerWinRate } from "../profile/player_stats";
 import { Icon } from "../ui/Icon";
 import { ReplayThumbnail } from "./ReplayThumbnail";
@@ -49,10 +50,6 @@ interface PublicPlayerView {
   message: string | null;
 }
 
-function errorText(error: unknown, fallback: string): string {
-  return error instanceof Error && error.message ? error.message : fallback;
-}
-
 function isUnavailableReadError(error: unknown): boolean {
   if (typeof error !== "object" || error === null || !("code" in error)) return false;
   const code = (error as { code?: unknown }).code;
@@ -62,9 +59,7 @@ function isUnavailableReadError(error: unknown): boolean {
   return ["permission-denied", "not-found"].includes(codeName);
 }
 
-function pageMismatchMessage(): string {
-  return "The public catalog changed or no longer matches its page counts. Reload the public profile to try again.";
-}
+class PublishedGamesChanged extends Error {}
 
 function unavailableView(uid: string, message: string, requestKey: number): PublicPlayerView {
   return {
@@ -153,7 +148,7 @@ export function PublicPlayerRoute() {
     const current = () => !cancelled && requestRef.current === request;
 
     if (!PUBLIC_PLAYER_UID_PATTERN.test(uid)) {
-      setView(unavailableView(uid, "This public player link is unavailable.", retryKey));
+      setView(unavailableView(uid, "Ask the player for their full profile link.", retryKey));
       return () => { cancelled = true; };
     }
 
@@ -175,7 +170,7 @@ export function PublicPlayerRoute() {
         const profile = await loadPublicProfile(uid);
         if (!current()) return;
         if (!profile?.enabled || profile.uid !== uid) {
-          setView(unavailableView(uid, "This public player is unavailable.", retryKey));
+          setView(unavailableView(uid, "We couldn’t open this profile. Check the link with the player.", retryKey));
           return;
         }
 
@@ -187,7 +182,7 @@ export function PublicPlayerRoute() {
           if (legacyPages.some((page, pageId) => (
             !pageIsConsistent(page, uid, profile.generation, pageId, page?.entries.length ?? -1)
           ))) {
-            throw new Error(pageMismatchMessage());
+            throw new PublishedGamesChanged();
           }
           counts = legacyPages.map((page) => page!.entries.length) as [number, number, number, number];
           pageCache = Object.fromEntries(legacyPages.map((page) => [page!.pageId, page!])) as PublicPlayerView["pageCache"];
@@ -217,8 +212,10 @@ export function PublicPlayerRoute() {
           ...unavailableView(
             uid,
             unavailable
-              ? "This public player is unavailable."
-              : errorText(error, "This public player could not be loaded."),
+              ? "We couldn’t open this profile. Check the link with the player."
+              : error instanceof PublishedGamesChanged
+                ? "The published games have changed. Try again to see the latest list."
+                : "We couldn’t load this profile. Check your connection and try again.",
             retryKey,
           ),
           status: unavailable ? "unavailable" : "error",
@@ -239,6 +236,7 @@ export function PublicPlayerRoute() {
   const visibleRows = useMemo(() => visibleView?.profile
     ? visibleEntries.map((entry) => ({ entry, details: publicGameDetails(entry, visibleView.profile!.uid) }))
     : [], [visibleEntries, visibleView?.profile]);
+  const rowTitles = replayRowTitles(visibleRows.map(({ entry }) => entry.title));
   const sharedGameCount = visibleView?.counts?.reduce((sum, count) => sum + count, 0) ?? 0;
   const sharedStats = visibleView?.profile?.sharedStats ?? null;
   const winRate = sharedStats ? playerWinRate(sharedStats) : null;
@@ -294,7 +292,7 @@ export function PublicPlayerRoute() {
             visibleView.counts![missingPageIds[index]!]!,
           )
         ))) {
-          throw new Error(pageMismatchMessage());
+          throw new PublishedGamesChanged();
         }
         const pageCache = {
           ...visibleView.pageCache,
@@ -313,14 +311,16 @@ export function PublicPlayerRoute() {
       } catch (error) {
         if (!current()) return;
         if (isUnavailableReadError(error)) {
-          setView(unavailableView(uid, "This public player is unavailable.", retryKey));
+          setView(unavailableView(uid, "We couldn’t open this profile. Check the link with the player.", retryKey));
           return;
         }
         setView((currentView) => currentView?.uid === uid && currentView.status === "ready"
           ? {
             ...currentView,
             pageLoading: false,
-            pageError: errorText(error, "This catalog page could not be loaded."),
+            pageError: error instanceof PublishedGamesChanged
+              ? "The published games have changed. Reload the public profile to see the latest list."
+              : "We couldn’t load these games. Try this page again.",
             pageErrorIndex: targetPageIndex,
           }
           : currentView);
@@ -396,7 +396,7 @@ export function PublicPlayerRoute() {
       copyFallbackPendingRef.current = true;
       setCopyFallbackKey((key) => key + 1);
       setDetailsOpen(true);
-      setLinkMessage("Copy the selected public profile link.");
+      setLinkMessage("Copy the selected profile link.");
     }
   };
 
@@ -454,7 +454,7 @@ export function PublicPlayerRoute() {
                 </div>
                 <dl className={styles.sharedCount}>
                   <div>
-                    <dt>{sharedGameCount === 1 ? "Shared game" : "Shared games"}</dt>
+                    <dt>{sharedGameCount === 1 ? "Published game" : "Published games"}</dt>
                     <dd>{sharedGameCount}</dd>
                   </div>
                 </dl>
@@ -475,7 +475,7 @@ export function PublicPlayerRoute() {
                     <p className={styles.profileAddress}>
                       <a href={canonicalLink}>{canonicalLink}</a>
                     </p>
-                    {linkMessage === "Copy the selected public profile link." ? (
+                    {linkMessage === "Copy the selected profile link." ? (
                       <input
                         aria-label="Public profile link"
                         className={`uiInput ${styles.copyFallback}`}
@@ -491,9 +491,9 @@ export function PublicPlayerRoute() {
                   <details className={styles.recordNote}>
                     <summary><Icon name="help" /><span>About these records</span></summary>
                     <p>
-                      {sharedStats
-                        ? "Player names and game details are supplied by the publisher. Statistics are a player-shared snapshot; the games below are selected casual records. Neither is independently verified."
-                        : "Player names and game details are supplied by the publisher. The games below are selected casual records and are not independently verified."}
+                      This player supplied the names and chose which games to publish.
+                      {sharedStats && " The statistics are a dated summary of My games, including games the player hasn’t published."}
+                      {" "}These records haven’t been independently verified.
                     </p>
                   </details>
                 </div>
@@ -504,14 +504,14 @@ export function PublicPlayerRoute() {
               {sharedStats ? (
                 <section className={styles.publicStats} aria-label="Shared player statistics">
                   <div className={styles.recordHeader}>
-                    <h2 className={styles.sectionTitle}>Shared record</h2>
+                    <h2 className={styles.sectionTitle}>Shared statistics</h2>
                     <p className={styles.publicStatsDate}>
                       Updated {publicProfileDateLabel(sharedStats.updatedAt)}
                     </p>
                   </div>
                   <dl className={styles.publicStatsGrid}>
                     {([
-                      ["Matches", sharedStats.matches, styles.matches],
+                      ["Games", sharedStats.matches, styles.matches],
                       ["Wins", sharedStats.wins, styles.wins],
                       ["Losses", sharedStats.losses, styles.losses],
                       ["Draws", sharedStats.draws, styles.draws],
@@ -530,7 +530,7 @@ export function PublicPlayerRoute() {
                 <div className={styles.gamesHeader}>
                   <div className={styles.gamesHeading}>
                     <h2 className={styles.sectionTitle} id="public-games-title">Published games</h2>
-                    <p className={styles.recordSource}>Player-shared · Unverified</p>
+                    <p className={styles.recordSource}>Selected by the player · Unverified</p>
                   </div>
                   <span className={styles.gameCount}>{sharedGameCount} {sharedGameCount === 1 ? "game" : "games"}</span>
                 </div>
@@ -541,7 +541,7 @@ export function PublicPlayerRoute() {
                   <p className={styles.emptyState} role="status">Loading published games.</p>
                 ) : visibleRows.length ? (
                   <ol className={styles.publicGameList} aria-label={`Public games, page ${visibleView.pageIndex + 1}`}>
-                    {visibleRows.map(({ entry, details }) => {
+                    {visibleRows.map(({ entry, details }, index) => {
                       const origin = { uid, page: visibleView.pageIndex + 1 };
                       return (
                         <li className={styles.publicGame} key={entry.fingerprint}>
@@ -561,7 +561,7 @@ export function PublicPlayerRoute() {
                               {details.opponent ? `vs ${details.opponent}` : "Unavailable"}
                             </span>
                             {details.position && details.position.opening < details.position.moves.length && (
-                              <span className={styles.publicGameMeta}>Opens at move {details.position.opening}</span>
+                              <span className={styles.publicGameMeta}>{replayPositionLabel(details.position.opening, details.position.moves.length)}</span>
                             )}
                           </div>
                           <div className={styles.gameMetadata}>
@@ -578,7 +578,7 @@ export function PublicPlayerRoute() {
                             <Link
                               className="uiAction uiActionSecondary"
                               id={publicReplayControlId(entry.fingerprint)}
-                              aria-label={`Replay ${entry.title}`}
+                              aria-label={`Replay ${rowTitles[index]}`}
                               title={`Replay ${entry.title}`}
                               onClick={(event) => openPublicReplay(event, entry.fingerprint, entry.payload)}
                               to={publicReplayPath(entry.payload, origin)}
@@ -594,7 +594,7 @@ export function PublicPlayerRoute() {
                     })}
                   </ol>
                 ) : visibleView.pageError ? null : (
-                  <p className={styles.emptyState} role="alert">This catalog page is unavailable.</p>
+                  <p className={styles.emptyState} role="alert">We couldn’t open this page of published games.</p>
                 )}
 
                 {pageCount > 1 ? (
@@ -650,8 +650,8 @@ export function PublicPlayerRoute() {
                 </h2>
                 <p className={styles.sharedCount}>
                   {visibleView?.status === "loading" || !visibleView
-                    ? "Loading shared games"
-                    : "Shared games unavailable"}
+                    ? "Loading published games"
+                    : "Published games unavailable"}
                 </p>
               </div>
             </section>
@@ -660,14 +660,14 @@ export function PublicPlayerRoute() {
               <p className={styles.mutedText} role={visibleView?.status === "error" ? "alert" : "status"}>
                 {visibleView?.message ?? "Loading the public player details."}
               </p>
-              <button
+              {canonicalLink && <button
                 className="uiAction uiActionSecondary"
                 type="button"
                 disabled={!visibleView || visibleView.status === "loading"}
                 onClick={() => setRetryKey((key) => key + 1)}
               >
                 {retryLabel}
-              </button>
+              </button>}
             </section>
           </div>
         )}

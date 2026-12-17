@@ -94,10 +94,6 @@ function statusLabel(
   return `${state.players[state.currentPlayer - 1]?.name ?? "Unknown"} to move`;
 }
 
-function moveCountLabel(moveCount: number): string {
-  return `Move ${moveCount}`;
-}
-
 function clockLabel(ms: number): string {
   const safeMs = Math.max(0, Math.floor(ms));
   if (safeMs < 60_000) {
@@ -180,7 +176,7 @@ function visibleBoardHints(
 }
 
 export function LocalMatchRoute() {
-  useDocumentTitle("Local Match");
+  useDocumentTitle("Local game");
 
   const location = useLocation();
   const navigationType = useNavigationType();
@@ -308,11 +304,11 @@ export function LocalMatchRoute() {
       <header className={styles.header}>
         <div className={styles.headerCopy}>
           <p className="uiPageEyebrow">Solo play</p>
-          <h1 className={styles.title} ref={matchHeading} tabIndex={-1}>Local Match</h1>
+          <h1 className={styles.title} ref={matchHeading} tabIndex={-1}>Local game</h1>
         </div>
         <div className={styles.headerActions}>
           {state.status === "playing" && <button
-            aria-label="New Game"
+            aria-label="New game"
             className="uiAction uiActionPrimary"
             onClick={() => {
               if (!confirmLocalMatchReplacement()) return;
@@ -323,7 +319,7 @@ export function LocalMatchRoute() {
             type="button"
           >
             <Icon className="uiIconDesktop" name="plus" />
-            <span className="uiActionLabel">New Game</span>
+            <span className="uiActionLabel">New game</span>
           </button>}
           <Link aria-label="Profile" className="uiAction uiActionSecondary" to="/profile">
             <Icon className="uiIconDesktop" name="profile" />
@@ -342,7 +338,7 @@ export function LocalMatchRoute() {
 
       <section className={styles.layout}>
         <div className={styles.boardPanel}>
-          <Board model={boardModel} />
+          <Board model={boardModel} botThinking={state.pendingBotMove} />
         </div>
 
         <aside className={styles.hud}>
@@ -358,7 +354,7 @@ export function LocalMatchRoute() {
           <div className="uiDivider" />
 
           <section className={`${styles.hudSection} ${styles.matchSection}`}>
-            <p className={`uiSectionLabel ${styles.matchLabel}`}>Match</p>
+            <p className={`uiSectionLabel ${styles.matchLabel}`}>Game</p>
             <div className={styles.metaRows}>
               <div className={styles.metaRow}>
                 <span className={styles.metaLabel}>Rule</span>
@@ -375,17 +371,15 @@ export function LocalMatchRoute() {
               </div>
               {setupChanged(state) ? (
                 <p className={styles.pendingText}>
-                  Next: {nextSetupLabel(state)}
+                  Next game · {nextSetupLabel(state)}
                 </p>
               ) : null}
-              <div className={`${styles.metaRow} ${styles.moveRow}`}>
-                <span className={styles.metaLabel}>Move</span>
-                <span className={styles.metaValue} data-testid="match-move-count">
-                  {moveCountLabel(state.moves.length)}
-                </span>
+              <div className={`${styles.metaRow} ${styles.moveRow}`} data-testid="match-move-count">
+                <span className={styles.metaLabel}>Move</span>{" "}
+                <span className={styles.metaValue}>{state.moves.length}</span>
               </div>
               <Link className="uiAction uiActionNeutral" to="/guide/">
-                <Icon name="help" /><span className="uiActionLabel">Board guide</span>
+                <Icon name="help" /><span className="uiActionLabel">Guide</span>
               </Link>
             </div>
 
@@ -464,6 +458,7 @@ export function LocalMatchRoute() {
                     advanceRound();
                     matchHeading.current?.focus();
                   }}
+                  aria-description="Swap colors and play again."
                   title="Swap colors and play again"
                   type="button"
                 >
@@ -473,12 +468,12 @@ export function LocalMatchRoute() {
               )}
               {state.status !== "playing" && latestReplayId ? (
                 <Link
-                  aria-label="Analyze"
+                  aria-label={state.status === "draw" ? "Replay" : "Analyze"}
                   className="uiAction uiActionSecondary"
                   to={`/replay/${latestReplayId}`}
                 >
                   <Icon className="uiIconDesktop" name="replay" />
-                  <span className="uiActionLabel">Analyze</span>
+                  <span className="uiActionLabel">{state.status === "draw" ? "Replay" : "Analyze"}</span>
                 </Link>
               ) : null}
               <button
@@ -502,7 +497,7 @@ export function LocalMatchRoute() {
                   state={sourceReplay.state}
                 >
                   <Icon name="back" />
-                  <span className="uiActionLabel">Source replay</span>
+                  <span className="uiActionLabel">Back to replay</span>
                 </Link>
               )}
             </div>

@@ -7,7 +7,7 @@ import { cloudAuthStore } from "../cloud/auth_store";
 import { CloudSessionController } from "../cloud/CloudSessionController";
 import { cloudHistoryStore } from "../cloud/cloud_history_store";
 import { createCloudSavedMatch } from "../cloud/cloud_match";
-import { emptyCloudMatchHistory, type CloudProfile } from "../cloud/cloud_profile";
+import { CLOUD_REPLAY_MATCHES_LIMIT, emptyCloudMatchHistory, type CloudProfile } from "../cloud/cloud_profile";
 import { cloudProfileStore, createCloudProfileStore } from "../cloud/cloud_profile_store";
 import { cloudPromotionStore } from "../cloud/cloud_promotion_store";
 import { createLocalSavedMatch, movesFromMoveCells } from "../match/saved_match";
@@ -178,14 +178,14 @@ describe("ProfileRoute cloud state", () => {
     expect(inspect).toHaveLength(1);
     expect(inspect[0]).toHaveAccessibleName(/Inspect game vs Normal Bot, played .+ at .+/);
     expect(screen.queryByRole("button", { name: /^Publish game/ })).not.toBeInTheDocument();
-    expect(within(screen.getByText("Matches").parentElement!).getByText("1", { exact: true })).toBeVisible();
+    expect(within(screen.getByText("Games").parentElement!).getByText("1", { exact: true })).toBeVisible();
     expect(within(screen.getByText("Wins").parentElement!).getByText("1", { exact: true })).toBeVisible();
     expect(screen.queryByRole("heading", { name: "Practice games" })).not.toBeInTheDocument();
     expect(localProfileStore.getState().matchHistory.replayMatches).toEqual([]);
     expect(replayLibraryStore.getState().owners.guest?.entries.some((entry) => entry.fingerprint === ownFingerprint)).toBe(true);
 
     fireEvent.click(screen.getByRole("tab", { name: "Saved replays" }));
-    expect(screen.getAllByRole("link", { name: "Inspect replay" })).toHaveLength(1);
+    expect(screen.getAllByRole("link", { name: /^Replay “/ })).toHaveLength(1);
     expect(screen.getByText(/Someone else/)).toBeVisible();
     fireEvent.click(screen.getByRole("tab", { name: "My games" }));
     await act(async () => {
@@ -193,7 +193,8 @@ describe("ProfileRoute cloud state", () => {
       cloudProfileStore.setState({ status: "ready", profile: cloudProfile });
     });
     expect(screen.queryByRole("button", { name: /^Inspect game/ })).not.toBeInTheDocument();
-    expect(within(screen.getByText("Matches").parentElement!).getByText("0", { exact: true })).toBeVisible();
+    expect(screen.getByText("Loading your games…")).toBeVisible();
+    expect(screen.queryByText("Games")).not.toBeInTheDocument();
     expect(localProfileStore.getState().matchHistory.replayMatches).toEqual([]);
   });
 
@@ -211,9 +212,9 @@ describe("ProfileRoute cloud state", () => {
       ...(action === "reset" ? { resetForUser: operation } : { deleteForUser: operation }),
     });
     renderProfileRoute();
-    fireEvent.click(screen.getByRole("button", { name: "Reset Profile" }));
-    if (action === "delete") fireEvent.click(screen.getByRole("button", { name: "Delete Cloud" }));
-    fireEvent.click(screen.getByRole("button", { name: action === "reset" ? "Reset" : "Delete" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reset private data" }));
+    if (action === "delete") fireEvent.click(screen.getByRole("button", { name: "Delete cloud data…" }));
+    fireEvent.click(screen.getByRole("button", { name: action === "reset" ? "Reset" : "Delete cloud data" }));
     await waitFor(() => expect(operation).toHaveBeenCalledOnce());
 
     const nextUser = { ...cloudUser, uid: "uid-2" };
@@ -227,7 +228,7 @@ describe("ProfileRoute cloud state", () => {
       finish();
       await pending;
     });
-    await waitFor(() => expect(screen.getByRole("button", { name: "Reset Profile" })).toBeEnabled());
+    await waitFor(() => expect(screen.getByRole("button", { name: "Reset private data" })).toBeEnabled());
     expect(screen.getByRole("alert")).toHaveTextContent(/account changed before cleanup finished/i);
     expect(signOut).not.toHaveBeenCalled();
     expect(localProfileStore.getState().profile?.id).toBe(nextLocalId);
@@ -273,16 +274,16 @@ describe("ProfileRoute cloud state", () => {
     cloudHistoryStore.setState({ clearForUser, resetUserCache });
 
     renderProfileRoute();
-    fireEvent.click(screen.getByRole("button", { name: "Reset Profile" }));
-    if (action === "delete") fireEvent.click(screen.getByRole("button", { name: "Delete Cloud" }));
-    fireEvent.click(screen.getByRole("button", { name: action === "reset" ? "Reset" : "Delete" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reset private data" }));
+    if (action === "delete") fireEvent.click(screen.getByRole("button", { name: "Delete cloud data…" }));
+    fireEvent.click(screen.getByRole("button", { name: action === "reset" ? "Reset" : "Delete cloud data" }));
     await started;
 
     await expect(operationStore.getState().loadForUser(cloudUser, defaultSettings)).resolves.toBe(cloudProfile);
     rejectMutation(mutationError);
 
     expect(await screen.findByRole("alert")).toHaveTextContent(`${action} permission denied`);
-    expect(screen.getByRole("button", { name: action === "reset" ? "Reset" : "Delete" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: action === "reset" ? "Reset" : "Delete cloud data" })).toBeInTheDocument();
     expect(localProfileStore.getState().profile?.displayName).toBe("Keep after failure");
     expect(localProfileStore.getState().matchHistory.replayMatches).toEqual([localMatch]);
     expect(resetUserCache).not.toHaveBeenCalled();
@@ -482,10 +483,10 @@ describe("ProfileRoute cloud state", () => {
     expect(screen.getByText("Cloud sync unavailable.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Sign in" })).toBeDisabled();
     expect(screen.getByRole("link", { name: "Settings" })).toHaveAttribute("href", "/settings");
-    expect(screen.getByText("Matches")).toBeInTheDocument();
+    expect(screen.getByText("Games")).toBeInTheDocument();
     expect(screen.getByLabelText("Name")).toHaveValue("Guest");
-    expect(screen.getByText("No matches yet")).toBeInTheDocument();
-    expect(screen.getByText("Finish a game to inspect it here.")).toBeInTheDocument();
+    expect(screen.getByText("No games yet")).toBeInTheDocument();
+    expect(screen.getByText("Finish a game to replay it here.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Play a game" })).toHaveAttribute(
       "href",
       "/match/local",
@@ -533,15 +534,15 @@ describe("ProfileRoute cloud state", () => {
     renderProfileRoute();
 
     expect(screen.getByLabelText("Name")).toHaveValue("ByeByeBryan");
-    fireEvent.click(screen.getByRole("button", { name: "Reset Profile" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reset profile" }));
     expect(
-      screen.getByText("Reset this profile? This clears settings, games, saved replays and replay analyses on this device."),
+      screen.getByText("Reset this local profile? This clears its settings, games, guest replays and cached analysis in this browser."),
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(screen.getByLabelText("Name")).toHaveValue("ByeByeBryan");
     expect(readReplayAnalysisCache(match, replayAnalysisOptions)).not.toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: "Reset Profile" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reset profile" }));
     fireEvent.click(screen.getByRole("button", { name: "Reset" }));
 
     await waitFor(() => expect(screen.getByLabelText("Name")).toHaveValue("Guest"));
@@ -559,12 +560,12 @@ describe("ProfileRoute cloud state", () => {
 
     renderProfileRoute();
 
-    const resetProfile = screen.getByRole("button", { name: "Reset Profile" });
+    const resetProfile = screen.getByRole("button", { name: "Reset profile" });
     expect(resetProfile).toBeDisabled();
     fireEvent.click(resetProfile);
     expect(
       screen.queryByText(
-        "Reset this profile? This clears settings, games, saved replays and replay analyses on this device.",
+        "Reset this local profile? This clears its settings, games, guest replays and cached analysis in this browser.",
       ),
     ).not.toBeInTheDocument();
     expect(screen.getByLabelText("Name")).toHaveValue("Guest while Auth loads");
@@ -575,12 +576,12 @@ describe("ProfileRoute cloud state", () => {
       cloudAuthStore.setState({ status: "signed_out", user: null });
     });
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Reset Profile" })).toBeEnabled(),
+      expect(screen.getByRole("button", { name: "Reset profile" })).toBeEnabled(),
     );
-    fireEvent.click(screen.getByRole("button", { name: "Reset Profile" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reset profile" }));
     expect(
       screen.getByText(
-        "Reset this profile? This clears settings, games, saved replays and replay analyses on this device.",
+        "Reset this local profile? This clears its settings, games, guest replays and cached analysis in this browser.",
       ),
     ).toBeInTheDocument();
     expect(screen.getByLabelText("Name")).toHaveValue("Guest while Auth loads");
@@ -613,30 +614,30 @@ describe("ProfileRoute cloud state", () => {
 
     renderProfileRoute();
 
-    const resetProfile = screen.getByRole("button", { name: "Reset Profile" });
+    const resetProfile = screen.getByRole("button", { name: "Reset profile" });
     expect(resetProfile).toBeDisabled();
     fireEvent.click(resetProfile);
     expect(
       screen.queryByText(
-        /Reset private settings, games and saved replays here and in the cloud/,
+        /Reset private settings, games and saved replays here and in your account/,
       ),
     ).not.toBeInTheDocument();
 
     await act(async () => {
       cloudAuthStore.setState({ status: "signed_in", user: cloudUser });
     });
-    expect(screen.getByRole("button", { name: "Reset Profile" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Reset private data" })).toBeDisabled();
 
     await act(async () => {
       cloudProfileStore.setState({ profile: cloudProfile, status: "ready" });
     });
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Reset Profile" })).toBeEnabled(),
+      expect(screen.getByRole("button", { name: "Reset private data" })).toBeEnabled(),
     );
-    fireEvent.click(screen.getByRole("button", { name: "Reset Profile" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reset private data" }));
     expect(
       screen.getByText(
-        "Reset private settings, games and saved replays here and in the cloud? Local replay analyses are cleared. Your public profile, shared statistics and publications stay unchanged; empty cloud revision markers remain.",
+        "Reset private settings, games and saved replays here and in your account? This clears cached analysis. Guest replays, your public profile, statistics and listings stay as they are.",
       ),
     ).toBeInTheDocument();
     expect(sharingMocks.loadPrivateLibrary).not.toHaveBeenCalled();
@@ -653,11 +654,11 @@ describe("ProfileRoute cloud state", () => {
       });
     });
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Reset Profile" })).toBeVisible(),
+      expect(screen.getByRole("button", { name: "Reset private data" })).toBeVisible(),
     );
     expect(
       screen.queryByText(
-        /Reset private settings, games and saved replays here and in the cloud/,
+        /Reset private settings, games and saved replays here and in your account/,
       ),
     ).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Reset" })).not.toBeInTheDocument();
@@ -693,7 +694,7 @@ describe("ProfileRoute cloud state", () => {
 
     expect(screen.getByText("Cloud profile")).toBeInTheDocument();
     expect(screen.queryByText("uid-1")).not.toBeInTheDocument();
-    expect(screen.getByText("Cloud sync is on.")).toBeInTheDocument();
+    expect(screen.getByText("Sync is on for settings and game history.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
     expect(signOut).toHaveBeenCalledTimes(1);
   });
@@ -731,11 +732,68 @@ describe("ProfileRoute cloud state", () => {
 
     renderProfileRoute();
 
-    expect(screen.getByText("Synced")).toBeInTheDocument();
+    expect(screen.getByText("Games synced")).toBeInTheDocument();
     expect(screen.queryByText("Finished matches are saved here.")).not.toBeInTheDocument();
   });
 
-  it("shows retrying when pending cloud history sync has failed", () => {
+  it("withholds totals until the games in a ready profile also appear in the device cache", async () => {
+    const match = localSavedMatch("missing-game", "local-1");
+    cloudAuthStore.setState({ isConfigured: true, status: "signed_in", user: cloudUser });
+    cloudProfileStore.setState({
+      profile: { ...cloudProfile, matchHistory: { ...emptyCloudMatchHistory(), replayMatches: [match] } },
+      status: "ready",
+    });
+    const cache = { cachedMatches: [], loadedAt: "2026-04-28T01:01:00.000Z", pendingMatches: {}, sync: {} };
+    cloudHistoryStore.setState({ loadStatus: "ready", syncStatus: "idle", users: { [cloudUser.uid]: cache } });
+
+    renderProfileRoute();
+    expect(screen.getByText("Games may be out of date")).toBeInTheDocument();
+    expect(screen.queryByText("Games synced")).not.toBeInTheDocument();
+    expect(screen.queryByText("No games yet")).not.toBeInTheDocument();
+    expect(screen.queryByText("Games")).not.toBeInTheDocument();
+
+    await act(async () => {
+      cloudHistoryStore.setState({ users: { [cloudUser.uid]: { ...cache, cachedMatches: [match] } } });
+    });
+    expect(screen.getByText("Games synced")).toBeInTheDocument();
+    expect(screen.getByText("Games")).toBeInTheDocument();
+    await act(async () => { cloudHistoryStore.setState({ loadStatus: "loading" }); });
+    expect(screen.getByText("Showing games on this device while we check your account.")).toBeInTheDocument();
+    expect(screen.queryByText("Games")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Inspect game / })).toBeVisible();
+    await act(async () => {
+      cloudHistoryStore.setState({ loadStatus: "ready" });
+      cloudProfileStore.setState({ status: "error" });
+    });
+    expect(screen.getByText("We couldn’t check your account. Showing games on this device.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Inspect game / })).toBeVisible();
+  });
+
+  it("keeps queued and failed sync visible when a new game displaces the oldest cached replay", async () => {
+    const replayMatches = Array.from({ length: CLOUD_REPLAY_MATCHES_LIMIT }, (_, index) =>
+      localSavedMatch(`game-${index}`, "local-1", index));
+    const pending = localSavedMatch("new-game", "local-1", replayMatches.length);
+    const profile = { ...cloudProfile, matchHistory: { ...emptyCloudMatchHistory(), replayMatches } };
+    cloudAuthStore.setState({ isConfigured: true, status: "signed_in", user: cloudUser });
+    cloudProfileStore.setState({ profile, status: "ready" });
+    cloudHistoryStore.setState({ users: { [cloudUser.uid]: {
+      cachedMatches: [], loadedAt: null, pendingMatches: { [pending.id]: pending }, sync: {},
+    } } });
+    cloudHistoryStore.getState().loadFromProfile(cloudUser, profile);
+    renderProfileRoute();
+
+    expect(screen.getByText("Waiting to sync")).toBeVisible();
+    expect(screen.getByText("Totals are unavailable until your games sync.")).toBeVisible();
+    expect(screen.queryByText(/Reload the page to check again/)).not.toBeInTheDocument();
+    expect(screen.queryByText("Games")).not.toBeInTheDocument();
+    await act(async () => { cloudHistoryStore.setState({ syncStatus: "syncing" }); });
+    expect(screen.getByText("Syncing games…")).toBeVisible();
+    await act(async () => { cloudHistoryStore.setState({ syncStatus: "error" }); });
+    expect(screen.getByText("Game sync failed")).toBeVisible();
+    expect(screen.queryByText("Games")).not.toBeInTheDocument();
+  });
+
+  it("identifies a failed sync when pending cloud history sync has failed", () => {
     const localProfile = localProfileStore.getState().ensureLocalProfile();
     const localMatch = createLocalSavedMatch({
       id: "match-1",
@@ -789,7 +847,7 @@ describe("ProfileRoute cloud state", () => {
 
     renderProfileRoute();
 
-    expect(screen.getByText("Retrying")).toBeInTheDocument();
+    expect(screen.getByText("Game sync failed")).toBeInTheDocument();
   });
 
   it("shows queued when cloud history has pending matches", () => {
@@ -828,10 +886,10 @@ describe("ProfileRoute cloud state", () => {
 
     renderProfileRoute();
 
-    expect(screen.getByText("Queued")).toBeInTheDocument();
+    expect(screen.getByText("Waiting to sync")).toBeInTheDocument();
   });
 
-  it("does not show history retrying for a non-history sync error with no pending matches", () => {
+  it("does not claim a successful sync for a non-history sync error with no pending matches", () => {
     cloudAuthStore.setState({
       errorMessage: null,
       isConfigured: true,
@@ -866,8 +924,8 @@ describe("ProfileRoute cloud state", () => {
 
     renderProfileRoute();
 
-    expect(screen.getByText("Synced")).toBeInTheDocument();
-    expect(screen.queryByText("Retrying")).not.toBeInTheDocument();
+    expect(screen.getByText("Games loaded")).toBeInTheDocument();
+    expect(screen.queryByText("Game sync failed")).not.toBeInTheDocument();
   });
 
   it("shows cloud history loading and unavailable badge states", () => {
@@ -895,8 +953,10 @@ describe("ProfileRoute cloud state", () => {
 
     renderProfileRoute();
 
-    expect(screen.getByText("Loading")).toBeInTheDocument();
-    expect(screen.queryByText("Finished matches are saved here.")).not.toBeInTheDocument();
+    expect(screen.getByText("Loading your games…")).toBeInTheDocument();
+    expect(screen.queryByText("No games yet")).not.toBeInTheDocument();
+    expect(screen.queryByText("Games")).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Play a game" })).not.toBeInTheDocument();
 
     cleanup();
     cloudHistoryStore.setState({
@@ -907,8 +967,11 @@ describe("ProfileRoute cloud state", () => {
 
     renderProfileRoute();
 
-    expect(screen.getByText("Retrying")).toBeInTheDocument();
-    expect(screen.queryByText("Finished matches are saved here.")).not.toBeInTheDocument();
+    expect(screen.getByText("Load failed")).toBeInTheDocument();
+    expect(screen.getByText(/We couldn’t load your account games/)).toBeInTheDocument();
+    expect(screen.queryByText("No games yet")).not.toBeInTheDocument();
+    expect(screen.queryByText("Games")).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Play a game" })).not.toBeInTheDocument();
   });
 
   it("retries cloud history load and pending sync when the browser comes online", async () => {
@@ -975,8 +1038,8 @@ describe("ProfileRoute cloud state", () => {
     renderProfileRoute();
 
     expect(screen.getByText("Cloud profile")).toBeInTheDocument();
-    expect(screen.getByText("Loading cloud profile...")).toBeInTheDocument();
-    expect(screen.queryByText("Sign in to sync this profile and its history."))
+    expect(screen.getByText("Loading your profile…")).toBeInTheDocument();
+    expect(screen.queryByText("Sign in with Google to sync settings and game history."))
       .not
       .toBeInTheDocument();
   });
@@ -1102,10 +1165,10 @@ describe("ProfileRoute cloud state", () => {
 
     renderProfileRoute();
 
-    fireEvent.click(screen.getByRole("button", { name: "Reset Profile" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reset private data" }));
     expect(
       screen.getByText(
-        "Reset private settings, games and saved replays here and in the cloud? Local replay analyses are cleared. Your public profile, shared statistics and publications stay unchanged; empty cloud revision markers remain.",
+        "Reset private settings, games and saved replays here and in your account? This clears cached analysis. Guest replays, your public profile, statistics and listings stay as they are.",
       ),
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Reset" }));
@@ -1164,7 +1227,7 @@ describe("ProfileRoute cloud state", () => {
     });
 
     renderProfileRoute();
-    fireEvent.click(screen.getByRole("button", { name: "Reset Profile" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reset private data" }));
     fireEvent.click(screen.getByRole("button", { name: "Reset" }));
 
     await waitFor(() => expect(resetForUser).toHaveBeenCalledOnce());
@@ -1198,7 +1261,7 @@ describe("ProfileRoute cloud state", () => {
     cloudHistoryStore.setState({ clearForUser });
 
     renderProfileRoute();
-    fireEvent.click(screen.getByRole("button", { name: "Reset Profile" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reset private data" }));
     fireEvent.click(screen.getByRole("button", { name: "Reset" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Replay library cache is not valid JSON.");
@@ -1238,7 +1301,7 @@ describe("ProfileRoute cloud state", () => {
     replayLibraryStore.setState({ replaceEntries: replaceEntriesWithOneFailure });
 
     renderProfileRoute();
-    fireEvent.click(screen.getByRole("button", { name: "Reset Profile" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reset private data" }));
     fireEvent.click(screen.getByRole("button", { name: "Reset" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Device replay cache write failed.");
@@ -1307,20 +1370,20 @@ describe("ProfileRoute cloud state", () => {
 
     renderProfileRoute();
 
-    expect(screen.queryByRole("button", { name: "Delete Cloud" })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Reset Profile" }));
-    fireEvent.click(screen.getByRole("button", { name: "Delete Cloud" }));
-    expect(
-      screen.getByText(
-        "Delete your cloud profile, history, saved replays, public name, shared statistics and publications, then sign out? Local copies stay on this device. Empty revision markers remain to block stale writes. Copied replay links still work.",
-      ),
-    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Delete cloud data…" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Reset private data" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete cloud data…" }));
+    expect(screen.getByText("Delete your cloud data and sign out?")).toBeInTheDocument();
+    expect(screen.getByText(/cloud profile, games, saved replays, public name, statistics and listings/)).toBeInTheDocument();
+    expect(screen.getByText(/clears downloaded account history and pending history updates/)).toBeInTheDocument();
+    expect(screen.getByText(/Locally saved games and replay copies stay here/)).toBeInTheDocument();
+    expect(screen.getByText(/Copied replay links still work. Your Google account is unaffected/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(deleteForUser).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole("button", { name: "Reset Profile" }));
-    fireEvent.click(screen.getByRole("button", { name: "Delete Cloud" }));
-    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reset private data" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete cloud data…" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete cloud data" }));
 
     await waitFor(() => {
       expect(deleteForUser).toHaveBeenCalledWith(cloudUser);
@@ -1374,17 +1437,17 @@ describe("ProfileRoute cloud state", () => {
     cloudHistoryStore.setState({ clearForUser });
 
     renderProfileRoute();
-    fireEvent.click(screen.getByRole("button", { name: "Reset Profile" }));
-    fireEvent.click(screen.getByRole("button", { name: "Delete Cloud" }));
-    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reset private data" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete cloud data…" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete cloud data" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Sharing cleanup failed.");
-    expect(screen.getByRole("button", { name: "Delete" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Delete cloud data" })).toBeInTheDocument();
     expect(clearForUser).not.toHaveBeenCalled();
     expect(deleteForUser).not.toHaveBeenCalled();
     expect(signOut).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete cloud data" }));
     await waitFor(() => expect(deleteForUser).toHaveBeenCalledWith(cloudUser));
     expect(sharingMocks.clearSharingData).toHaveBeenCalledTimes(2);
     expect(clearForUser).toHaveBeenCalledWith(cloudUser);
@@ -1435,7 +1498,7 @@ describe("ProfileRoute cloud state", () => {
 
     renderProfileRoute();
 
-    fireEvent.click(screen.getByRole("button", { name: "Reset Profile" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reset private data" }));
     fireEvent.click(screen.getByRole("button", { name: "Reset" }));
 
     await waitFor(() => {

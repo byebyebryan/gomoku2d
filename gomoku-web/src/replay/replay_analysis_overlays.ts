@@ -125,10 +125,6 @@ function escapePlies(annotationsByPly: ReplayAnalysisAnnotationsByPly): number[]
     .filter((ply) => Number.isFinite(ply));
 }
 
-function nodeDetail(step: Pick<ReplayAnalysisStepResult, "counters">): string {
-  return `${step.counters.proof_nodes} line steps`;
-}
-
 function sideNameForPlayer(player: 1 | 2): ReplayAnalysisSide {
   return player === 1 ? "Black" : "White";
 }
@@ -163,7 +159,7 @@ function lethalOnsetDisplayLabel(onset: ReplayAnalysisLethalOnset | null | undef
   if (!label) {
     return null;
   }
-  const display = label.replace(/x/g, "+");
+  const display = label === "4" ? "Four" : label === "3" ? "Three" : label.replace(/x/g, "+");
   const mechanisms = onset?.shape?.mechanisms ?? [];
   if (
     label === "4" &&
@@ -171,39 +167,33 @@ function lethalOnsetDisplayLabel(onset: ReplayAnalysisLethalOnset | null | undef
     mechanisms.includes("multi_route") &&
     (onset.terminal_targets?.length ?? 0) >= 2
   ) {
-    return "open four";
+    return "Open four";
   }
   if (mechanisms.includes("forbidden_cover") && !mechanisms.includes("multi_route")) {
-    return `forbidden ${display}`;
+    return `${display} · forbidden ${label === "4" ? "block" : "reply"}`;
   }
   return display;
-}
-
-function lethalOnsetFailureLabel(onset: ReplayAnalysisLethalOnset | null | undefined): string {
-  const label = lethalOnsetDisplayLabel(onset);
-  if (!label) {
-    return "Missed fork";
-  }
-  return `Missed ${label}`;
 }
 
 function failureModeLabel(
   failure: ReplayAnalysisFailure,
   onset: ReplayAnalysisLethalOnset | null | undefined,
 ): string {
+  if (failure.mode === "unclear" || failure.confidence === "unclear") return "Unconfirmed finding";
+  const prefix = failure.confidence === "possible" ? "Possible" : "Missed";
   switch (failure.mode) {
     case "missed_immediate_win":
-      return "Missed win";
+      return `${prefix} win`;
     case "missed_immediate_response":
-      return "Missed 4";
+      return `${prefix} block`;
     case "missed_imminent_response":
-      return "Missed 3";
-    case "missed_lethal_prevention":
-      return lethalOnsetFailureLabel(onset);
+      return `${prefix} defense`;
+    case "missed_lethal_prevention": {
+      const shape = lethalOnsetDisplayLabel(onset);
+      return shape ? `${prefix} defense · ${shape}` : `${prefix} defense`;
+    }
     case "missed_escape":
-      return "Missed escape";
-    case "unclear":
-      return "Analysis unclear";
+      return `${prefix} escape`;
   }
 }
 
@@ -262,9 +252,7 @@ export function replayFailureSummary(
       : null,
     criticalPly: failure.prefix_ply,
     detail: failureDetail(failure),
-    label: failure.confidence === "unclear"
-      ? "Unconfirmed finding"
-      : `${failure.confidence === "possible" ? "Possible: " : ""}${failureModeLabel(failure, analysis?.lethal_onset)}`,
+    label: failureModeLabel(failure, analysis?.lethal_onset),
     side: failure.side,
   };
 }
@@ -272,7 +260,8 @@ export function replayFailureSummary(
 export function replayMistakePoint(
   analysis: ReplayAnalysisSummary | null | undefined,
 ): ReplayMistakePoint | null {
-  const mode = analysis?.failure?.mode;
+  if (analysis?.failure?.confidence !== "confirmed") return null;
+  const mode = analysis.failure.mode;
   if (
     mode !== "missed_immediate_win" &&
     mode !== "missed_immediate_response" &&
@@ -348,141 +337,76 @@ export function replayAnalysisStatusSummary(
   match: Pick<SavedMatchV2, "move_count" | "status">,
   frame: ReplayAnalysisStatusFrame,
 ): ReplayAnalysisStatusSummary {
-  const totalMoves = match.move_count;
-  if (!step) {
+  const turn = `${sideNameForPlayer(frame.currentPlayer)} to move`;
+  if (match.status === "draw") {
     return {
-      detail: "Finding the last escape",
-      label: "Tracing the finish",
+      label: frame.status === "draw" ? "Draw" : turn,
+      detail: "Only games with a winner get a tactical analysis.",
     };
   }
 
-  if (step.status === "running") {
+  const winner = winningSideName(match);
+  const result = frame.status !== "playing" && winner ? `${winner} wins` : null;
+  // The recorded result is known even while the search is running or if it fails.
+  if (!step || step.status === "running") {
+    const progress = step?.current_ply == null ? "Looking for a turning point" : `Checking move ${step.current_ply}`;
     return {
-      detail: step.current_ply === null
-        ? nodeDetail(step)
-        : `Move ${step.current_ply} · ${nodeDetail(step)}`,
-      label: "Tracing the finish",
+      label: result ?? "Analyzing the finish…",
+      detail: result && step?.current_ply == null ? "Analyzing the finish…" : progress,
+    };
+  }
+  if (step.status !== "resolved") {
+    const label = {
+      unclear: "No clear answer",
+      unsupported: "Analysis unavailable",
+      error: "Analysis failed",
+    }[step.status];
+    return {
+      label: result ?? label,
+      detail: step.status === "unclear"
+        ? "The search couldn’t pinpoint where the game turned."
+        : result ? label : "You can still replay the game.",
     };
   }
 
-  if (step.status === "resolved") {
-    const timeline = replayTimelineAnalysis(annotationsByPly, totalMoves, step.analysis);
-    const lethalOnsetPly = lethalOnsetPlyFromAnalysis(step.analysis);
-    const lethalOnsetLabel = lethalOnsetDisplayLabel(step.analysis?.lethal_onset);
-    const lethalOnsetDetail = lethalOnsetLabel ? `by ${lethalOnsetLabel}` : "Lethal sequence";
-    const winner = winningSideName(match);
-    const loser = loserSideToMove(match);
-    const currentSide = sideNameForPlayer(frame.currentPlayer);
-    const insideSetupCorridor = (
-      timeline.setupStartPly !== null &&
-      timeline.setupEndPly !== null &&
-      frame.moveIndex >= timeline.setupStartPly &&
-      (lethalOnsetPly === null
-        ? frame.moveIndex <= timeline.setupEndPly
-        : frame.moveIndex < lethalOnsetPly)
-    );
-    const afterLethalOnset = (
-      lethalOnsetPly === null
-        ? timeline.setupEndPly !== null && frame.moveIndex > timeline.setupEndPly
-        : frame.moveIndex >= lethalOnsetPly
-    );
+  const onset = step.analysis?.lethal_onset;
+  const shape = lethalOnsetDisplayLabel(onset);
+  const finish = shape?.includes("+") ? `${shape} combo` : shape ?? "Winning sequence";
+  if (result) return { label: result, detail: finish };
 
-    if (winner && frame.status !== "playing") {
-      return {
-        detail: lethalOnsetDetail,
-        label: `${winner} has won`,
-      };
-    }
-
-    if (timeline.escapePly !== null && frame.moveIndex === timeline.escapePly && loser) {
-      const confirmed = annotationsByPly[timeline.escapePly]?.markers.some((marker) => marker.role === "confirmed_escape");
-      return {
-        detail: confirmed ? "Last chance to avoid loss" : "No forced loss found within the analysis limit",
-        label: confirmed ? `${loser}'s last escape` : `${loser}: possible escape`,
-      };
-    }
-
-    const mistake = replayMistakePoint(step.analysis);
-    if (mistake && frame.moveIndex === mistake.criticalPly) {
-      return {
-        detail: mistake.detail,
-        label: mistake.label,
-      };
-    }
-
-    if (!insideSetupCorridor) {
-      if (winner && afterLethalOnset) {
-        if (lethalOnsetPly !== null && loser && currentSide === loser) {
-          return {
-            detail: lethalOnsetLabel ? `by ${lethalOnsetLabel}` : "Lethal sequence",
-            label: `${loser} has lost`,
-          };
-        }
-
-        return {
-          detail: lethalOnsetDetail,
-          label: `${winner} has won`,
-        };
-      }
-
-      return {
-        detail: "Normal play",
-        label: `${currentSide} to move`,
-      };
-    }
-
-    if (timeline.escapePly !== null) {
-      if (winner && currentSide === winner) {
-        return {
-          detail: "No viable escape",
-          label: `${winner} can force a win`,
-        };
-      }
-
-      if (loser && currentSide === loser) {
-        return {
-          detail: "No viable escape",
-          label: `${loser} is locked in`,
-        };
-      }
-
-      return {
-        detail: `Before move ${Math.min(totalMoves, timeline.escapePly + 1)} · ${nodeDetail(step)}`,
-        label: "Last escape found",
-      };
-    }
-
-    if (timeline.setupStartPly !== null) {
-      return {
-        detail: `From move ${Math.min(totalMoves, timeline.setupStartPly + 1)} · ${nodeDetail(step)}`,
-        label: "Setup corridor found",
-      };
-    }
-
-    return {
-      detail: "Normal play",
-      label: `${currentSide} to move`,
-    };
+  const timeline = replayTimelineAnalysis(annotationsByPly, match.move_count, step.analysis);
+  const loser = loserSideToMove(match);
+  if (frame.moveIndex === timeline.escapePly && loser) {
+    const confirmed = annotationsByPly[frame.moveIndex]?.markers.some((marker) => marker.role === "confirmed_escape");
+    return confirmed
+      ? { label: `${loser} has an escape`, detail: "Breaks this forcing line." }
+      : { label: `${loser} may escape`, detail: "The search couldn’t rule out this defense." };
   }
 
-  if (step.status === "unclear") {
-    return {
-      detail: `Traceback unresolved · ${nodeDetail(step)}`,
-      label: "Analysis unclear",
-    };
+  const mistake = replayMistakePoint(step.analysis);
+  if (mistake && frame.moveIndex === mistake.criticalPly) {
+    return { detail: mistake.detail, label: mistake.label };
   }
 
-  if (step.status === "unsupported") {
+  const afterOnset = timeline.lethalOnsetPly !== null
+    ? frame.moveIndex >= timeline.lethalOnsetPly
+    : timeline.setupEndPly !== null && frame.moveIndex > timeline.setupEndPly;
+  const { setupStartPly, setupEndPly } = timeline;
+  const inSetup = setupStartPly !== null && setupEndPly !== null
+    && frame.moveIndex >= setupStartPly && frame.moveIndex <= setupEndPly;
+  if (winner && (afterOnset || (inSetup && timeline.escapePly !== null))) {
     return {
-      detail: step.error ?? "This replay cannot be analyzed",
-      label: "Analysis unavailable",
+      label: `${winner} can force a win`,
+      detail: afterOnset ? finish : "No escape found in this line.",
     };
   }
-
-  return {
-    detail: step.error ?? "Analyzer failed",
-    label: "Analysis error",
-  };
+  if (inSetup) {
+    return {
+      label: "Setup corridor",
+      detail: `Starts at move ${Math.min(match.move_count, setupStartPly + 1)}`,
+    };
+  }
+  return { label: turn, detail: "" };
 }
 
 export function mergeReplayAnalysisAnnotations(

@@ -53,24 +53,24 @@ test("local replay opens from profile history and supports stepping plus autopla
   await expect(page.getByTestId("replay-player-row-white")).toContainText("Normal Bot");
   await expect(page.getByTestId("replay-player-row-black").getByRole("img", { name: "Player" })).toBeVisible();
   await expect(page.getByTestId("replay-player-row-white").getByRole("img", { name: "Bot" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Play From Here" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Play from here" })).toBeDisabled();
   await expect(page.locator('[data-testid="replay-step-controls"] button')).toHaveCount(5);
-  await expect(page.getByRole("button", { name: "Previous turn" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Previous move" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Auto play" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Next move" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Next turn" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Back 2 moves" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Back 1 move" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Play automatically" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Forward 1 move" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Forward 2 moves" })).toBeVisible();
 
-  await page.getByRole("button", { name: "Previous turn" }).click();
+  await page.getByRole("button", { name: "Back 2 moves" }).click();
   await expect(page.getByTestId("replay-move-count")).toHaveText("Move 8 / 10");
-  await expect(page.getByRole("button", { name: "Play From Here" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Play from here" })).toBeEnabled();
   await expect(page.getByTestId("replay-player-row-black")).toHaveCSS("box-shadow", /rgb/);
-  await page.getByRole("button", { name: "Next turn" }).click();
+  await page.getByRole("button", { name: "Forward 2 moves" }).click();
   await expect(page.getByTestId("replay-move-count")).toHaveText("Move 10 / 10");
-  await expect(page.getByRole("button", { name: "Play From Here" })).toBeDisabled();
-  await page.getByRole("button", { name: "Previous turn" }).click();
-  await page.getByRole("button", { name: "Previous turn" }).click();
-  await page.getByRole("button", { name: "Previous turn" }).click();
+  await expect(page.getByRole("button", { name: "Play from here" })).toBeDisabled();
+  await page.getByRole("button", { name: "Back 2 moves" }).click();
+  await page.getByRole("button", { name: "Back 2 moves" }).click();
+  await page.getByRole("button", { name: "Back 2 moves" }).click();
   await expect(page.getByTestId("replay-move-count")).toHaveText("Move 4 / 10");
 
   await page.setViewportSize({ width: 430, height: 932 });
@@ -147,28 +147,28 @@ test("local replay opens from profile history and supports stepping plus autopla
   await expect(page.getByTestId("replay-analysis-detail")).toBeHidden();
   expect(portraitMetrics!.canvasToFrame).toBeGreaterThan(0.98);
 
-  await page.getByRole("button", { name: "Auto play" }).click();
+  await page.getByRole("button", { name: "Play automatically" }).click();
   await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
   await expect(page.getByTestId("replay-analysis-status")).toHaveAttribute("aria-live", "off");
   await expect(page.getByRole("status")).toHaveAttribute("aria-live", "off");
   await expect
     .poll(async () => page.getByTestId("replay-move-count").textContent(), { timeout: 15_000 })
     .toBe("Move 10 / 10");
-  await expect(page.getByRole("button", { name: "Auto play" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Play automatically" })).toBeVisible();
 });
 
 test("local replay can start a new local match from the current replay frame", async ({ page }) => {
   await openFinishedReplay(page);
 
-  await page.getByRole("button", { name: "Previous turn" }).click();
-  await page.getByRole("button", { name: "Previous turn" }).click();
+  await page.getByRole("button", { name: "Back 2 moves" }).click();
+  await page.getByRole("button", { name: "Back 2 moves" }).click();
   await expect(page.getByTestId("replay-move-count")).toHaveText("Move 6 / 10");
   await expect(page.getByTestId("replay-player-row-black")).toHaveCSS("box-shadow", /rgb/);
-  await expect(page.getByRole("button", { name: "Play From Here" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Play from here" })).toBeEnabled();
 
-  await page.getByRole("button", { name: "Play From Here" }).click();
+  await page.getByRole("button", { name: "Play from here" }).click();
 
-  await expect(page.getByRole("heading", { name: "Local Match" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Local game" })).toBeVisible();
   await expect(page.getByTestId("match-rule")).toHaveText("Renju");
   await expect(page.getByTestId("match-move-count")).toHaveText("Move 6");
   await expect(page.getByTestId("match-status")).toHaveText("Bryan Guest to move");
@@ -200,13 +200,13 @@ test("opening Share cancels a pending continuation and still allows a later laun
     });
   });
   await openFinishedReplay(page);
-  await page.getByRole("button", { name: "Previous turn" }).click();
+  await page.getByRole("button", { name: "Back 2 moves" }).click();
   await expect(page.getByTestId("replay-move-count")).toHaveText("Move 8 / 10");
   await page.evaluate(() => {
     (window as Window & { holdNextReplayFingerprint?: boolean }).holdNextReplayFingerprint = true;
   });
 
-  await page.getByRole("button", { name: "Play From Here" }).click();
+  await page.getByRole("button", { name: "Play from here" }).click();
   await expect.poll(() => page.evaluate(() =>
     (window as Window & { replayFingerprintHeld?: boolean }).replayFingerprintHeld,
   )).toBe(true);
@@ -220,11 +220,11 @@ test("opening Share cancels a pending continuation and still allows a later laun
   });
   await expect(page.getByRole("heading", { name: "Share replay" })).toBeVisible();
   await expect(page).toHaveURL(/\/replay\/fixture-replay-match$/);
-  await expect(page.getByRole("heading", { name: "Local Match" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Local game" })).toHaveCount(0);
 
   await page.getByRole("button", { name: "Back to replay" }).click();
-  await page.getByRole("button", { name: "Play From Here" }).click();
-  await expect(page.getByRole("heading", { name: "Local Match" })).toBeVisible();
+  await page.getByRole("button", { name: "Play from here" }).click();
+  await expect(page.getByRole("heading", { name: "Local game" })).toBeVisible();
   await expect(page.getByTestId("match-move-count")).toHaveText("Move 8");
 });
 

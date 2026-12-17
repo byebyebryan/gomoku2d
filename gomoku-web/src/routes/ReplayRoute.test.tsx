@@ -210,7 +210,7 @@ describe("ReplayRoute analysis overlays", () => {
     renderReplayRoute("cloud-match");
 
     expect(screen.getByRole("heading", { name: "Loading replay" })).toBeInTheDocument();
-    expect(screen.getByText("Checking saved match history.")).toBeInTheDocument();
+    expect(screen.getByText("Checking your games…")).toBeInTheDocument();
   });
 
   it("starts replay analysis one frame at a time and previews the next actual move", () => {
@@ -233,7 +233,7 @@ describe("ReplayRoute analysis overlays", () => {
   it("uses outer replay controls for turn stepping", () => {
     renderReplayRoute();
 
-    fireEvent.click(screen.getByRole("button", { name: "Previous turn" }));
+    fireEvent.click(screen.getByRole("button", { name: "Back 2 moves" }));
     expect(screen.getByTestId("replay-move-count")).toHaveTextContent("Move 7 / 9");
     expect(latestBoardProps()?.model.position).toMatchObject({
       currentPlayer: 2,
@@ -244,7 +244,7 @@ describe("ReplayRoute analysis overlays", () => {
       kind: "nextReplayMove",
     });
 
-    fireEvent.click(screen.getByRole("button", { name: "Next turn" }));
+    fireEvent.click(screen.getByRole("button", { name: "Forward 2 moves" }));
     expect(screen.getByTestId("replay-move-count")).toHaveTextContent("Move 9 / 9");
   });
 
@@ -405,7 +405,7 @@ describe("ReplayRoute analysis overlays", () => {
     renderReplayRoute();
 
     expect(screen.getByText("Status")).toBeInTheDocument();
-    expect(screen.getByTestId("replay-analysis-status")).toHaveTextContent("Tracing the finish");
+    expect(screen.getByTestId("replay-analysis-status")).toHaveTextContent("Black wins");
 
     act(() => {
       runnerMock.callbacks?.onProgress?.({
@@ -447,8 +447,8 @@ describe("ReplayRoute analysis overlays", () => {
       });
     });
 
-    expect(screen.getByTestId("replay-analysis-status")).toHaveTextContent("Tracing the finish");
-    expect(screen.getByTestId("replay-analysis-detail")).toHaveTextContent("Move 5 · 321 line steps");
+    expect(screen.getByTestId("replay-analysis-status")).toHaveTextContent("Black wins");
+    expect(screen.getByTestId("replay-analysis-detail")).toHaveTextContent("Checking move 5");
     expect(screen.getByTestId("replay-timeline-analyzed")).toBeInTheDocument();
     expect(screen.queryByTestId("replay-timeline-setup-corridor")).not.toBeInTheDocument();
     expect(screen.getByTestId("replay-timeline-escape")).toBeInTheDocument();
@@ -489,8 +489,8 @@ describe("ReplayRoute analysis overlays", () => {
       });
     });
 
-    expect(screen.getByTestId("replay-analysis-status")).toHaveTextContent("Black has won");
-    expect(screen.getByTestId("replay-analysis-detail")).toHaveTextContent("Lethal sequence");
+    expect(screen.getByTestId("replay-analysis-status")).toHaveTextContent("Black wins");
+    expect(screen.getByTestId("replay-analysis-detail")).toHaveTextContent("Winning sequence");
     expect(screen.queryByRole("button", { name: "Review Mistake" })).not.toBeInTheDocument();
   });
 
@@ -521,8 +521,8 @@ describe("ReplayRoute analysis overlays", () => {
       });
     });
 
-    expect(screen.getByTestId("replay-analysis-status")).toHaveTextContent("Black has won");
-    expect(screen.getByTestId("replay-analysis-detail")).toHaveTextContent("Lethal sequence");
+    expect(screen.getByTestId("replay-analysis-status")).toHaveTextContent("Black wins");
+    expect(screen.getByTestId("replay-analysis-detail")).toHaveTextContent("Winning sequence");
     expect(screen.queryByRole("button", { name: "Review Mistake" })).not.toBeInTheDocument();
     expect(latestBoardOverlays()).toEqual([]);
   });

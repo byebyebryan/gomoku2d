@@ -77,9 +77,9 @@ export function IconInspector() {
         <div className="asset-inspector-head">
           <div>
             <h2 ref={heading} tabIndex={-1}>
-              Pixel inspection
+              Comparing icons
             </h2>
-            <p className="dev-meta">Native samples beside the enlarged source grid.</p>
+            <p className="dev-meta">The gold lines mark the center. Compare each icon at its actual size and on the grid.</p>
           </div>
           <div className="dev-tools">
             <button
@@ -149,17 +149,17 @@ export function IconInspector() {
                   </div>
                 </div>
                 <p className="dev-meta asset-metrics">
-                  Margins L / T / R / B: {icon.margins.join(" / ")}
+                  Margins (left, top, right, bottom) · {icon.margins.join(" / ")}
                   <br />
                   {icon.pixels} filled pixels ·{" "}
                   <a href={`${import.meta.env.BASE_URL}assets/icons/${name}.svg`}>Source SVG</a>
                 </p>
                 <details className="dev-disclosure">
-                  <summary>Source identity</summary>
+                  <summary>Source and shape</summary>
                   <p className="dev-meta">
                     {"row" in icon
-                      ? `Original sheet, row ${icon.row}, column ${icon.col}. `
-                      : "Standalone addition. "}
+                      ? `Original sheet · Row ${icon.row}, column ${icon.col} · `
+                      : "Standalone SVG · 24 × 24 · "}
                     {icon.note}
                   </p>
                 </details>
@@ -168,12 +168,8 @@ export function IconInspector() {
           })}
           {selected.length === 1 && (
             <aside className="asset-inspector-note">
-              <h3>One grid. A consistent family.</h3>
-              <p>
-                Inspect actual source pixels at 1× and 2×. The larger view makes contours, line
-                weight and alignment easy to compare.
-              </p>
-              <p>Gold axes mark the centre. Existing margins are shown as facts.</p>
+              <h3>What changes at 24 pixels?</h3>
+              <p>Compare the arrow on Share with the disk on Save and the globe on Publish.</p>
               <button className="dev-tool" onClick={() => choose(["share", "save", "publish"])}>
                 Compare sharing actions
               </button>
@@ -182,9 +178,9 @@ export function IconInspector() {
         </div>
       </section>
       <section>
-        <h2 ref={catalogHeading}>The complete icon family</h2>
+        <h2 ref={catalogHeading}>All icons</h2>
         <p className="dev-meta">
-          Inspect one or compare up to four. Catalog samples are native 24px.
+          Select one icon or compare up to four. Each sample is 24 × 24 pixels.
         </p>
         <div className="dev-tools">
           <label>

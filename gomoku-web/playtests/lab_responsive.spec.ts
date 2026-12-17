@@ -31,7 +31,7 @@ test("Analysis summaries and inspected games fit narrow and enlarged-text layout
     }, text);
     await expect(pair).not.toHaveAttribute("open");
     await expectPageToFit(`closed Analysis at ${width}px / ${text}`);
-    for (const label of ["Games", "Failures", "Unclear", "Errors"]) {
+    for (const label of ["Games", "Findings", "Unclear", "Errors"]) {
       const metric = summary.locator(`[data-label="${label}"]`);
       await metric.scrollIntoViewIfNeeded();
       await expect(metric).toBeInViewport({ ratio: 0.99 });
@@ -43,7 +43,7 @@ test("Analysis summaries and inspected games fit narrow and enlarged-text layout
     const board = game.locator('[data-proof-board="analysis"]').first();
     await expect(board).toBeVisible();
     await expectPageToFit(`opened Analysis at ${width}px / ${text}`);
-    for (const label of ["Failure", "Lethal onset", "Setup corridor", "Game len"]) {
+    for (const label of ["Finding", "Winning threat", "Setup moves", "Moves"]) {
       const linesPerWord = await game
         .locator(`:scope > summary [data-label="${label}"] > span`)
         .evaluate((node) => {

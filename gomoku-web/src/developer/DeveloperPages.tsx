@@ -13,9 +13,8 @@ export function DeveloperOverview() {
   return (
     <>
       <div className="dev-heading">
-        <p className="dev-eyebrow">The work behind the game</p>
         <h1>Inside Gomoku2D</h1>
-        <p className="dev-lead">Design, experiments and the checks that shape the game.</p>
+        <p className="dev-lead">See how the board is drawn, how the screens changed and how the bots play.</p>
       </div>
       <div className="dev-feature-list">
         {DEVELOPER_SECTIONS.map(({ to, icon, label, description }) => (
@@ -33,8 +32,8 @@ export function DeveloperOverview() {
         <section>
           <h2>Screens and UI reviews</h2>
           <p>
-            Home, match, replay, settings, profile and public player, captured from the 0.6.2
-            release. Compare desktop and portrait layouts, then inspect landscape and enlarged text.
+            Compare six screens from v0.6.2 on desktop and mobile, including
+            landscape views and enlarged text. Later reviews follow individual changes.
           </p>
           <ul className="dev-record-list">
             <li>
@@ -42,11 +41,11 @@ export function DeveloperOverview() {
             </li>
             <li>
               <Link to="/dev/reviews/replay-continuation-070/">Returning to a source replay</Link>
-              <small>0.7.0 candidate · Branch at a turning point and return to it</small>
+              <small>0.7.0 candidate · Try a move, then return to the same position</small>
             </li>
             <li>
               <Link to="/dev/reviews/my-games-publishing-065/">Publishing from My games</Link>
-              <small>0.6.5 · Final-board previews and publishing</small>
+              <small>0.6.5 · Preview the final board before publishing</small>
             </li>
             <li>
               <Link to="/dev/reviews/replay-collections-064/">Replay collections</Link>
@@ -55,23 +54,23 @@ export function DeveloperOverview() {
           </ul>
         </section>
         <section>
-          <h2>Start with a concrete example</h2>
+          <h2>Three details to explore</h2>
           <ul className="dev-record-list">
             <li>
               <Link to="/visuals/?view=icons&compare=share,save,publish">
                 Compare the sharing icons
               </Link>
-              <small>Canonical SVGs · native size and pixel grid</small>
+              <small>How do Share, Save and Publish differ at 24 pixels?</small>
             </li>
             <li>
               <Link to="/dev/reviews/mobile-records-062/">Mobile records, before and after</Link>
-              <small>Dated checkpoint · follow-up identified</small>
+              <small>See how much room the Profile header left for games in v0.6.2.</small>
             </li>
             <li>
               <Link to="/lab/?tab=analysis&match=match_0095__search-d1__vs__search-d3_pattern-eval">
-                A possible last escape
+                Could I11 have saved Black in game 95?
               </Link>
-              <small>Recorded analysis · bounded model</small>
+              <small>The search found a possible escape. See the moves it checked.</small>
             </li>
           </ul>
         </section>

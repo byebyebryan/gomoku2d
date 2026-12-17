@@ -66,9 +66,9 @@ export function ReviewRoutes() {
     return (
       <section>
         <h1>Review not found</h1>
-        <p>This review is not in the curated catalog.</p>
+        <p>We couldn’t find that review.</p>
         <Link className="uiAction uiActionNeutral" to="/dev/reviews/">
-          Review index
+          Browse all design reviews
         </Link>
       </section>
     );
@@ -88,10 +88,9 @@ export function ReviewRoutes() {
     <>
       <ReviewNavigation />
       <header className="dev-heading">
-        <p className="dev-eyebrow">Choices, revisions & findings</p>
         <h1>Design reviews</h1>
         <p className="dev-lead">
-          Inspect the choices and revisions behind the interface.
+          Compare screens before and after each change. Read what the reviewer kept and what still needed work.
         </p>
       </header>
       <ReviewChecklist />

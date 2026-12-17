@@ -42,6 +42,8 @@ function settingsEqual(left: BotConfig, right: BotConfig): boolean {
   return JSON.stringify(left) === JSON.stringify(right);
 }
 
+type HintOption<TMode extends string> = { label: string; name?: string; value: TMode };
+
 function HintModeRow<TMode extends string>({
   hint,
   label,
@@ -52,7 +54,7 @@ function HintModeRow<TMode extends string>({
   hint: string;
   label: string;
   onSelect: (value: TMode) => void;
-  options: Array<{ label: string; value: TMode }>;
+  options: HintOption<TMode>[];
   selected: TMode;
 }) {
   return (
@@ -63,11 +65,12 @@ function HintModeRow<TMode extends string>({
       </div>
       <div
         aria-label={`${label} hints`}
-        className={options.length === 2 ? styles.segmentGrid : styles.segmentGridThree}
+        className={options.length === 2 ? styles.segmentGrid : styles.hintOptions}
         role="group"
       >
         {options.map((option) => (
           <button
+            aria-label={option.name}
             aria-pressed={selected === option.value}
             className={selected === option.value ? "uiSegment uiSegmentActive" : "uiSegment"}
             key={option.value}
@@ -82,27 +85,27 @@ function HintModeRow<TMode extends string>({
   );
 }
 
-const IMMEDIATE_HINT_OPTIONS: Array<{ label: string; value: ImmediateHintMode }> = [
+const IMMEDIATE_HINT_OPTIONS: HintOption<ImmediateHintMode>[] = [
   { label: "Off", value: "off" },
   { label: "Win", value: "win" },
-  { label: "+ Block", value: "win_threat" },
+  { label: "+ Block", name: "Win + Block", value: "win_threat" },
 ];
 
-const IMMINENT_HINT_OPTIONS: Array<{ label: string; value: ImminentHintMode }> = [
+const IMMINENT_HINT_OPTIONS: HintOption<ImminentHintMode>[] = [
   { label: "Off", value: "off" },
   { label: "Threat", value: "threat" },
-  { label: "+ Counter", value: "threat_counter" },
+  { label: "+ Counter", name: "Threat + Counter threat", value: "threat_counter" },
 ];
 
-const EVIDENCE_HINT_OPTIONS: Array<{ label: string; value: EvidenceHintMode }> = [
+const EVIDENCE_HINT_OPTIONS: HintOption<EvidenceHintMode>[] = [
   { label: "Off", value: "off" },
   { label: "On", value: "on" },
 ];
 
 const PRESET_DESCRIPTION = {
-  easy: "A relaxed opponent for learning.",
-  normal: "A good starting point.",
-  hard: "Deeper search; slower turns.",
+  easy: "Searches one move ahead.",
+  normal: "Searches three moves ahead with pattern scoring.",
+  hard: "Searches seven moves ahead. May take longer.",
 };
 
 export function SettingsRoute() {
@@ -115,6 +118,7 @@ export function SettingsRoute() {
   const [advancedOpen, setAdvancedOpen] = useState(() => settings.botConfig.mode === "custom");
   const matchStore = useStore(localMatchSessionStore, (state) => state.matchStore);
   const activeMatch = matchStore?.getState() ?? null;
+  const playLabel = activeMatch ? "Back to game" : "Play";
   const custom = customConfigForBot(settings.botConfig);
   const currentBotLabel = botPlayerName(settings.botConfig);
   const currentVariantLabel = variantLabel(settings.gameConfig.ruleset);
@@ -183,9 +187,9 @@ export function SettingsRoute() {
           <h1 className={styles.title}>Settings</h1>
         </div>
         <div className={styles.headerActions}>
-          <Link aria-label="Back to Game" className="uiAction uiActionPrimary" to="/match/local">
+          <Link aria-label={playLabel} className="uiAction uiActionPrimary" to="/match/local">
             <Icon className="uiIconDesktop" name="play" />
-            <span className="uiActionLabel">Back to Game</span>
+            <span className="uiActionLabel">{playLabel}</span>
           </Link>
           <Link aria-label="Profile" className="uiAction uiActionSecondary" to="/profile">
             <Icon className="uiIconDesktop" name="profile" />
@@ -203,7 +207,7 @@ export function SettingsRoute() {
           <aside className={styles.summaryPanel}>
             {showCurrentSummary ? (
               <div className={styles.summaryCurrent}>
-                <p className="uiSectionLabel">Current settings</p>
+                <p className="uiSectionLabel">{activeSetupDiffers ? "Next game" : "Game settings"}</p>
                 <div className={styles.summaryStack} aria-label={`${currentVariantLabel} ${currentBotLabel}`} role="group">
                   <section className={styles.summaryGroup}>
                     <p className={styles.summaryKicker}>Game</p>
@@ -220,13 +224,13 @@ export function SettingsRoute() {
 
             {activeSetupDiffers ? (
               <div className={styles.applyPanel}>
-                <p className={styles.applyTitle}>Changes apply next game.</p>
+                <p className={styles.applyTitle}>Changes for the next game</p>
                 <p className={styles.applyText}>
-                  Keep playing this game, or start fresh with the new setup.
+                  The current game keeps its rules and bot. Start a new game to use these settings.
                 </p>
                 <div className={styles.applyActions}>
                   <Link className="uiAction uiActionPrimary" to="/match/local">
-                    <span className="uiActionLabel">Back to Game</span>
+                    <span className="uiActionLabel">{playLabel}</span>
                   </Link>
                   <button
                     className="uiAction uiActionAccent"
@@ -237,7 +241,7 @@ export function SettingsRoute() {
                     }}
                     type="button"
                   >
-                    <span className="uiActionLabel">Start New Game</span>
+                    <span className="uiActionLabel">New game</span>
                   </button>
                 </div>
               </div>
@@ -253,7 +257,7 @@ export function SettingsRoute() {
             <div className={styles.labRow}>
               <div className={styles.labCopy}>
                 <p className={styles.labLabel}>Rule</p>
-                <p className={styles.labHint}>Rules for the next game.</p>
+                <p className={styles.labHint}>{activeMatch?.moves.length ? "Applies to your next game." : "Choose how to win."}</p>
               </div>
               <div className={styles.segmentGrid}>
                 {(["freestyle", "renju"] as const).map((variant) => (
@@ -282,7 +286,9 @@ export function SettingsRoute() {
                 <div className={styles.labRow}>
                   <div className={styles.labCopy}>
                     <p className={styles.labLabel}>Touch control</p>
-                    <p className={styles.labHint}>How taps and drags move the board cursor.</p>
+                    <p className={styles.labHint}>{settings.touchControl === "pointer"
+                      ? "Tap or drag to aim. Tap Place to play."
+                      : "Drag anywhere on the board to move the cursor. Tap Place to play."}</p>
                   </div>
                   <div className={styles.segmentGrid}>
                     <button
@@ -329,7 +335,7 @@ export function SettingsRoute() {
                 selected={settings.boardHints.imminent}
               />
               <HintModeRow
-                hint="Show the stones that create each threat."
+                hint="Highlight the stones behind each hint."
                 label="Evidence"
                 onSelect={(evidence) => updateBoardHints({ evidence })}
                 options={EVIDENCE_HINT_OPTIONS}
@@ -418,7 +424,8 @@ export function SettingsRoute() {
               <div className={styles.labRow}>
                 <div className={styles.labCopy}>
                   <p className={styles.labLabel}>Width</p>
-                  <p className={styles.labHint}>How many candidate moves the bot keeps.</p>
+                  <p className={styles.labHint}>Limits the moves searched at each step.
+                    {custom.depth === 7 ? " D7 uses W8." : custom.depth === 5 ? " D5 allows W8 or W16." : ""}</p>
                 </div>
                 <div className={styles.segmentGridThree}>
                   {BOT_WIDTHS.map((width) => (

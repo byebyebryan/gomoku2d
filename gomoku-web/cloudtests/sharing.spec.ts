@@ -208,7 +208,7 @@ test("C10: fresh signed-in shared/public route variants do no private Firestore 
   await page.getByLabel("Choose your public name", { exact: true }).fill("Network-isolated public player");
   await page.getByRole("button", { name: "Enable public profile", exact: true }).click();
   await page.getByRole("button", { name: "Confirm enable", exact: true }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Public profile enabled with an empty catalog" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Your name is public. No games published yet." })).toBeVisible();
 
   // Seed after sign-in so the source page's already-running cloud session never
   // sees it; the new page hydrates this unsynced history from local storage.
@@ -284,7 +284,7 @@ test("C11: public opt-in, visitor replay, unpublish, disable, re-enable, and cop
   await page.getByLabel("Choose your public name", { exact: true }).fill(publicName);
   await page.getByRole("button", { name: "Enable public profile", exact: true }).click();
   await page.getByRole("button", { name: "Confirm enable", exact: true }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Public profile enabled with an empty catalog" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Your name is public. No games published yet." })).toBeVisible();
 
   const publicStatsToggle = page.getByRole("group", { name: "Share My games statistics publicly", exact: true }).getByRole("button", { name: "On", exact: true });
   await expect(publicStatsToggle).toBeEnabled();
@@ -311,23 +311,28 @@ test("C11: public opt-in, visitor replay, unpublish, disable, re-enable, and cop
 
   await page.goto(`/replay/${matchId}`);
   await expect(page).toHaveTitle("Replay Analysis | Gomoku2D");
-  await page.getByRole("button", { name: "Previous move", exact: true }).click();
+  await page.getByRole("button", { name: "Back 1 move", exact: true }).click();
   await expect(page.getByTestId("replay-move-count")).toHaveText("Move 8 / 9");
   const canvas = await page.locator("canvas").elementHandle();
   const publishTrigger = page.getByRole("button", { name: "Publish replay", exact: true });
   await expect(publishTrigger.locator("svg")).toHaveCount(1);
-  await page.getByRole("button", { name: "Auto play", exact: true }).click();
+  await page.getByRole("button", { name: "Play automatically", exact: true }).click();
   await publishTrigger.click();
   await expect(page.getByRole("heading", { name: "Publish replay", exact: true })).toBeFocused();
-  await expect(page.getByRole("button", { name: "Next move", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Forward 1 move", exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Share replay", exact: true })).toHaveCount(0);
   expect(await canvas!.evaluate((element) => element.isConnected)).toBe(true);
   await expect(page.getByRole("textbox", { name: "Public replay title", exact: true })).toBeVisible();
+  const publication = page.getByRole("region", { name: "Publish replay" });
+  await expect(publication.getByText(publicName, { exact: true })).toBeVisible();
+  const names = publication.getByRole("group", { name: "Publication preview" });
+  await expect(names.getByText("Cloud fixture", { exact: true })).toBeVisible();
+  await expect(names).toContainText("Your recorded name links to your public profile.");
   // Escape restores the same paused position and the originating action.
   const openingTitle = await page.getByRole("textbox", { name: "Public replay title", exact: true }).inputValue();
   await page.keyboard.press("Escape");
   await expect(publishTrigger).toBeFocused();
-  await expect(page.getByRole("button", { name: "Auto play", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Play automatically", exact: true })).toBeVisible();
   const openingMove = Number(openingTitle.match(/\d+$/)![0]);
   await expect(page.getByTestId("replay-move-count")).toHaveText(`Move ${openingMove} / 9`);
   await publishTrigger.click();
@@ -349,7 +354,7 @@ test("C11: public opt-in, visitor replay, unpublish, disable, re-enable, and cop
     await visitor.goto(`/player/?id=${encodeURIComponent(uid)}`);
     await expect(visitor.getByRole("heading", { name: publicName, exact: true })).toBeVisible();
     await expect(visitor.getByText(title, { exact: true })).toBeVisible();
-    await expect(visitor.getByText("Matches", { exact: true })).toBeVisible();
+    await expect(visitor.getByText("Games", { exact: true })).toBeVisible();
     await auditAccessibility(visitor, testInfo, "public-visitor-profile");
     await expectNoHorizontalOverflow(visitor);
     await captureSharingEvidence(visitor, testInfo, "public-profile", "main");
@@ -365,6 +370,8 @@ test("C11: public opt-in, visitor replay, unpublish, disable, re-enable, and cop
         await sharedPage.goto(portableUrl!);
         await expect(sharedPage).toHaveTitle("Replay Analysis | Gomoku2D");
         await expect(sharedPage.getByRole("grid", { name: "Gomoku board" })).toBeVisible();
+        await expect(sharedPage.getByRole("link", { name: "Cloud fixture", exact: true }))
+          .toHaveAttribute("href", `/player/?id=${encodeURIComponent(uid)}`);
         await expectNoHorizontalOverflow(sharedPage);
         // The shared link is a portable copy and opens without auth or history reads.
         await sharedPage.waitForTimeout(250);
@@ -378,21 +385,21 @@ test("C11: public opt-in, visitor replay, unpublish, disable, re-enable, and cop
     await page.goto("/profile");
     await openPublicProfile(page);
     await expect(page.getByText(title, { exact: true })).toBeVisible();
-    await page.getByRole("button", { name: "Unpublish", exact: true }).click();
-    await expect(page.getByRole("status").filter({ hasText: "Publication removed from the public catalog." })).toBeVisible();
+    await page.getByRole("button", { name: /^Unpublish / }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Listing removed from your profile." })).toBeVisible();
 
     await visitor.goto(`/player/?id=${encodeURIComponent(uid)}`);
     await expect(visitor.getByText("No games have been published.", { exact: true })).toBeVisible();
 
     await page.getByRole("button", { name: "Disable public profile", exact: true }).click();
     await page.getByRole("button", { name: "Confirm disable", exact: true }).click();
-    await expect(page.getByRole("status").filter({ hasText: "Public profile disabled. Statistics and catalog publications were removed." })).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: "Public profile disabled. Your listings and public statistics were removed." })).toBeVisible();
     await visitor.reload();
     await expect(visitor.getByRole("heading", { name: "Public profile unavailable", exact: true })).toBeVisible();
 
     await page.getByRole("button", { name: "Enable public profile", exact: true }).click();
     await page.getByRole("button", { name: "Confirm enable", exact: true }).click();
-    await expect(page.getByRole("status").filter({ hasText: "Public profile enabled with an empty catalog" })).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: "Your name is public. No games published yet." })).toBeVisible();
     await visitor.goto(`/player/?id=${encodeURIComponent(uid)}`);
     await expect(visitor.getByRole("heading", { name: publicName, exact: true })).toBeVisible();
     await expect(visitor.getByText("No games have been published.", { exact: true })).toBeVisible();
@@ -406,40 +413,64 @@ test("C11: public opt-in, visitor replay, unpublish, disable, re-enable, and cop
 test("C12: two clients explicitly reload and remove a saved replay from the account library", async ({ page, browser }) => {
   const email = `${fixtureId("library-sync")}@example.test`;
   const portableUrl = sharedReplayUrl("Library owner");
-  await signIn(page, email);
+  const matchId = fixtureId("library-game");
+  await seedFinishedHistory(page, matchId);
+  const uid = await signIn(page, email);
+  await expect.poll(async () => (await readProfile(uid))?.match_history?.replay_matches.length).toBe(1);
   await page.goto(portableUrl);
   await expect(page).toHaveTitle("Replay Analysis | Gomoku2D");
   await page.getByRole("button", { name: "Save replay", exact: true }).click();
   await expect(page.getByRole("button", { name: "Saved replay", exact: true })).toBeVisible();
-  await expect(page.getByText("Saved in your account library.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Saved to your account.", { exact: true })).toBeVisible();
 
   await page.goto("/profile");
   await openSavedReplays(page);
   await page.getByRole("button", { name: "Reload cloud library", exact: true }).click();
-  await expect(page.getByText("Account library synced.", { exact: true })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Inspect replay", exact: true })).toHaveCount(1);
+  await expect(page.getByText("Saved replays synced.", { exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Replay “/ })).toHaveCount(1);
 
   const secondContext = await browser.newContext();
   await protectContext(secondContext);
   try {
     const second = await secondContext.newPage();
-    await signIn(second, email);
-    await readyCloud(second);
+    // Hold real account reads before the first load. Neither list is known to be empty.
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    await second.route(`${cloudTestOrigins.firestore}/**`, async (route) => {
+      await gate;
+      await route.continue();
+    });
+    try {
+      await signIn(second, email);
+      await expect(second.getByText("Loading your games…")).toBeVisible();
+      await expect(second.getByText("Games", { exact: true })).toHaveCount(0);
+      await expect(second.getByText("No games yet")).toHaveCount(0);
+      await expect(second.getByRole("link", { name: "Play a game" })).toHaveCount(0);
+      await second.getByRole("tab", { name: "Saved replays" }).click();
+      await expect(second.getByText("Loading saved replays…")).toBeVisible();
+      await expect(second.getByText("No saved replays yet.")).toHaveCount(0);
+    } finally {
+      release();
+    }
+    await expect(second.getByRole("link", { name: /^Replay “Library owner/ })).toHaveCount(1);
+    await second.getByRole("tab", { name: "My games" }).click();
+    await expect(second.getByRole("button", { name: /^Inspect game/ })).toHaveCount(1);
     await openSavedReplays(second);
     await second.getByRole("button", { name: "Reload cloud library", exact: true }).click();
-    await expect(second.getByText("Account library synced.", { exact: true })).toBeVisible();
-    await expect(second.getByRole("link", { name: "Inspect replay", exact: true })).toHaveCount(1);
+    await expect(second.getByText("Saved replays synced.", { exact: true })).toBeVisible();
+    await expect(second.getByRole("link", { name: /^Replay “/ })).toHaveCount(1);
     second.once("dialog", (dialog) => dialog.accept());
-    await second.getByRole("button", { name: "Remove replay", exact: true }).click();
+    await second.getByRole("button", { name: /^Remove replay “/ }).click();
     await expect(second.getByText("No saved replays yet.", { exact: true })).toBeVisible();
-    await expect(second.getByText("Account library synced.", { exact: true })).toBeVisible();
+    await expect(second.getByText("Saved replays synced.", { exact: true })).toBeVisible();
 
     await page.getByRole("button", { name: "Reload cloud library", exact: true }).click();
-    await expect(page.getByText(/Review library changes: 1 local copies; 0 cloud copies/)).toBeVisible();
+    await expect(page.getByText("On this device · 1 replay", { exact: true })).toBeVisible();
+    await expect(page.getByText("In your account · 0 replays", { exact: true })).toBeVisible();
     page.once("dialog", (dialog) => dialog.accept());
-    await page.getByRole("button", { name: "Use cloud library", exact: true }).click();
+    await page.getByRole("button", { name: "Use account list", exact: true }).click();
     await expect(page.getByText("No saved replays yet.", { exact: true })).toBeVisible();
-    await expect(page.getByText("Account library synced.", { exact: true })).toBeVisible();
+    await expect(page.getByText("Saved replays synced.", { exact: true })).toBeVisible();
   } finally {
     await secondContext.close();
   }
@@ -454,11 +485,11 @@ test("C13: stale offline library data requires review and cannot restore another
   await page.goto(firstUrl);
   await page.getByRole("button", { name: "Save replay", exact: true }).click();
   await expect(page.getByRole("button", { name: "Saved replay", exact: true })).toBeVisible();
-  await expect(page.getByText("Saved in your account library.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Saved to your account.", { exact: true })).toBeVisible();
   await page.goto("/profile");
   await openSavedReplays(page);
   await page.getByRole("button", { name: "Reload cloud library", exact: true }).click();
-  await expect(page.getByText("Account library synced.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Saved replays synced.", { exact: true })).toBeVisible();
 
   const secondContext = await browser.newContext();
   await protectContext(secondContext);
@@ -468,35 +499,36 @@ test("C13: stale offline library data requires review and cannot restore another
     await readyCloud(second);
     await openSavedReplays(second);
     await second.getByRole("button", { name: "Reload cloud library", exact: true }).click();
-    await expect(second.getByText("Account library synced.", { exact: true })).toBeVisible();
+    await expect(second.getByText("Saved replays synced.", { exact: true })).toBeVisible();
     await expect(second.getByRole("heading", { name: "First client · Bob", exact: true })).toBeVisible();
 
     page.once("dialog", (dialog) => dialog.accept());
-    await page.getByRole("button", { name: "Remove replay", exact: true }).click();
+    await page.getByRole("button", { name: /^Remove replay “/ }).click();
     await expect(page.getByText("No saved replays yet.", { exact: true })).toBeVisible();
-    await expect(page.getByText("Account library synced.", { exact: true })).toBeVisible();
+    await expect(page.getByText("Saved replays synced.", { exact: true })).toBeVisible();
 
     // Stay in this browser runtime so its already-loaded base revision remains
     // stale after Client A removes the cloud copy.
     await navigateWithinApp(second, secondUrl);
     await second.getByRole("button", { name: "Save replay", exact: true }).click();
     await expect(second.getByRole("button", { name: "Saved replay", exact: true })).toBeVisible();
-    await expect(second.getByText(/Saved on this device; account sync is pending/)).toBeVisible();
+    await expect(second.getByText("Saved here. Your lists differ. Review Saved replays in Profile before syncing.")).toBeVisible();
 
     await second.getByRole("link", { name: "Profile", exact: true }).click();
     await openSavedReplays(second);
-    await expect(second.getByText(/Review library changes: 2 local copies; 0 cloud copies\./)).toBeVisible();
+    await expect(second.getByText("On this device · 2 replays", { exact: true })).toBeVisible();
+    await expect(second.getByText("In your account · 0 replays", { exact: true })).toBeVisible();
     await expect(second.getByRole("heading", { name: "First client · Bob", exact: true })).toBeVisible();
     await expect(second.getByRole("heading", { name: "Offline client · Bob", exact: true })).toBeVisible();
 
     second.on("dialog", async (dialog) => { await dialog.accept(); });
-    await second.getByRole("button", { name: "Use cloud library", exact: true }).click();
+    await second.getByRole("button", { name: "Use account list", exact: true }).click();
     await expect(second.getByText("No saved replays yet.", { exact: true })).toBeVisible();
-    await expect(second.getByText("Account library synced.", { exact: true })).toBeVisible();
+    await expect(second.getByText("Saved replays synced.", { exact: true })).toBeVisible();
 
     await page.getByRole("button", { name: "Reload cloud library", exact: true }).click();
     await expect(page.getByText("No saved replays yet.", { exact: true })).toBeVisible();
-    await expect(page.getByText("Account library synced.", { exact: true })).toBeVisible();
+    await expect(page.getByText("Saved replays synced.", { exact: true })).toBeVisible();
   } finally {
     await secondContext.close();
   }
@@ -508,21 +540,21 @@ test("C21: two account clients review competing titles, notes and replay opening
   const libraryPath = `replay_libraries/${uid}`;
   await page.goto(sharedReplayUrl("Collection example"));
   await page.getByRole("button", { name: "Save replay", exact: true }).click();
-  await expect(page.getByText("Saved in your account library.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Saved to your account.", { exact: true })).toBeVisible();
   await page.goto("/profile?tab=saved");
-  await expect(page.getByText("Account library synced.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Saved replays synced.", { exact: true })).toBeVisible();
 
   const secondContext = await browser.newContext();
   await protectContext(secondContext);
   const writeDetails = async (client: Page, from: number, title: string, note: string) => {
-    await client.getByRole("link", { name: "Inspect replay", exact: true }).click();
+    await client.getByRole("link", { name: /^Replay “/ }).click();
     await client.getByRole("button", { name: "Edit details", exact: true }).click();
     const panel = client.getByRole("region", { name: "Replay details", exact: true });
     await panel.getByLabel("Private title").fill(title);
     await panel.getByLabel("Private note").fill(note);
     await panel.getByRole("slider", { name: "Replay timeline" }).press("Home");
-    if (from === 2) await panel.getByRole("button", { name: "Next turn", exact: true }).click();
-    await panel.getByRole("button", { name: `Use move ${from}`, exact: true }).click();
+    if (from === 2) await panel.getByRole("button", { name: "Forward 2 moves", exact: true }).click();
+    await panel.getByRole("button", { name: "Use this board", exact: true }).click();
     await panel.getByRole("button", { name: "Save details", exact: true }).click();
     await expect(panel).not.toBeVisible();
     await client.getByRole("link", { name: "Saved replays", exact: true }).click();
@@ -531,11 +563,12 @@ test("C21: two account clients review competing titles, notes and replay opening
     const second = await secondContext.newPage();
     await signIn(second, email);
     await second.goto("/profile?tab=saved");
-    await expect(second.getByText("Account library synced.", { exact: true })).toBeVisible();
+    await expect(second.getByText("Saved replays synced.", { exact: true })).toBeVisible();
     await writeDetails(page, 2, "Cloud copy", "Review the defense.");
-    await expect(page.getByText("Account library synced.", { exact: true })).toBeVisible();
+    await expect(page.getByText("Saved replays synced.", { exact: true })).toBeVisible();
     await writeDetails(second, 0, "Device copy", "🟡 The opening position.");
-    await expect(second.getByText(/Review library changes: 1 local copies; 1 cloud copies/)).toBeVisible();
+    await expect(second.getByText("On this device · 1 replay", { exact: true })).toBeVisible();
+    await expect(second.getByText("In your account · 1 replay", { exact: true })).toBeVisible();
     await expect(second.getByRole("heading", { name: "Device copy", exact: true })).toBeVisible();
     await second.getByRole("button", { name: "Review merge", exact: true }).click();
     const review = second.getByRole("region", { name: "Review library changes", exact: true });
@@ -549,7 +582,7 @@ test("C21: two account clients review competing titles, notes and replay opening
       await second.screenshot({ path: testInfo.outputPath("library-conflict-review.png"), fullPage: true });
     }
     await apply.click();
-    await expect(second.getByText("Account library synced.", { exact: true })).toBeVisible();
+    await expect(second.getByText("Saved replays synced.", { exact: true })).toBeVisible();
     const document = await readFirestoreDocument(libraryPath);
     expect(document?.schema_version).toBe(2);
     const [entry] = JSON.parse(String(document?.entries_json));
@@ -558,7 +591,7 @@ test("C21: two account clients review competing titles, notes and replay opening
     expect(Buffer.from(entry.metadata.note, "base64url").toString("utf8")).toBe("🟡 The opening position.");
     await page.getByRole("button", { name: "Reload cloud library", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Device copy", exact: true })).toBeVisible();
-    await page.getByRole("link", { name: "Inspect replay", exact: true }).click();
+    await page.getByRole("link", { name: /^Replay “/ }).click();
     await expect(page.getByTestId("replay-move-count")).toHaveText("Move 0 / 9");
   } finally {
     await secondContext.close();
@@ -571,14 +604,14 @@ test("C22: a stale reviewed cloud choice preserves device details until a fresh 
   const libraryPath = `replay_libraries/${uid}`;
   const replayUrl = sharedReplayUrl("Stale merge review");
   const writeDetails = async (client: Page, title: string, note: string, opening: 0 | 2) => {
-    await client.getByRole("link", { name: "Inspect replay", exact: true }).click();
+    await client.getByRole("link", { name: /^Replay “/ }).click();
     await client.getByRole("button", { name: "Edit details", exact: true }).click();
     const panel = client.getByRole("region", { name: "Replay details", exact: true });
     await panel.getByLabel("Private title").fill(title);
     await panel.getByLabel("Private note").fill(note);
     await panel.getByRole("slider", { name: "Replay timeline" }).press("Home");
-    if (opening === 2) await panel.getByRole("button", { name: "Next turn", exact: true }).click();
-    await panel.getByRole("button", { name: `Use move ${opening}`, exact: true }).click();
+    if (opening === 2) await panel.getByRole("button", { name: "Forward 2 moves", exact: true }).click();
+    await panel.getByRole("button", { name: "Use this board", exact: true }).click();
     await panel.getByRole("button", { name: "Save details", exact: true }).click();
     await expect(panel).not.toBeVisible();
     await client.getByRole("link", { name: "Saved replays", exact: true }).click();
@@ -586,9 +619,9 @@ test("C22: a stale reviewed cloud choice preserves device details until a fresh 
 
   await page.goto(replayUrl);
   await page.getByRole("button", { name: "Save replay", exact: true }).click();
-  await expect(page.getByText("Saved in your account library.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Saved to your account.", { exact: true })).toBeVisible();
   await page.goto("/profile?tab=saved");
-  await expect(page.getByText("Account library synced.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Saved replays synced.", { exact: true })).toBeVisible();
 
   const secondContext = await browser.newContext();
   await protectContext(secondContext);
@@ -596,19 +629,20 @@ test("C22: a stale reviewed cloud choice preserves device details until a fresh 
     const second = await secondContext.newPage();
     await signIn(second, email);
     await second.goto("/profile?tab=saved");
-    await expect(second.getByText("Account library synced.", { exact: true })).toBeVisible();
+    await expect(second.getByText("Saved replays synced.", { exact: true })).toBeVisible();
 
     await writeDetails(page, "Cloud title", "Obsolete cloud note", 2);
-    await expect(page.getByText("Account library synced.", { exact: true })).toBeVisible();
+    await expect(page.getByText("Saved replays synced.", { exact: true })).toBeVisible();
     const firstCloud = await readFirestoreDocument(libraryPath);
     expect(firstCloud?.revision).toEqual(expect.any(Number));
 
     await writeDetails(second, "Device original", "B original private note", 0);
-    await expect(second.getByText(/Review library changes: 1 local copies; 1 cloud copies/)).toBeVisible();
+    await expect(second.getByText("On this device · 1 replay", { exact: true })).toBeVisible();
+    await expect(second.getByText("In your account · 1 replay", { exact: true })).toBeVisible();
     await second.getByRole("button", { name: "Review merge", exact: true }).click();
     const firstReview = second.getByRole("region", { name: "Review library changes", exact: true });
     const applyFirstReview = firstReview.getByRole("button", { name: "Merge reviewed replays", exact: true });
-    const keepCloud = firstReview.getByRole("button", { name: /^Keep cloud details for / });
+    const keepCloud = firstReview.getByRole("button", { name: /^Keep account details for / });
     await expect(firstReview.getByText("Obsolete cloud note", { exact: true })).toBeVisible();
     await expect(firstReview.getByText("B original private note", { exact: true })).toBeVisible();
     await keepCloud.click();
@@ -616,7 +650,7 @@ test("C22: a stale reviewed cloud choice preserves device details until a fresh 
     await expect(applyFirstReview).toBeEnabled();
 
     await writeDetails(page, "Cloud title", "Newest cloud note", 2);
-    await expect(page.getByText("Account library synced.", { exact: true })).toBeVisible();
+    await expect(page.getByText("Saved replays synced.", { exact: true })).toBeVisible();
     const newestCloud = await readFirestoreDocument(libraryPath);
     expect(newestCloud?.revision).toBeGreaterThan(firstCloud?.revision as number);
     const newestCloudEntry = JSON.parse(String(newestCloud?.entries_json))[0];
@@ -634,7 +668,7 @@ test("C22: a stale reviewed cloud choice preserves device details until a fresh 
 
     // Inspect through the saved replay route so the assertion covers the same
     // private details a returning user sees after the rejected merge.
-    await second.getByRole("link", { name: "Inspect replay", exact: true }).click();
+    await second.getByRole("link", { name: /^Replay “/ }).click();
     await expect(second.getByRole("button", { name: "Edit details", exact: true })).toBeVisible();
     const afterStaleMove = (await second.getByTestId("replay-move-count").textContent()) ?? "";
     await second.getByRole("button", { name: "Edit details", exact: true }).click();
@@ -647,18 +681,19 @@ test("C22: a stale reviewed cloud choice preserves device details until a fresh 
     await second.getByRole("link", { name: "Saved replays", exact: true }).click();
     await expect(second.getByRole("button", { name: "Reload cloud library", exact: true })).toBeEnabled();
     await second.getByRole("button", { name: "Reload cloud library", exact: true }).click();
-    await expect(second.getByText(/Review library changes: 1 local copies; 1 cloud copies/)).toBeVisible();
+    await expect(second.getByText("On this device · 1 replay", { exact: true })).toBeVisible();
+    await expect(second.getByText("In your account · 1 replay", { exact: true })).toBeVisible();
     await second.getByRole("button", { name: "Review merge", exact: true }).click();
     const refreshedReview = second.getByRole("region", { name: "Review library changes", exact: true });
     const refreshedReviewText = await refreshedReview.innerText();
     const keepDeviceAfterReload = refreshedReview.getByRole("button", { name: /^Keep device details for / });
-    const keepCloudAfterReload = refreshedReview.getByRole("button", { name: /^Keep cloud details for / });
+    const keepCloudAfterReload = refreshedReview.getByRole("button", { name: /^Keep account details for / });
     await expect(keepDeviceAfterReload).toBeVisible();
     await expect(keepCloudAfterReload).toBeVisible();
     await keepDeviceAfterReload.click();
     await expect(keepDeviceAfterReload).toHaveAttribute("aria-pressed", "true");
     await refreshedReview.getByRole("button", { name: "Merge reviewed replays", exact: true }).click();
-    await expect(second.getByText("Account library synced.", { exact: true })).toBeVisible();
+    await expect(second.getByText("Saved replays synced.", { exact: true })).toBeVisible();
 
     const mergedCloud = await readFirestoreDocument(libraryPath);
     const [mergedEntry] = JSON.parse(String(mergedCloud?.entries_json));
@@ -704,16 +739,16 @@ test("C14: private reset keeps public sharing, while Delete Cloud clears markers
 
   await page.goto(firstPrivateUrl);
   await page.getByRole("button", { name: "Save replay", exact: true }).click();
-  await expect(page.getByText("Saved in your account library.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Saved to your account.", { exact: true })).toBeVisible();
   await page.goto("/profile");
   await openSavedReplays(page);
-  await expect(page.getByRole("link", { name: "Inspect replay", exact: true })).toHaveCount(1);
+  await expect(page.getByRole("link", { name: /^Replay “/ })).toHaveCount(1);
 
   await openPublicProfile(page);
   await page.getByLabel("Choose your public name", { exact: true }).fill(publicName);
   await page.getByRole("button", { name: "Enable public profile", exact: true }).click();
   await page.getByRole("button", { name: "Confirm enable", exact: true }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Public profile enabled with an empty catalog" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Your name is public. No games published yet." })).toBeVisible();
 
   const publicStatsToggle = page.getByRole("group", { name: "Share My games statistics publicly", exact: true }).getByRole("button", { name: "On", exact: true });
   await expect(publicStatsToggle).toBeEnabled();
@@ -737,10 +772,10 @@ test("C14: private reset keeps public sharing, while Delete Cloud clears markers
 
   await page.goto("/profile");
   await readyCloud(page);
-  await page.getByRole("button", { name: "Reset Profile", exact: true }).click();
-  await expect(page.getByText(/Your public profile, shared statistics and publications stay unchanged/)).toBeVisible();
+  await page.getByRole("button", { name: "Reset private data", exact: true }).click();
+  await expect(page.getByText(/Guest replays, your public profile, statistics and listings stay as they are/)).toBeVisible();
   await page.getByRole("button", { name: "Reset", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Reset Profile", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Reset private data", exact: true })).toBeVisible();
   await expect.poll(async () => (await readProfile(uid))?.match_history?.replay_matches).toEqual([]);
 
   const publicRootAfterReset = await readFirestoreDocument(`public_profiles/${uid}`);
@@ -755,15 +790,15 @@ test("C14: private reset keeps public sharing, while Delete Cloud clears markers
 
   await page.goto(retainedPrivateUrl);
   await page.getByRole("button", { name: "Save replay", exact: true }).click();
-  await expect(page.getByText("Saved in your account library.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Saved to your account.", { exact: true })).toBeVisible();
   const privateBeforeDelete = await readFirestoreDocument(`replay_libraries/${uid}`);
   expect(JSON.parse(privateBeforeDelete?.entries_json as string)).toHaveLength(1);
   await page.goto("/profile");
   await readyCloud(page);
-  await page.getByRole("button", { name: "Reset Profile", exact: true }).click();
-  await page.getByRole("button", { name: "Delete Cloud", exact: true }).click();
-  await expect(page.getByText(/Delete your cloud profile, history, saved replays, public name, shared statistics and publications/)).toBeVisible();
-  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await page.getByRole("button", { name: "Reset private data", exact: true }).click();
+  await page.getByRole("button", { name: "Delete cloud data…", exact: true }).click();
+  await expect(page.getByText(/Delete your cloud data and sign out/)).toBeVisible();
+  await page.getByRole("button", { name: "Delete cloud data", exact: true }).click();
   await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Sign out", exact: true })).toHaveCount(0);
 
@@ -790,7 +825,8 @@ test("C14: private reset keeps public sharing, while Delete Cloud clears markers
   await readyCloud(page);
   await expect.poll(async () => (await readProfile(uid))?.match_history?.replay_matches).toEqual([]);
   await openSavedReplays(page);
-  await expect(page.getByText("Review library changes: 1 local copies; 0 cloud copies.", { exact: true })).toBeVisible();
+  await expect(page.getByText("On this device · 1 replay", { exact: true })).toBeVisible();
+  await expect(page.getByText("In your account · 0 replays", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Local after delete · Bob", exact: true })).toBeVisible();
   const privateAfterSignin = await readFirestoreDocument(`replay_libraries/${uid}`);
   expect(privateAfterSignin?.entries_json).toBe("[]");
@@ -816,7 +852,7 @@ test("C15: maximum Unicode public fields remain editable and reflow for owners a
   await expect(chosenName).toHaveValue(unicodeName);
   await page.getByRole("button", { name: "Enable public profile", exact: true }).click();
   await page.getByRole("button", { name: "Confirm enable", exact: true }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Public profile enabled with an empty catalog" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Your name is public. No games published yet." })).toBeVisible();
   await page.getByRole("textbox", { name: "Public name", exact: true }).fill(publicName);
   await page.getByRole("textbox", { name: "Public name", exact: true }).press("End");
   await page.getByRole("textbox", { name: "Public name", exact: true }).pressSequentially("Z");
@@ -1095,7 +1131,7 @@ test("C18: public empty and changed-catalog states recover with a usable clipboa
   });
   await page.setViewportSize({ width: 320, height: 900 });
   await page.goto(`/player/?id=${uid}`);
-  await expect(page.getByText(/The public catalog changed/)).toBeVisible();
+  await expect(page.getByText(/The published games have changed/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Public state player", exact: true })).toBeVisible();
   await expectNoHorizontalOverflow(page);
   await auditAccessibility(page, testInfo, "public-catalog-error");

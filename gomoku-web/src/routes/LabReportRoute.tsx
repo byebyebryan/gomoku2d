@@ -32,10 +32,9 @@ const REPORT_VIEWS: Array<{ id: ReportView; label: string }> = [
 ];
 
 export function LabReportRoute() {
-  useDocumentTitle("Bot lab");
-
   const [searchParams] = useSearchParams();
   const view = parseReportView(searchParams.get("tab"));
+  useDocumentTitle(view === "ranking" ? "Rankings | Bot lab" : view === "analysis" ? "Analysis | Bot lab" : "Search time | Bot lab");
   const matchPath = searchParams.get("match");
   const analysisMatchPath = view === "analysis" ? matchPath : null;
   const [analysisState, setAnalysisState] = useState<LoadState<PublishedAnalysisReport>>({
@@ -130,22 +129,21 @@ export function LabReportRoute() {
   return (
     <div className={styles.developerReport}>
       <header className="dev-heading">
-        <p className="dev-eyebrow">Experiments & analysis</p>
         <h1>Inside the bot lab</h1>
         <p className="dev-lead">
-          Compare behavior under a recorded budget, then inspect the decisions.
+          Compare the bots’ results, see where they spent their search time and replay the moves that turned a game.
         </p>
         {view !== "analysis" && botState.status === "loaded" && (
           <p className="dev-meta">
             {botState.report.run.rules.variant === "renju" ? "Renju" : "Freestyle"} ·{" "}
             {botState.report.board_size} × {botState.report.board_size} ·{" "}
-            {botState.report.run.games_per_pair} games per pair · Recorded{" "}
+            {botState.report.matches.length.toLocaleString("en-US")} games · {botState.report.run.games_per_pair} per pair · Recorded{" "}
             {botState.report.provenance?.generated_at_utc?.slice(0, 10) ?? "date unavailable"}
           </p>
         )}
         {view === "analysis" && analysisState.status === "loaded" && (
           <p className="dev-meta">
-            Bounded analysis · maximum depth {analysisState.report.model.max_depth} · Recorded{" "}
+            {analysisState.report.total.toLocaleString("en-US")} selected games · Search depth up to {analysisState.report.model.max_depth} · Recorded{" "}
             {analysisState.report.provenance?.generated_at_utc?.slice(0, 10) ?? "date unavailable"}
           </p>
         )}
@@ -167,14 +165,13 @@ export function LabReportRoute() {
         ))}
       </nav>
       <p className={styles.reportNote}>
-        See Provenance for the engine revisions and settings used in these runs. The{" "}
+        See Provenance for the settings and engine revisions used in these runs.{" "}
         <a href={`${PROJECT_SOURCE_URL}/blob/main/docs/working/v0_7_refinement_plan.md#bot-and-analysis-baseline`}>
-          0.7.0 bot and analysis comparison
+          Compare v0.6.5 with the November 20 candidate for v0.7.0
         </a>
-        {" "}compares v0.6.5 with the November 20 candidate.
       </p>
       {botState.status === "loaded" && botState.report.provenance?.git_dirty ? (
-        <p className={styles.warning}>Development run: generated from a dirty git worktree.</p>
+        <p className={styles.warning}>This development run includes uncommitted changes.</p>
       ) : null}
       {content}
     </div>

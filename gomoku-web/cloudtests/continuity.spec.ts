@@ -9,7 +9,7 @@ async function seedHistory(page: import("@playwright/test").Page, id: string, pr
 }
 
 async function readyCloud(page: import("@playwright/test").Page) {
-  await expect(page.getByText(/^(Cloud sync is on\.|Local history synced to cloud\.)$/)).toBeVisible();
+  await expect(page.getByText("Sync is on for settings and game history.")).toBeVisible();
 }
 
 async function readPrivateLibrary(uid: string): Promise<{ revision: number; entries: unknown[] } | null> {
@@ -28,8 +28,8 @@ async function readPrivateLibrary(uid: string): Promise<{ revision: number; entr
 
 async function finishBranch(page: import("@playwright/test").Page, sourceId: string) {
   await page.goto(`/replay/${sourceId}`);
-  await page.getByRole("button", { name: "Previous move", exact: true }).click();
-  await page.getByRole("button", { name: "Play From Here", exact: true }).click();
+  await page.getByRole("button", { name: "Back 1 move", exact: true }).click();
+  await page.getByRole("button", { name: "Play from here", exact: true }).click();
   await expect(page.getByTestId("match-move-count")).toHaveText("Move 8");
   const winningCell = page.getByRole("gridcell", { name: /^L8:/ });
   await winningCell.focus();
@@ -39,7 +39,7 @@ async function finishBranch(page: import("@playwright/test").Page, sourceId: str
 }
 
 async function resetProfile(page: import("@playwright/test").Page) {
-  await page.getByRole("button", { name: "Reset Profile", exact: true }).click();
+  await page.getByRole("button", { name: "Reset private data", exact: true }).click();
   await page.getByRole("button", { name: "Reset", exact: true }).click();
 }
 
@@ -113,8 +113,8 @@ test("C5/C8: failed transport preserves a completed continuation in My games and
   const uid = await signIn(page, email); await readyCloud(page);
   await makeProfileEligible(uid); await page.reload(); await readyCloud(page);
   await page.goto("/replay/offline-source");
-  await page.getByRole("button", { name: "Previous move", exact: true }).click();
-  await page.getByRole("button", { name: "Play From Here", exact: true }).click();
+  await page.getByRole("button", { name: "Back 1 move", exact: true }).click();
+  await page.getByRole("button", { name: "Play from here", exact: true }).click();
   await expect(page.getByTestId("match-move-count")).toHaveText("Move 8");
   await context.route(`${cloudTestOrigins.firestore}/**`, (route) => route.abort("connectionfailed"));
   const winningCell = page.getByRole("gridcell", { name: /^L8:/ });
@@ -149,7 +149,7 @@ test("C7/C9: reset survives a stale client and immediate repeated reset is denie
     await expect.poll(async () => (await readProfile(uid))?.match_history.replay_matches.length).toBe(0);
     const resetAt = (await readProfile(uid))?.reset_at;
     expect(resetAt).toBeTruthy();
-    await expect(page.getByRole("button", { name: "Reset Profile", exact: true })).toBeEnabled();
+    await expect(page.getByRole("button", { name: "Reset private data", exact: true })).toBeEnabled();
     await resetProfile(page);
     await expect(page.getByRole("alert").filter({ hasText: /Missing or insufficient permissions|permission.denied/i })).toBeVisible();
     expect((await readProfile(uid))?.reset_at).toBe(resetAt);

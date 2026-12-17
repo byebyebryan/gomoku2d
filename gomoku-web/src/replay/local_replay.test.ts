@@ -10,9 +10,25 @@ import {
   nextReplayTurnMoveIndex,
   previousReplayTurnMoveIndex,
   replayResumeUndoFloor,
+  replayPositionLabel,
+  replayRowTitles,
   shouldShowReplaySequenceNumbers,
 } from "./local_replay";
 import { winningCellsFromCore } from "./local_replay_core";
+
+describe("replay labels", () => {
+  it("uses the same names for default, explicit final and earlier positions", () => {
+    expect(replayPositionLabel(null, 28)).toBe("Final board");
+    expect(replayPositionLabel(undefined, 28)).toBe("Final board");
+    expect(replayPositionLabel(28, 28)).toBe("Final board");
+    expect(replayPositionLabel(26, 28)).toBe("After move 26");
+    expect(replayPositionLabel(0, 28)).toBe("Empty board");
+  });
+
+  it("distinguishes repeated titles by their position in the visible list", () => {
+    expect(replayRowTitles(["Line", "Attack", "Line"])).toEqual(["Line (row 1)", "Attack", "Line (row 3)"]);
+  });
+});
 
 const SAMPLE_MOVES = [
   { col: 5, moveNumber: 1, player: 1 as const, row: 7 },

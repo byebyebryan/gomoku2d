@@ -14,7 +14,7 @@ test("unreadable device replay cache blocks private reset before the cloud libra
   };
   await page.goto(`/replay/shared/#g2r1=${Buffer.from(JSON.stringify(payload)).toString("base64url")}`);
   await page.getByRole("button", { name: "Save replay", exact: true }).click();
-  await expect(page.getByText("Saved in your account library.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Saved to your account.", { exact: true })).toBeVisible();
 
   const readLibrary = async () => {
     const response = await fetch(`${cloudTestOrigins.firestore}/v1/projects/${projectId}/databases/(default)/documents/replay_libraries/${uid}`, {
@@ -31,7 +31,7 @@ test("unreadable device replay cache blocks private reset before the cloud libra
   await page.evaluate(([key, value]) => localStorage.setItem(key, value), [storageKey, cacheBytes]);
   await page.goto("/profile");
   await expect(page.getByRole("button", { name: "Sign out", exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Reset Profile", exact: true }).click();
+  await page.getByRole("button", { name: "Reset private data", exact: true }).click();
   await page.getByRole("button", { name: "Reset", exact: true }).click();
   await expect(page.getByRole("alert")).toHaveText("Replay library cache is not valid JSON.");
 

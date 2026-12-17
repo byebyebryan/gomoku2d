@@ -84,7 +84,7 @@ test("C20: owner edits a public title and opening without changing copied replay
   await page.getByLabel("Choose your public name", { exact: true }).fill(publicName);
   await page.getByRole("button", { name: "Enable public profile", exact: true }).click();
   await page.getByRole("button", { name: "Confirm enable", exact: true }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Public profile enabled with an empty catalog" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Your name is public. No games published yet." })).toBeVisible();
 
   await page.goto(`/replay/${matchId}`);
   await expect(page.getByRole("grid", { name: "Gomoku board" })).toBeVisible();
@@ -129,11 +129,12 @@ test("C20: owner edits a public title and opening without changing copied replay
     await expect(page.getByRole("button", { name: `Edit ${originalTitle}`, exact: true })).toBeVisible();
     await page.getByRole("button", { name: `Edit ${originalTitle}`, exact: true }).click();
     await expect(page).toHaveTitle("Replay Analysis | Gomoku2D");
-    const editor = page.getByRole("region", { name: "Edit publication", exact: true });
+    const editor = page.getByRole("region", { name: "Edit listing", exact: true });
+    await expect(editor.getByText(/Copied links keep their original opening position/)).toBeVisible();
     await expect(editor).toBeVisible();
     await expect(page.getByRole("grid", { name: "Gomoku board" })).toBeVisible();
     await expect(editor.getByTestId("replay-timeline")).toBeVisible();
-    await expect(editor.getByTestId("replay-details-opening")).toHaveText("Move 4 / 9");
+    await expect(editor.getByTestId("replay-details-opening")).toHaveText("After move 4");
 
     const editUrl = new URL(page.url());
     expect(editUrl.pathname).toMatch(/^\/replay\/published-edit-[A-Za-z0-9_-]{43}$/);
@@ -154,8 +155,8 @@ test("C20: owner edits a public title and opening without changing copied replay
       await page.screenshot({ path: testInfo.outputPath("public-replay-editor.png") });
     }
     await editor.getByRole("slider", { name: "Replay timeline", exact: true }).press("Home");
-    await editor.getByRole("button", { name: "Use move 0", exact: true }).click();
-    await expect(editor.getByTestId("replay-details-opening")).toHaveText("Move 0 / 9");
+    await editor.getByRole("button", { name: "Use this board", exact: true }).click();
+    await expect(editor.getByTestId("replay-details-opening")).toHaveText("Empty board");
     await editor.getByRole("button", { name: "Save public changes", exact: true }).click();
     await expect(page).toHaveURL(/\/profile\?tab=public$/);
     await expect(page.getByRole("button", { name: `Edit ${updatedTitle}`, exact: true })).toBeFocused();

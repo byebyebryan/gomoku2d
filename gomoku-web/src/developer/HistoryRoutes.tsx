@@ -591,7 +591,7 @@ export function HistoryRoutes({ screenId }: { screenId?: string }) {
   function neighbourControls() {
     const index = milestones.findIndex((m) => m.version === milestone?.version);
     return (
-      <nav className="history-neighbours" aria-label="Neighbouring milestones">
+      <nav className="history-neighbours" aria-label="Neighboring milestones">
         {[milestones[index - 1], milestones[index + 1]].map((m, i) =>
           m ? (
             <Link
@@ -621,7 +621,7 @@ export function HistoryRoutes({ screenId }: { screenId?: string }) {
       <section>
         <ReviewNavigation />
         <h1>Screen history not found</h1>
-        <p>Choose a screen from the curated history.</p>
+        <p>Choose a screen from UI history to compare its layouts.</p>
         <Link className="dev-tool" to={root}>
           UI history
         </Link>
@@ -632,7 +632,7 @@ export function HistoryRoutes({ screenId }: { screenId?: string }) {
       <section>
         <ReviewNavigation />
         <h1>UI history</h1>
-        <p>The curated history is being prepared.</p>
+        <p>There are no screen captures to compare yet.</p>
       </section>
     );
 
@@ -674,7 +674,13 @@ export function HistoryRoutes({ screenId }: { screenId?: string }) {
         <h1 ref={heading} tabIndex={-1}>
           {screen ? `${screen.title}, over time` : "UI history"}
         </h1>
-        <p className="dev-lead">{screen?.description ?? catalog.summary}</p>
+        {!screen && <p className="dev-eyebrow">
+          v{catalog.releases[0].version}–v{catalog.releases[catalog.releases.length - 1].version}
+        </p>}
+        <p className="dev-lead">{screen?.description ?? (
+          <>Compare the releases captured here, or follow one screen over time. Later changes appear in{" "}
+            <Link to="/dev/reviews/">Design reviews</Link>.</>
+        )}</p>
       </header>
       {screen ? (
         <>

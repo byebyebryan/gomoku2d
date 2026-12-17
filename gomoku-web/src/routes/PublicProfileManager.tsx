@@ -16,6 +16,7 @@ import {
 import { playerWinRate, type PlayerStats } from "../profile/player_stats";
 import { localProfileStore } from "../profile/local_profile_store";
 import { type SavedMatchV2 } from "../match/saved_match";
+import { replayRowTitles } from "../replay/local_replay";
 import { replayPlayerName } from "../replay/local_replay";
 import { publishReplaySide } from "../replay/publish_replay_eligibility";
 import { profileRecordScroller } from "./profile_scroll";
@@ -176,7 +177,7 @@ export function PublicProfileManager({
       if (!isCurrent(requestedUid, request)) return;
       const catalogPages = [page0, page1, page2, page3];
       if (!snapshotMarkersValid(requestedUid, loadedProfile, catalogPages)) {
-        throw new Error("Public profile and catalog markers do not match. Reload before changing anything.");
+        throw new Error("Your public profile and published games are out of sync. Reload before making changes.");
       }
 
       setSnapshot({ uid: requestedUid, profile: loadedProfile, pages: catalogPages });
@@ -226,6 +227,7 @@ export function PublicProfileManager({
   const markersValid = snapshotMarkersValid(uid ?? "", profile, pages);
   const readyCatalog = catalogReady(profile, pages);
   const publishedEntries = pages?.flatMap((page) => page?.entries.map((entry) => ({ page, entry })) ?? []) ?? [];
+  const rowTitles = replayRowTitles(publishedEntries.map(({ entry }) => entry.title || "published game"));
   const isProfileLoaded = visibleSnapshot !== null && !loading && markersValid;
   const editReturn = publishedReplayEditReturnFromState(location.state);
   const publicationTarget = publicationTargetFromState(location.state, uid);
@@ -302,7 +304,7 @@ export function PublicProfileManager({
       });
       setDraftName(updated.displayName);
       setConfirmEnable(false);
-      setNotice("Public profile enabled with an empty catalog. Public statistics stay off until you opt in.");
+      setNotice("Your name is public. No games published yet. Statistics are off.");
     } catch (enableError) {
       if (isCurrent(uid, request)) setError(errorText(enableError, "The public profile could not be enabled."));
     } finally {
@@ -325,7 +327,7 @@ export function PublicProfileManager({
         pages: emptyCatalogPagesAfterVisibilityChange(uid, updated.generation, updated.updatedAt, pages),
       });
       setConfirmDisable(false);
-      setNotice("Public profile disabled. Statistics and catalog publications were removed.");
+      setNotice("Public profile disabled. Your listings and public statistics were removed.");
     } catch (disableError) {
       if (isCurrent(uid, request)) setError(errorText(disableError, "The public profile could not be disabled."));
     } finally {
@@ -348,7 +350,7 @@ export function PublicProfileManager({
       const updated = await setPublicProfileStats(uid, counters, profile.revision);
       if (!isCurrent(uid, request)) return;
       setSnapshot((current) => current?.uid === uid ? { ...current, profile: updated } : current);
-      setNotice(share ? "Your current My games summary is now public." : "Public statistics removed.");
+      setNotice(share ? "Your game totals are now public." : "Public statistics removed.");
     } catch (statsError) {
       if (isCurrent(uid, request)) setError(errorText(statsError, "Public statistics could not be updated. Reload before retrying."));
     } finally {
@@ -365,7 +367,7 @@ export function PublicProfileManager({
     } catch {
       linkRef.current?.focus();
       linkRef.current?.select();
-      setLinkMessage("Copy the selected public profile link.");
+      setLinkMessage("Copy the selected profile link.");
     }
   };
 
@@ -392,9 +394,9 @@ export function PublicProfileManager({
           pages: current.pages.map((candidate) => candidate?.pageId === updated.page.pageId ? updated.page : candidate),
         }
         : current);
-      setNotice("Publication removed from the public catalog.");
+      setNotice("Listing removed from your profile.");
     } catch (unpublishError) {
-      if (isCurrent(uid, request)) setError(errorText(unpublishError, "The publication could not be removed."));
+      if (isCurrent(uid, request)) setError(errorText(unpublishError, "We couldn’t remove this listing."));
     } finally {
       if (isCurrent(uid, request)) setPendingAction(null);
     }
@@ -428,7 +430,7 @@ export function PublicProfileManager({
     <section className={`${styles.manager} uiPanel`} aria-labelledby="public-profile-manager-title">
       <div className={styles.managerHeader}>
         <div>
-          <p className="uiPageEyebrow">Optional sharing · {profile?.enabled ? "Enabled" : "Off"}</p>
+          <p className="uiPageEyebrow">Optional sharing{uid && !isProfileLoaded ? "" : profile?.enabled ? " · On" : " · Off"}</p>
           <h2 className={styles.sectionTitle} id="public-profile-manager-title" ref={managerHeadingRef} tabIndex={-1}>Public profile</h2>
         </div>
         {uid && <button className="uiAction uiActionNeutral" type="button" aria-label={loading ? "Loading profile" : "Reload public profile"}
@@ -439,12 +441,12 @@ export function PublicProfileManager({
 
       {!uid ? (
         <p className={styles.mutedText}>
-          Sign in to manage a public profile. Your public profile and statistics stay off until you choose to share them.
+          Sign in to manage a public profile. You choose whether to make your name public, publish games or share statistics.
         </p>
       ) : (
         <div className={styles.managerBody}>
           {loading && <p className={styles.mutedText} role="status">Loading your public profile.</p>}
-          {!mayManage && !invalidSetup && <p className={styles.mutedText} role="status">Checking saved match history.</p>}
+          {!mayManage && !invalidSetup && <p className={styles.mutedText} role="status">Checking your games…</p>}
           {error && <p className={styles.errorText} role="alert">{error}</p>}
           {notice && <p className={styles.successText} role="status">{notice}</p>}
           {linkMessage && <p className={styles.mutedText} role="status">{linkMessage}</p>}
@@ -475,7 +477,7 @@ export function PublicProfileManager({
                 <div className={styles.settingRow}>
                   <div className={styles.settingCopy}>
                     <label className={styles.settingLabel} htmlFor="public-name">{profile?.enabled ? "Public name" : "Choose your public name"}</label>
-                    <p className={styles.settingHint}>Shown to anyone with your profile link.</p>
+                    <p className={styles.settingHint}>{profile?.enabled ? "Anyone with your profile link can see this name." : "If you turn on your profile, anyone with the link can see this name."}</p>
                   </div>
                   <div className={styles.settingControls}>
                     <input id="public-name" className="uiInput" maxLength={160} value={draftName}
@@ -506,7 +508,7 @@ export function PublicProfileManager({
                 </div> : <div className={styles.settingRow}>
                   <div className={styles.settingCopy}>
                     <p className={styles.settingLabel}>Visibility</p>
-                    <p className={styles.settingHint}>Starts empty. Publish games individually; statistics stay off until you opt in.</p>
+                    <p className={styles.settingHint}>Your name becomes public first. You choose which games to publish. Statistics start off.</p>
                   </div>
                   <div className={styles.settingControls}>
                     {!confirmEnable ? (
@@ -536,8 +538,8 @@ export function PublicProfileManager({
                   <h3 className="uiSectionLabel" id="public-stats-title">Public statistics</h3>
                   <div className={styles.settingRow}>
                     <div className={styles.settingCopy}>
-                      <p className={styles.settingLabel}>My games summary</p>
-                      <p className={styles.settingHint}>An optional snapshot. Update it when you choose.</p>
+                      <p className={styles.settingLabel}>Share My games statistics</p>
+                      <p className={styles.settingHint}>On publishes today’s totals for all of My games. To include new games, choose Update public stats. Off removes the summary.</p>
                     </div>
                     <div className={styles.settingControls}>
                       <div className={styles.statsVisibility} role="group" aria-label="Share My games statistics publicly">
@@ -552,7 +554,7 @@ export function PublicProfileManager({
                       {sharedStats && <>
                         <div className={`${styles.publicStatsGrid} ${styles.managerStatsGrid}`} role="group" aria-label="Published statistics snapshot">
                           {([
-                            ["Matches", sharedStats.matches], ["Wins", sharedStats.wins],
+                            ["Games", sharedStats.matches], ["Wins", sharedStats.wins],
                             ["Losses", sharedStats.losses], ["Draws", sharedStats.draws],
                             ["Win rate", winRate === null ? "—" : `${(winRate * 100).toFixed(1)}%`],
                           ] as const).map(([label, value]) => <div className={styles.publicStatsTile} key={label}>
@@ -575,28 +577,29 @@ export function PublicProfileManager({
                   <div className={styles.settingRow}>
                     <div className={styles.settingCopy}>
                       <p className={styles.settingLabel}>{publishedEntries.length} / 32 games</p>
-                      <p className={styles.settingHint}>Unpublishing removes the listing. Shared copies remain.</p>
+                      <p className={styles.settingHint}>Unpublishing removes the listing from your profile. It doesn’t delete the game or break existing replay links.</p>
                     </div>
                     <div className={styles.settingControls}>
                       <button className="uiAction uiActionSecondary" type="button" onClick={() => navigate("/profile", { state: { myGamesChooserUid: uid } })}>
                         <Icon name="publish" />Publish a game
                       </button>
                       {readyCatalog ? publishedEntries.length ? <ul className={styles.publicationList}>
-                        {publishedEntries.map(({ page, entry }) => page ? <li className={styles.publicationRow} key={entry.fingerprint}
+                        {publishedEntries.map(({ page, entry }, index) => page ? <li className={styles.publicationRow} key={entry.fingerprint}
                           data-publication-page={page.pageId} data-publication-row={entry.fingerprint}>
                           <span>{entry.title}</span>
                           <button className="uiAction uiActionSecondary" type="button" disabled={pendingAction !== null}
-                            aria-label={`Edit ${entry.title || "published game"}`} data-publication-edit
+                            aria-label={`Edit ${rowTitles[index]}`} data-publication-edit
                             onClick={(event) => editPublishedReplay(page, entry.fingerprint, event.currentTarget)}>
                             <Icon name="settings" />Edit
                           </button>
                           <button className="uiAction uiActionDanger" type="button" disabled={pendingAction !== null}
+                            aria-label={`${pendingAction === entry.fingerprint ? "Removing" : "Unpublish"} ${rowTitles[index]}`}
                             onClick={() => void unpublish(page, entry.fingerprint)}>
                             <Icon name="minus" />{pendingAction === entry.fingerprint ? "Removing" : "Unpublish"}
                           </button>
                         </li> : null)}
-                      </ul> : <p className={styles.emptyState}>No games are currently published.</p>
-                        : <p className={styles.settingHint}>Reload your public profile before managing publications.</p>}
+                      </ul> : <p className={styles.emptyState}>No games published yet.</p>
+                        : <p className={styles.settingHint}>Reload your public profile to manage your published games.</p>}
                     </div>
                   </div>
                 </section>
@@ -606,12 +609,12 @@ export function PublicProfileManager({
                   <div className={styles.settingRow}>
                     <div className={styles.settingCopy}>
                       <p className={styles.settingLabel}>Disable public profile</p>
-                      <p className={styles.settingHint}>Removes the public page, statistics, and published games.</p>
+                      <p className={styles.settingHint}>Hides your profile and removes public statistics and listings.</p>
                     </div>
                     <div className={styles.settingControls}>
                       {!confirmDisable ? <button className="uiAction uiActionDanger" type="button" disabled={pendingAction !== null}
                         onClick={() => setConfirmDisable(true)}>Disable public profile</button> : <div className={styles.confirmPanel}>
-                        <p>Disabling removes public statistics and every published game. Re-enabling starts empty with statistics off. Shared replay copies remain.</p>
+                        <p>Hide your profile and remove all listings and public statistics? If you turn it back on, it starts empty. Existing replay links still work.</p>
                         <div className={styles.managerActions}>
                           <button className="uiAction uiActionDanger" type="button" disabled={pendingAction !== null}
                             onClick={() => void disableProfile()}>{pendingAction === "disable" ? "Disabling profile" : "Confirm disable"}</button>

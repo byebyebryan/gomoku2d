@@ -1,4 +1,5 @@
 import type React from "react";
+import { useId } from "react";
 import type { Dispatch, SetStateAction } from "react";
 import { Link } from "react-router-dom";
 
@@ -9,6 +10,7 @@ import { savedMatchPlayers, type SavedMatchV2 } from "../match/saved_match";
 import {
   buildLocalReplayFrame,
   canResumeReplay,
+  firstPlayableReplayPosition,
   nextReplayTurnMoveIndex,
   previousReplayTurnMoveIndex,
   replayResumeUndoFloor,
@@ -67,7 +69,7 @@ interface ReplayMatchPanelProps {
 export function ReplayMatchPanel({ frame, localDisplayName, match, preserveNames = false }: ReplayMatchPanelProps) {
   return (
     <section className={`${styles.deckSection} ${styles.matchSection}`}>
-      <p className={`uiSectionLabel ${styles.matchLabel}`}>Match</p>
+      <p className={`uiSectionLabel ${styles.matchLabel}`}>Game</p>
       <div className={styles.metaRows}>
         <div className={styles.metaRow}>
           <span className={styles.metaLabel}>Rule</span>
@@ -75,11 +77,9 @@ export function ReplayMatchPanel({ frame, localDisplayName, match, preserveNames
             {variantLabel(match.ruleset)}
           </span>
         </div>
-        <div className={`${styles.metaRow} ${styles.moveRow}`}>
-          <span className={styles.metaLabel}>Move</span>
-          <span className={styles.metaValue} data-testid="replay-move-count">
-            {moveCountLabel(frame.moveIndex, match.move_count)}
-          </span>
+        <div className={`${styles.metaRow} ${styles.moveRow}`} data-testid="replay-move-count">
+          <span className={styles.metaLabel}>Move</span>{" "}
+          <span className={styles.metaValue}>{frame.moveIndex} / {match.move_count}</span>
         </div>
       </div>
       <div className={styles.playerRows}>
@@ -152,6 +152,15 @@ export function ReplayPlaybackPanel({
   timelineAnalysis,
   timelineStyle,
 }: ReplayPlaybackPanelProps) {
+  const setupId = useId();
+  const playable = canResumeReplay(frame, replayFloor);
+  const firstPosition = firstPlayableReplayPosition(replayFloor);
+  const hint = firstPosition >= match.move_count
+    ? "This replay has no playable starting position."
+    : frame.status === "playing"
+      ? `Available after move ${firstPosition}.`
+      : "Go back a move to play from here.";
+
   return (
     <section className={`${styles.deckSection} ${styles.playbackSection}`}>
       <div className={styles.playbackHeader}>
@@ -180,6 +189,7 @@ export function ReplayPlaybackPanel({
         </div>
         <input
           aria-label="Replay timeline"
+          aria-valuetext={`Move ${frame.moveIndex} of ${match.move_count}`}
           className={styles.timelineInput}
           max={match.move_count}
           min={0}
@@ -194,7 +204,8 @@ export function ReplayPlaybackPanel({
 
       <div className={styles.controlsRow} data-testid="replay-step-controls">
         <button
-          aria-label="Previous turn"
+          aria-label="Back 2 moves"
+          title="Back 2 moves"
           className="uiAction uiActionNeutral uiActionIconOnly"
           onClick={() => {
             setAutoplaying(false);
@@ -205,7 +216,8 @@ export function ReplayPlaybackPanel({
           <Icon name="doublePrev" />
         </button>
         <button
-          aria-label="Previous move"
+          aria-label="Back 1 move"
+          title="Back 1 move"
           className="uiAction uiActionNeutral uiActionIconOnly"
           onClick={() => {
             setAutoplaying(false);
@@ -216,7 +228,8 @@ export function ReplayPlaybackPanel({
           <Icon name="prev" />
         </button>
         <button
-          aria-label={autoplaying ? "Pause" : "Auto play"}
+          aria-label={autoplaying ? "Pause" : "Play automatically"}
+          title={autoplaying ? "Pause" : "Play automatically"}
           className="uiAction uiActionPrimary uiActionIconOnly"
           onClick={() => {
             setAutoplaying((current) => !current);
@@ -226,7 +239,8 @@ export function ReplayPlaybackPanel({
           <Icon name={autoplaying ? "pause" : "play"} />
         </button>
         <button
-          aria-label="Next move"
+          aria-label="Forward 1 move"
+          title="Forward 1 move"
           className="uiAction uiActionNeutral uiActionIconOnly"
           onClick={() => {
             setAutoplaying(false);
@@ -237,7 +251,8 @@ export function ReplayPlaybackPanel({
           <Icon name="next" />
         </button>
         <button
-          aria-label="Next turn"
+          aria-label="Forward 2 moves"
+          title="Forward 2 moves"
           className="uiAction uiActionNeutral uiActionIconOnly"
           onClick={() => {
             setAutoplaying(false);
@@ -255,31 +270,32 @@ export function ReplayPlaybackPanel({
           onClick={resumeCurrent}
           type="button"
         >
-          <span className="uiActionLabel">Resume current game</span>
+          <span className="uiActionLabel">Resume game</span>
         </button>}
         <div className={styles.resumeRow}>
           <button
             className={`uiAction uiActionSecondary ${styles.resumeAction}`}
-            disabled={resumePending || !canResumeReplay(frame, replayFloor)}
+            aria-describedby={setupId}
+            disabled={resumePending || !playable}
             onClick={() => {
               onResume(resumeSeedFromFrame(match, frame));
             }}
             type="button"
           >
             <Icon className="uiIconDesktop" name="plus" />
-            <span className="uiActionLabel">Play From Here</span>
+            <span className="uiActionLabel">Play from here</span>
           </button>
-          <Link aria-label="Board and replay guide" className="uiAction uiActionNeutral uiActionIconOnly" title="Board and replay guide" to="/guide/">
+          <Link aria-label="Guide to tactics and replays" className="uiAction uiActionNeutral uiActionIconOnly" title="Guide to tactics and replays" to="/guide/">
             <Icon name="help" />
           </Link>
         </div>
-        {canResumeReplay(frame, replayFloor) && <div className={styles.resumeSetup} role="group" aria-label="Game setup">
-          <p className="uiSectionLabel">From move {frame.moveIndex}</p>
+        {playable ? <div id={setupId} className={styles.resumeSetup} role="group" aria-label="Game setup">
+          <p className="uiSectionLabel">After move {frame.moveIndex}</p>
           <dl className={styles.resumeSeats}>
             <div><dt>You play</dt><dd>{frame.currentPlayer === 1 ? "Black" : "White"}</dd></div>
             <div><dt>Bot</dt><dd>{resumeBotLabel}</dd></div>
           </dl>
-        </div>}
+        </div> : <p id={setupId} className={styles.resumeHint}>{hint}</p>}
       </div>}
     </section>
   );
@@ -292,8 +308,4 @@ function resumeSeedFromFrame(match: SavedMatchV2, frame: ReplayFrame): LocalMatc
     undoFloor: replayResumeUndoFloor(match, frame),
     variant: match.ruleset,
   };
-}
-
-function moveCountLabel(moveIndex: number, totalMoves: number): string {
-  return `Move ${moveIndex} / ${totalMoves}`;
 }

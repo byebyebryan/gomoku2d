@@ -12,7 +12,7 @@ format or example-specific persistence. The runtime manifest is
 
 | Stable content ID | Display title | Full game / initial position | Source entry |
 |---|---|---|---|
-| `finished-game` | Review a finished game | Freestyle, 28 plies, White wins; opens at the finished board | `match_0095__search-d1__vs__search-d3_pattern-eval` |
+| `finished-game` | Find White’s winning move | Freestyle, 28 plies, White wins; opens at the finished board | `match_0095__search-d1__vs__search-d3_pattern-eval` |
 | `another-line` | Try another line | Freestyle, 36 plies, White wins; opens at ply 26, Black to move | `match_1129__search-d3_pattern-eval__vs__search-d7_tactical-cap-8_pattern-eval_corridor-proof-c16-d8-w4` |
 
 Both source games are in the committed
@@ -32,17 +32,16 @@ Changing the displayed ply does not change canonical identity. All moves after
 a terminal result remain invalid. Cropped or synthetic Guide diagrams are not
 eligible substitutes for these complete games.
 
-The chosen view ply belongs to the shared link. A saved study copy retains the
-existing ordinary opening behavior; a persistently saved opening moment is
-part of the later 0.6.4 metadata work.
+The shared link includes the chosen opening position. A new private copy
+opens on the final board. Edit details can save an explicit opening
+position. This metadata stays separate from the game fingerprint.
 
-Opening an example is ephemeral. Save explicitly keeps a private study copy;
-Share exports a standalone portable link; an imported example cannot be
-published as a game the viewer played. Play From Here uses the selected bot
-and the existing active-game replacement guard. A completed continuation is an
-ordinary My game with origin metadata. No separate practice badge or category
-is introduced. Recomputed bounded analysis can differ from the historical
-report; an example is not a graded puzzle or a promise of a winning move.
+Opening an example does not add it to My games or Saved replays.
+Save replay keeps a private study copy. Share replay exports a standalone
+link. The viewer cannot publish an imported example as their own game.
+Play from here uses the selected bot and the existing replacement guard.
+A finished continuation appears in My games with its origin metadata.
+The analysis is recomputed and can differ from the historical report.
 
 No private-history controller or Firestore request is introduced by opening
 the standalone viewer. Guide retains the app's existing ordinary-route session

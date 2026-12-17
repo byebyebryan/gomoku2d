@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 
 import type { SavedMatchV2 } from "../match/saved_match";
+import { replayPositionLabel } from "../replay/local_replay";
 import { portableReplayFromSavedMatch, type PortableReplayV1 } from "../replay/portable_replay";
 import { encodePortableReplayFragment } from "../replay/portable_replay_codec";
 import { Icon } from "../ui/Icon";
@@ -57,6 +58,8 @@ export function ShareReplayPanel({ match, moveIndex, source, open, onClose }: {
     }
   }, [currentMoment, genericNames, includeProfiles, match, moveIndex, open, source]);
 
+  const hasHuman = preview?.replay && [preview.replay.black, preview.replay.white].some((player) => player.kind === "human");
+
   return (
     <section className={styles.section} aria-label="Replay sharing" hidden={!open} onKeyDown={(event) => {
       if (event.key === "Escape") { event.preventDefault(); onClose(); }
@@ -68,25 +71,26 @@ export function ShareReplayPanel({ match, moveIndex, source, open, onClose }: {
         <Icon name="share" /><h2>Share replay</h2>
       </div>
       {open && <div className={styles.body}>
-        <div className={styles.choice} role="group" aria-label="Replay opening position">
+        {moveIndex < match.move_count && <div className={styles.choice} role="group" aria-label="Replay opening position">
           <p className="uiSectionLabel">Open at</p>
           <div className={styles.segments}>
             <button className={currentMoment ? "uiSegment uiSegmentActive" : "uiSegment"} type="button" aria-pressed={currentMoment}
-              onClick={() => { setCurrentMoment(true); setMessage(""); }}>Move {moveIndex}</button>
+              onClick={() => { setCurrentMoment(true); setMessage(""); }}>{replayPositionLabel(moveIndex, match.move_count)}</button>
             <button className={!currentMoment ? "uiSegment uiSegmentActive" : "uiSegment"} type="button" aria-pressed={!currentMoment}
-              onClick={() => { setCurrentMoment(false); setMessage(""); }}>Final move</button>
+              onClick={() => { setCurrentMoment(false); setMessage(""); }}>Final board</button>
           </div>
-        </div>
-        <div className={styles.choice} role="group" aria-label="Player names">
+        </div>}
+        {hasHuman && <div className={styles.choice} role="group" aria-label="Player names">
           <p className="uiSectionLabel">Player names</p>
           <div className={styles.segments}>
             <button className={!genericNames ? "uiSegment uiSegmentActive" : "uiSegment"} type="button" aria-pressed={!genericNames}
               onClick={() => { setGenericNames(false); setMessage(""); }}>As played</button>
             <button className={genericNames ? "uiSegment uiSegmentActive" : "uiSegment"} type="button" aria-pressed={genericNames}
+              aria-description="Replaces human names and removes their profile links."
               onClick={() => { setGenericNames(true); setMessage(""); }}>Generic names</button>
           </div>
-        </div>
-        <label className={styles.profileOption}>
+        </div>}
+        {hasHuman && <label className={styles.profileOption}>
           <span className={styles.optionCopy}>
             <span className={styles.optionLabel}>Profile links</span>
             <span className={styles.optionState} id={profileHintId}>
@@ -96,11 +100,11 @@ export function ShareReplayPanel({ match, moveIndex, source, open, onClose }: {
           <input className={styles.checkbox} type="checkbox" aria-label="Include available player profile links" aria-describedby={profileHintId}
             checked={includeProfiles && !genericNames && Boolean(preview?.hasProfiles)} disabled={genericNames || !preview?.hasProfiles}
             onChange={(event) => { setIncludeProfiles(event.target.checked); setMessage(""); }} />
-        </label>
+        </label>}
         {preview?.replay && <div className={styles.preview} role="group" aria-label="Link preview">
           <div className={styles.previewHeading}>
             <span className="uiSectionLabel">In the link</span>
-            <span className={styles.moment}>Move {preview.replay.viewPly} / {match.move_count}</span>
+            <span className={styles.moment}>{replayPositionLabel(preview.replay.viewPly, match.move_count)}</span>
           </div>
           {[preview.replay.black, preview.replay.white].map((player, index) => <div className={styles.player} key={index}>
             <span className={`${styles.stone} ${index === 0 ? styles.stoneBlack : styles.stoneWhite}`} aria-hidden="true" />
@@ -108,7 +112,9 @@ export function ShareReplayPanel({ match, moveIndex, source, open, onClose }: {
             <span className={styles.playerName} title={player.name}>{player.name}</span>
             {player.kind === "human" && player.profileUid && <span className={styles.profileIcon} role="img" aria-label="Public profile link included"><Icon name="profile" /></span>}
           </div>)}
-          <p className={styles.access}>Full game · Anyone with link</p>
+          {!hasHuman && <p className={styles.note}>Bot names stay in the link.</p>}
+          {hasHuman && genericNames && <p className={styles.note}>Human names are replaced and their profile links are removed.</p>}
+          <p className={styles.access}>Anyone with this link can replay the whole game.</p>
         </div>}
         {preview?.error ? <p className={styles.error} role="alert">{preview.error}</p> : <>
           <button className={`uiAction uiActionPrimary ${styles.copyButton}`} type="button" onClick={async () => {
