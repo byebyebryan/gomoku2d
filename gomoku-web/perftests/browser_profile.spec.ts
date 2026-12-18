@@ -131,12 +131,17 @@ async function seedReplay(page: Page, replay: Replay) {
   });
 }
 
+// The final board shows the winner immediately. The detail tracks the search.
+const analysisInProgress = /^(?:Analyzing the finish…|Looking for a turning point|Checking move \d+)$/;
+
 async function completedAnalysis(page: Page, timeout = 60_000) {
   const status = page.getByTestId("replay-analysis-status");
+  const detail = page.getByTestId("replay-analysis-detail");
   await expect(status).toBeVisible();
-  await expect(status).not.toHaveText("Tracing the finish", { timeout });
+  await expect(detail).not.toHaveText(analysisInProgress, { timeout });
   const text = await status.innerText();
   expect.soft(text).not.toMatch(/unavailable|failed/i);
+  expect.soft(await detail.innerText()).not.toMatch(/unavailable|failed/i);
   return text;
 }
 
@@ -192,7 +197,7 @@ async function lifecycle(browser: Browser) {
     await page.goto(`/replay/${long.id}`);
     await expect.poll(() => page.workers().length).toBe(1);
     await page.getByTestId("replay-timeline-analyzed").waitFor({ state: "attached", timeout: 60_000 });
-    await expect(page.getByTestId("replay-analysis-status")).toHaveText("Tracing the finish");
+    await expect(page.getByTestId("replay-analysis-detail")).toHaveText(analysisInProgress);
     const oldWorker = page.workers()[0];
     const closed = oldWorker.waitForEvent("close");
     const start = performance.now();
@@ -215,7 +220,7 @@ async function lifecycle(browser: Browser) {
     await page.getByRole("button", { name: "Inspect" }).first().click();
     await expect.poll(() => page.workers().length).toBe(1);
     await page.getByTestId("replay-timeline-analyzed").waitFor({ state: "attached", timeout: 60_000 });
-    await expect(page.getByTestId("replay-analysis-status")).toHaveText("Tracing the finish");
+    await expect(page.getByTestId("replay-analysis-detail")).toHaveText(analysisInProgress);
     const cancelStart = performance.now();
     await page.getByRole("link", { name: "Home", exact: true }).click();
     await expect.poll(() => page.workers().length).toBe(0);

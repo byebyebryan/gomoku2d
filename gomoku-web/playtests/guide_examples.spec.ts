@@ -209,7 +209,12 @@ test("an example opens an eligible continuation and cancel preserves an active g
   await expect(resumeCurrent).toHaveCount(0);
 });
 
+// Returning from the board can restart the 36-move search on a fresh worker.
+// Only the first verdict needs extra time on CPU-limited runners recording video.
+const firstVerdictTimeout = 120_000;
+
 test("compact Replay keeps the frame verdict readable with quiet worker detail", async ({ page }) => {
+  test.setTimeout(test.info().timeout + firstVerdictTimeout);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/guide/#examples");
   await page.getByRole("link", { name: "Open replay · Try another line", exact: true }).click();
@@ -219,7 +224,7 @@ test("compact Replay keeps the frame verdict readable with quiet worker detail",
   await expect(page.getByRole("button", { name: "Resume game", exact: true })).toBeVisible();
   const verdict = page.getByTestId("replay-analysis-status");
   const detail = page.getByTestId("replay-analysis-detail");
-  await expect(verdict).toHaveText("Black may escape", { timeout: 20_000 });
+  await expect(verdict).toHaveText("Black may escape", { timeout: firstVerdictTimeout });
   await expect(verdict).toHaveAttribute("aria-live", "polite");
   await expect(verdict).toHaveAttribute("aria-atomic", "true");
 
@@ -252,6 +257,7 @@ test("compact Replay keeps the frame verdict readable with quiet worker detail",
 });
 
 test("desktop Replay Analysis keeps the verdict visible while stepping between adjacent moves", async ({ page }) => {
+  test.setTimeout(test.info().timeout + firstVerdictTimeout);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/guide/#examples");
   await page.getByRole("link", { name: "Open replay · Try another line", exact: true }).click();
@@ -266,7 +272,7 @@ test("desktop Replay Analysis keeps the verdict visible while stepping between a
   const previous = page.getByRole("button", { name: "Back 1 move", exact: true });
   await expect(page.getByRole("heading", { name: "Replay Analysis", exact: true })).toBeVisible();
   await expect(moveCount).toHaveText("Move 26 / 36");
-  await expect(verdict).toHaveText("Black may escape", { timeout: 20_000 });
+  await expect(verdict).toHaveText("Black may escape", { timeout: firstVerdictTimeout });
   await expect(detail).toHaveText("The search couldn’t rule out this defense.");
 
   const expectPaintedVerdictToFit = async () => {

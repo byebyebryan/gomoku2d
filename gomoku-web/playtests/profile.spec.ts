@@ -194,6 +194,9 @@ test("desktop profile prioritizes the record summary over the identity rail", as
 
   await page.reload();
   await expect(page.getByRole("heading", { name: "Profile", exact: true })).toBeVisible();
+  const games = page.getByRole("tabpanel", { name: "My games", exact: true });
+  await expect(games.getByText("Games", { exact: true })).toBeVisible();
+  await expect(games.getByRole("button", { name: /^Inspect game / })).toBeVisible();
 
   const metrics = await page.evaluate(() => {
     const sideSection = document.querySelector('[class*="sideSection"]');
