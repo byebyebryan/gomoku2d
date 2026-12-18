@@ -11,8 +11,8 @@ interface PolicyRouteProps {
 }
 
 const UPDATED: Record<PolicyPageKind, string> = {
-  privacy: "October 22, 2026",
-  terms: "October 22, 2026",
+  privacy: "December 18, 2026",
+  terms: "December 18, 2026",
 };
 
 export function PolicyRoute({ kind }: PolicyRouteProps) {

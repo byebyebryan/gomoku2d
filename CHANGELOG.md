@@ -12,6 +12,31 @@ their own section.
 
 ## [Unreleased]
 
+## [0.7.2] - 2026-12-18
+
+**Theme: clarify the game and its replays.**
+
+### Web
+
+- Replay Analysis distinguishes a forced win from a finished game. In the
+  first Guide example, “White can force a win” becomes “White wins” when
+  White places the last stone. Escape markers distinguish confirmed replies
+  from possibilities the search couldn’t rule out.
+- Try the winning move in the Guide, follow the steps of a 4+3 combo and
+  see a corrected example of an overline in Renju.
+- See where a replay opens and what happens when you share a link, save a
+  private copy or publish a game on your profile.
+- See which history updates are pending and what stays in your browser or
+  on your public profile after a private reset or cloud deletion.
+- Use clearer button labels, keyboard instructions and error messages.
+  Bot lab explains how it ranks bots and identifies turning points. Dev
+  and Visuals connect design examples to the screens where they appear.
+
+### Repository
+
+- Refresh the README gameplay and analysis clips from the Guide. The new
+  capture mode updates both clips without replacing the archived comparisons.
+
 ## [0.7.1] - 2026-12-07
 
 **Theme: improve readability in play and review.**
@@ -1458,7 +1483,8 @@ together in one canvas-driven surface. That lesson drove the `v0.2.1` rewrite.
   concerns blurred together.
 - Expressive UI language, but not scalable beyond one canvas.
 
-[Unreleased]: https://github.com/byebyebryan/gomoku2d/compare/v0.7.1...HEAD
+[Unreleased]: https://github.com/byebyebryan/gomoku2d/compare/v0.7.2...HEAD
+[0.7.2]: https://github.com/byebyebryan/gomoku2d/compare/v0.7.1...v0.7.2
 [0.7.1]: https://github.com/byebyebryan/gomoku2d/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/byebyebryan/gomoku2d/compare/v0.6.5...v0.7.0
 [0.6.5]: https://github.com/byebyebryan/gomoku2d/compare/v0.6.4...v0.6.5

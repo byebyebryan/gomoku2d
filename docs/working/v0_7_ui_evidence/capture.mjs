@@ -13,6 +13,22 @@ const { chromium, expect } = requireFromWeb("@playwright/test");
 const baselineUrl = (process.env.GOMOKU_MEDIA_BASELINE_URL ?? "http://127.0.0.1:8015").replace(/\/$/, "");
 const candidateUrl = (process.env.GOMOKU_MEDIA_CANDIDATE_URL ?? "http://127.0.0.1:8016").replace(/\/$/, "");
 const assetsDir = resolve(repoRoot, "docs/assets");
+const analysisOnly = process.argv.includes("--analysis-only");
+const readmeOnly = analysisOnly || process.argv.includes("--readme-only");
+// The original two-build comparison uses the labels on the archived builds.
+const controls = readmeOnly ? {
+  example: "Open replay · Find White’s winning move",
+  back: "Back 1 move",
+  forward: "Forward 1 move",
+  play: "Play from here",
+  result: "White wins",
+} : {
+  example: "Open Review a finished game",
+  back: "Previous move",
+  forward: "Next move",
+  play: "Play From Here",
+  result: "White has won",
+};
 let framesRoot;
 
 function positionFor(box, row, col) {
@@ -32,15 +48,15 @@ async function activate(locator, touch) {
 
 async function openFixture(page, baseUrl, touch = false) {
   await page.goto(`${baseUrl}/guide/#examples`);
-  await activate(page.getByRole("link", { name: "Open Review a finished game", exact: true }), touch);
+  await activate(page.getByRole("link", { name: controls.example, exact: true }), touch);
   await expect(page.getByRole("heading", { name: "Replay Analysis", exact: true })).toBeVisible();
   await expect(page.getByTestId("replay-move-count")).toHaveText("Move 28 / 28");
 }
 
 async function branchAtMove27(page, touch = false) {
-  await activate(page.getByRole("button", { name: "Previous move", exact: true }), touch);
+  await activate(page.getByRole("button", { name: controls.back, exact: true }), touch);
   await expect(page.getByTestId("replay-move-count")).toHaveText("Move 27 / 28");
-  await activate(page.getByRole("button", { name: "Play From Here", exact: true }), touch);
+  await activate(page.getByRole("button", { name: controls.play, exact: true }), touch);
   await expect(page.getByRole("heading", { name: "Local Match", exact: true })).toBeVisible();
   await expect(page.getByTestId("match-move-count")).toHaveText("Move 27");
 }
@@ -120,7 +136,8 @@ async function captureFrames(page, directory, count) {
   await mkdir(directory, { recursive: true });
   const start = count.index;
   const path = join(directory, `frame-${String(start).padStart(3, "0")}.png`);
-  await prepareScreenshot(page, 1280, 800);
+  const { width, height } = page.viewportSize();
+  await prepareScreenshot(page, width, height);
   await page.screenshot({ path, animations: "disabled", caret: "hide" });
   for (let hold = 1; hold < count.hold; hold += 1) {
     const duplicatePath = join(directory, `frame-${String(start + hold).padStart(3, "0")}.png`);
@@ -145,25 +162,40 @@ function encodeGif(frameDirectory, outputPath) {
   ]);
 }
 
-async function captureReadmeGifs(browser, analysisOnly) {
-  const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
+async function waitForPosition(page, move) {
+  await expect(page.getByTestId("replay-move-count")).toHaveText(`Move ${move} / 28`);
+  // The final result and part of the timeline appear while the search is running.
+  if (readmeOnly) {
+    await expect(page.getByTestId("replay-analysis-detail")).toHaveText("4+3 combo", { timeout: 120_000 });
+  }
+  if (move === 28 || readmeOnly) {
+    const verdict = move === 28 ? controls.result : "White can force a win";
+    await expect(page.getByTestId("replay-analysis-status")).toHaveText(verdict, { timeout: 120_000 });
+  }
+  await expect(page.getByTestId("replay-timeline-analyzed")).toBeVisible();
+}
+
+async function captureReadmeGifs(browser) {
+  const context = await browser.newContext({
+    viewport: readmeOnly ? { width: 1440, height: 1080 } : { width: 1280, height: 800 },
+    deviceScaleFactor: 1,
+    reducedMotion: readmeOnly ? "reduce" : "no-preference",
+  });
 
   const replay = await context.newPage();
   await openFixture(replay, candidateUrl);
-  await expect(replay.getByTestId("replay-analysis-status")).toHaveText("White has won", { timeout: 120_000 });
-  await expect(replay.getByTestId("replay-timeline-analyzed")).toBeVisible();
   const analysisFrames = join(framesRoot, "analysis");
   const frameState = { index: 0, hold: 5 };
-  for (const [step, expected] of [
-    [null, "Move 28 / 28"],
-    ["Previous move", "Move 27 / 28"],
-    ["Previous move", "Move 26 / 28"],
-    ["Previous move", "Move 25 / 28"],
-    ["Next move", "Move 26 / 28"],
-    ["Next move", "Move 27 / 28"],
+  for (const [step, move] of [
+    [null, 28],
+    [controls.back, 27],
+    [controls.back, 26],
+    [controls.back, 25],
+    [controls.forward, 26],
+    [controls.forward, 27],
   ]) {
     if (step) await replay.getByRole("button", { name: step, exact: true }).click();
-    await expect(replay.getByTestId("replay-move-count")).toHaveText(expected);
+    await waitForPosition(replay, move);
     await captureFrames(replay, analysisFrames, frameState);
   }
   const analysisGif = join(assetsDir, "readme-analysis.gif");
@@ -176,14 +208,19 @@ async function captureReadmeGifs(browser, analysisOnly) {
 
   const gameplay = await context.newPage();
   await openFixture(gameplay, candidateUrl);
+  await waitForPosition(gameplay, 28);
   const gameplayFrames = join(framesRoot, "gameplay");
   const gameState = { index: 0, hold: 5 };
   await captureFrames(gameplay, gameplayFrames, gameState);
-  await gameplay.getByRole("button", { name: "Previous move", exact: true }).click();
-  await expect(gameplay.getByTestId("replay-move-count")).toHaveText("Move 27 / 28");
+  await gameplay.getByRole("button", { name: controls.back, exact: true }).click();
+  await waitForPosition(gameplay, 27);
   await captureFrames(gameplay, gameplayFrames, gameState);
-  await gameplay.getByRole("button", { name: "Play From Here", exact: true }).click();
+  await gameplay.getByRole("button", { name: controls.play, exact: true }).click();
   await expect(gameplay.getByTestId("match-move-count")).toHaveText("Move 27");
+  if (readmeOnly) {
+    await expect(gameplay.getByRole("gridcell", { name: /^F11: empty/ })).toBeEnabled();
+    await expect(gameplay.getByRole("link", { name: "Back to replay", exact: true })).toBeVisible();
+  }
   await captureFrames(gameplay, gameplayFrames, gameState);
   await playContinuationMove(gameplay);
   gameState.hold = 15;
@@ -205,14 +242,13 @@ const result = {
   captures: [],
 };
 try {
-  const analysisOnly = process.argv.includes("--analysis-only");
-  if (!analysisOnly) {
+  if (!readmeOnly) {
     result.captures.push(await comparison(browser, "baseline", baselineUrl, 1440, 900, false));
     result.captures.push(await comparison(browser, "baseline", baselineUrl, 390, 844, true));
     result.captures.push(await comparison(browser, "match", candidateUrl, 1440, 900, false));
     result.captures.push(await comparison(browser, "match", candidateUrl, 390, 844, true));
   }
-  result.gifs = await captureReadmeGifs(browser, analysisOnly);
+  result.gifs = await captureReadmeGifs(browser);
 } finally {
   await browser.close();
   await rm(framesRoot, { recursive: true, force: true });

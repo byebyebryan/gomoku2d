@@ -59,6 +59,10 @@ then steps 28 → 27 → 26 → 25 → 26 → 27.
 
 ## Reproduction
 
+To refresh the current README clips from one local preview, follow the
+[gameplay and analysis recipe](../../assets/README.md#gameplay-and-analysis).
+The command below reproduces the historical comparison with two builds.
+
 Rebuild Wasm and the web app from the source you want to capture. Serve that
 build on `127.0.0.1:8016` and the manifest-verified v0.6.5 baseline on
 `127.0.0.1:8015`. To reproduce the original candidate capture, use the
@@ -66,18 +70,12 @@ source snapshot recorded above. The script uses Node 24, the Playwright 1.64.1
 installation under `gomoku-web` with Chromium available, and FFmpeg.
 
 Run the full capture from the root of a separate checkout. It writes both
-README GIFs and all four cataloged PNG paths. For a README-only refresh, bring
-back the intended GIFs and record their new inputs and hashes in
-[media provenance](../../assets/README.md).
+README GIFs and all four cataloged PNG paths.
 
 ```sh
 node docs/working/v0_7_ui_evidence/capture.mjs
 ```
 
-The analysis-only mode uses just the candidate preview. It writes
-`docs/assets/readme-analysis.gif` after waiting for a settled verdict and
-annotated timeline.
-
-```sh
-node docs/working/v0_7_ui_evidence/capture.mjs --analysis-only
-```
+For the original analysis-only mode and its older control names, use the
+[script from v0.7.1](https://github.com/byebyebryan/gomoku2d/blob/v0.7.1/docs/working/v0_7_ui_evidence/capture.mjs)
+with `--analysis-only`.

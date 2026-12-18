@@ -152,11 +152,9 @@ npm run playtest:engines   # full Chromium, Firefox and WebKit journeys
 npm run profile:browser    # opt-in production browser cost/resource samples
 ```
 
-The [0.7 capture recipe](../docs/working/v0_7_ui_evidence/README.md#reproduction)
-explains which files each mode writes and how to refresh the README clips
-without changing the cataloged review captures. The
-[media provenance](../docs/assets/README.md) records the inputs and outputs
-of the older recipes.
+Use the [README capture recipe](../docs/assets/README.md#gameplay-and-analysis)
+to refresh the gameplay and analysis clips without changing the archived
+[0.7 comparison](../docs/working/v0_7_ui_evidence/README.md#reproduction).
 
 The `postbuild` step publishes visual assets, curated lab reports, SPA route
 entries, and `404.html`. Production builds expect these report artifacts:
