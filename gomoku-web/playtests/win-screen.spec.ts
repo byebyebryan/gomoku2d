@@ -115,7 +115,10 @@ test("a draw can be replayed, continued and finished without promising an analys
   await page.getByRole("button", { name: "Back 1 move" }).click();
   await expect(status).toHaveText("Black to move");
   await play.click();
-  await page.getByRole("gridcell", { name: /: empty/ }).press("Enter");
+  await expect(page.getByTestId("match-move-count")).toHaveText("Move 224");
+  const lastCell = page.getByRole("gridcell", { name: /: empty/ });
+  await expect(lastCell).toBeEnabled();
+  await lastCell.press("Enter");
   await expect(page.getByTestId("match-status")).toHaveText("Draw");
   await expect(page.getByRole("button", { name: "Next round" })).toHaveAccessibleDescription("Swap colors and play again.");
   await page.getByRole("link", { name: "Replay", exact: true }).click();
