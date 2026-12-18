@@ -7,9 +7,11 @@ records, and evidence used by the Dev site.
 
 ## Current Status
 
-`v0.7.1` improves move numbers, desktop Replay Analysis verdicts, and the
-Visuals reference and inspectors. The [release record](archive/v0_7_1_release.md)
-documents deployment and public verification. The
+`v0.7.2` clarifies replay verdicts, sharing and account actions. It also
+revises the Guide, Rules, Dev, Visuals and Bot lab. The
+[release record](archive/v0_7_2_release.md) documents deployment and public
+verification. The [README capture recipe](assets/README.md#gameplay-and-analysis)
+recreates the current clips. The
 [0.7.0 UI evidence](working/v0_7_ui_evidence/README.md) covers replay
 continuation and the finished-round journey.
 

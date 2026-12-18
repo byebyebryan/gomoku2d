@@ -154,3 +154,9 @@ Pages' locked Wasm build. [Release record](v0_7_0_release.md)
 `v0.7.1` fitted move numbers to the existing stones, gave desktop Replay
 Analysis verdicts room to wrap, and refined the Visuals reference and
 inspectors. [Release record](v0_7_1_release.md)
+
+`v0.7.2` distinguished forced wins from finished games in Replay Analysis,
+corrected the Renju overline example, and clarified what sharing, saving,
+publishing and deleting data do. It updated the Guide, Dev, Visuals and Bot
+lab and refreshed the README gameplay and analysis clips.
+[Release record](v0_7_2_release.md)

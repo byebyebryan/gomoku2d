@@ -18,6 +18,9 @@ records the later integration matrix, sync repair and fixed desktop workloads.
 
 ## Release Records
 
+The [0.7.2 release record](v0_7_2_release.md) covers the English copy pass,
+the deployed files and routes, live replay checks and Firestore recovery.
+
 The [0.7.1 release record](v0_7_1_release.md) covers visual polish and
 verification of the published artifact, guest journeys, and Firestore.
 

@@ -6,11 +6,11 @@ behavior live in the reference contracts; completed work lives in
 
 ## Current Status
 
-`v0.7.1` was published on December 7, 2026 with board readability, Replay
-Analysis, and Visuals refinements. The public build passed guest smoke checks
-across Chromium, Firefox, and WebKit. The release record carries the account,
-device, and human acceptance limits.
-[Release record](../../archive/v0_7_1_release.md)
+`v0.7.2` was published on December 18, 2026. It clarifies replay verdicts,
+game instructions, sharing and account actions across the game and site.
+Public guest checks passed in Chromium, Firefox and WebKit. The
+[release record](../../archive/v0_7_2_release.md) covers production checks
+and the remaining account, device and accessibility limits.
 
 ## `0.7` Refinement
 

@@ -126,14 +126,13 @@ lists checks by area.
 
 ## Project status
 
-`v0.7.1` is published. Move numbers fit the existing stones, Replay Analysis
-shows the full desktop verdict, and the Visuals reference improves icon search
-and sprite inspection. The [release record](docs/archive/v0_7_1_release.md)
-documents CI, the deployed build, guest browser checks, and remaining
-acceptance limits.
+`v0.7.2` is live. Try [Find White’s winning move](https://gomoku2d.byebyebryan.com/guide/#examples)
+and step back from the last stone. Replay Analysis shows when White can force
+a win and when White has won. The [release record](docs/archive/v0_7_2_release.md)
+covers the deployed build, browser checks and remaining acceptance limits.
 
 [Published releases](https://github.com/byebyebryan/gomoku2d/releases/latest) ·
-[v0.7.1 changelog](CHANGELOG.md#071---2026-12-07) ·
+[v0.7.2 changelog](CHANGELOG.md#072---2026-12-18) ·
 [Roadmap](docs/reference/product/roadmap.md)
 
 ## Project references
