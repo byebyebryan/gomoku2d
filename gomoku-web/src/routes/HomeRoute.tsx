@@ -1,53 +1,62 @@
 import { Link } from "react-router-dom";
-import { DEV_SITE_LABEL, PROJECT_SOURCE_URL } from "../app/links";
+
+import { LanguagePicker, useMessages } from "../i18n/Language";
+import { home } from "../i18n/home";
+import { shell } from "../i18n/shell";
+import { PROJECT_SOURCE_URL } from "../app/links";
 import { useDocumentTitle } from "../app/useDocumentTitle";
 import { APP_VERSION } from "../app/version";
 import { Icon } from "../ui/Icon";
 import styles from "./HomeRoute.module.css";
 
 export function HomeRoute() {
-  useDocumentTitle();
+  const t = useMessages(home);
+  const { gameTitle } = useMessages(shell);
+  useDocumentTitle(undefined, t.summary);
 
   return (
     <main className={styles.page}>
       <section className={styles.hero}>
-        <p className="uiPageEyebrow">ByeByeBryan&apos;s</p>
-        <h1 className={styles.title}>Gomoku2D</h1>
-        <p className={styles.summary}>An old favorite, built properly.</p>
+        <p className="uiPageEyebrow">{t.author}</p>
+        <h1 className={styles.title}>{gameTitle}</h1>
+        <p className={styles.summary}>{t.summary}</p>
         <div className={styles.actions}>
           <Link className="uiAction uiActionPrimary" to="/match/local">
             <Icon className="uiIconDesktop" name="play" />
-            <span className="uiActionLabel">Play</span>
+            <span className="uiActionLabel">{t.play}</span>
           </Link>
           <Link className="uiAction uiActionSecondary" to="/profile">
             <Icon className="uiIconDesktop" name="profile" />
-            <span className="uiActionLabel">Profile</span>
+            <span className="uiActionLabel">{t.profile}</span>
           </Link>
           <Link className="uiAction uiActionSecondary" to="/settings">
             <Icon className="uiIconDesktop" name="settings" />
-            <span className="uiActionLabel">Settings</span>
+            <span className="uiActionLabel">{t.settings}</span>
           </Link>
         </div>
         <div className={styles.footer}>
-          <p className={styles.version}>{APP_VERSION}</p>
-          <nav className={styles.footerLinks} aria-label="Footer links">
+          <div className={styles.preferences}>
+            <p className={styles.version}>{APP_VERSION}</p>
+            <LanguagePicker variant="home" />
+          </div>
+          <nav className={styles.footerLinks} aria-label={t.footer}>
             <span className={styles.footerLinkGroup}>
-              <Link to="/rules/">Rules</Link>
+              <Link to="/rules/">{t.rules}</Link>
               <span aria-hidden="true">/</span>
-              <Link to="/guide/">Guide</Link>
+              <Link to="/guide/">{t.guide}</Link>
               <span aria-hidden="true">/</span>
-              <Link to="/guide/#examples">Examples</Link>
+              <Link to="/guide/#examples">{t.examples}</Link>
               <span aria-hidden="true">/</span>
-              <Link to="/dev/">{DEV_SITE_LABEL}</Link>
+              <Link to="/dev/">{t.dev}</Link>
             </span>
             <span className={styles.footerLinkGroup}>
               <a href={PROJECT_SOURCE_URL} rel="noreferrer" target="_blank">
-                Source
+                {t.source}
               </a>
               <span aria-hidden="true">/</span>
-              <Link to="/privacy/">Privacy</Link>
+              <Link to="/privacy/">{t.privacy}</Link>
               <span aria-hidden="true">/</span>
-              <Link to="/terms/">Terms</Link>
+              <Link to="/terms/">{t.terms}</Link>
             </span>
           </nav>
         </div>

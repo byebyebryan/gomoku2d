@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Link, Navigate, useLocation } from "react-router-dom";
 import { useStore } from "zustand";
 
+import { LanguagePicker, useMessages } from "../i18n/Language";
+import { replay } from "../i18n/replay";
 import { cloudAuthStore } from "../cloud/auth_store";
 import { cloudProfileStore } from "../cloud/cloud_profile_store";
 import { currentReplayLibraryOwner, replayLibraryStore } from "../replay/replay_library_store";
@@ -9,12 +11,14 @@ import { replayLibrarySync } from "../replay/replay_library_sync";
 import { updateReplayDetails } from "../replay/replay_library_actions";
 import { decodePortableReplay } from "../replay/portable_replay_codec";
 import { portableReplayToSavedMatch, type PortableReplaySavedMatchProjection } from "../replay/portable_replay_adapters";
+import { useDocumentTitle } from "../app/useDocumentTitle";
 import { ReplayViewer } from "./ReplayRoute";
 import { SAVED_REPLAYS_PATH, savedReplayReturnFromState } from "./saved_replay_navigation";
 import { myGamesPublishIntentFromState } from "./my_games_navigation";
 import styles from "./ReplayRoute.module.css";
 
 export function StoredReplayRoute({ fingerprint }: { fingerprint: string }) {
+  const t = useMessages(replay);
   const auth = useStore(cloudAuthStore);
   const location = useLocation();
   const launch = myGamesPublishIntentFromState(location.state);
@@ -25,14 +29,14 @@ export function StoredReplayRoute({ fingerprint }: { fingerprint: string }) {
   const [loaded, setLoaded] = useState<{
     owner: string; payload: string; initialMove: number | undefined; value: PortableReplaySavedMatchProjection;
   } | null>(null);
-  const [failure, setFailure] = useState("");
+  const [failure, setFailure] = useState<"loadAccount" | "invalidSaved" | null>(null);
   useEffect(() => {
     let cancelled = false;
-    setFailure("");
+    setFailure(null);
     if (!entry && auth.status === "signed_in" && auth.user
       && !replayLibrarySync.store.getState().users[auth.user.uid]?.loaded) {
       void replayLibrarySync.reload(auth.user.uid).catch(() => {
-        if (!cancelled) setFailure("We couldn’t load your account replays. Open Saved replays in Profile and choose Reload cloud library.");
+        if (!cancelled) setFailure("loadAccount");
       });
     }
     if (entry) void (async () => {
@@ -41,11 +45,15 @@ export function StoredReplayRoute({ fingerprint }: { fingerprint: string }) {
         if (value.fingerprint !== fingerprint) throw new Error("This saved replay does not match its content fingerprint.");
         if (!cancelled) setLoaded({ owner, payload: entry.payload, initialMove: entry.metadata.opening_ply ?? undefined, value });
       } catch {
-        if (!cancelled) setFailure("We couldn’t read this saved replay. Check Saved replays in Profile for another copy.");
+        if (!cancelled) setFailure("invalidSaved");
       }
     })();
     return () => { cancelled = true; };
   }, [auth.status, auth.user?.uid, entry?.payload, fingerprint, location.key, owner]);
+  const loading = !failure && (entry || launch || auth.status === "loading"
+    || (auth.status === "signed_in" && (!sync || sync.status === "idle" || sync.status === "loading")));
+  useDocumentTitle(loaded?.owner === owner && entry?.payload === loaded.payload
+    ? t.analysis : loading ? t.loadingSaved : t.unavailable);
   const origin = savedReplayReturnFromState(location.state, owner);
   const ownerPractice = entry?.kind === "practice" && (!resetAt || entry.saved_at > resetAt);
   if (launch && (failure || (entry ? !ownerPractice : sync?.loaded || sync?.status === "conflict"))) {
@@ -64,12 +72,11 @@ export function StoredReplayRoute({ fingerprint }: { fingerprint: string }) {
       to: SAVED_REPLAYS_PATH,
       state: origin ? { savedReplayReturn: origin } : undefined,
     } : undefined}
-    contextLabel={entry.kind === "practice" ? "My game" : "Saved replay"} />;
-  const loading = !failure && (entry || launch || auth.status === "loading"
-    || (auth.status === "signed_in" && (!sync || sync.status === "idle" || sync.status === "loading")));
+    contextLabel={entry.kind === "practice" ? t.myGame : t.saved} />;
   return <main className={styles.page}><section className={`${styles.notFound} uiPanel`}>
-    <h1>{loading ? "Loading saved replay" : "Replay unavailable"}</h1>
-    <p>{loading ? "Checking your saved replays…" : failure || "We couldn’t find this copy. Check Saved replays in Profile."}</p>
-    <Link className="uiAction uiActionSecondary" to="/profile">Back to Profile</Link>
+    <h1>{loading ? t.loadingSaved : t.unavailable}</h1>
+    <p>{loading ? t.checkingSaved : failure ? t[failure] : t.missingSaved}</p>
+    <LanguagePicker />
+    <Link className="uiAction uiActionSecondary" to="/profile">{t.profileBack}</Link>
   </section></main>;
 }

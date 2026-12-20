@@ -2,6 +2,8 @@ import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, 
 import { Link } from "react-router-dom";
 import { useStore } from "zustand";
 
+import { useMessages } from "../i18n/Language";
+import { publishCopy } from "../i18n/publish";
 import { cloudAuthStore } from "../cloud/auth_store";
 import {
   loadCatalogPage,
@@ -11,33 +13,33 @@ import {
 } from "../cloud/sharing_public";
 import type { SavedMatchSide, SavedMatchV2 } from "../match/saved_match";
 import { localProfileStore } from "../profile/local_profile_store";
-import { replayPositionLabel } from "../replay/local_replay";
+import { game } from "../i18n/game";
+import { ComposingInput } from "../ui/ComposingInput";
+import { SharingConflictError } from "../cloud/sharing_common";
 import { portableReplayFromSavedMatch, validatePortableReplay, type PortableReplayV1 } from "../replay/portable_replay";
 import { encodePortableReplay, portableReplayFingerprint } from "../replay/portable_replay_codec";
 import { publishReplaySide } from "../replay/publish_replay_eligibility";
 import { Icon } from "../ui/Icon";
 import type { PublicationTarget } from "./my_games_navigation";
 import { protectReplayDraftNavigation } from "./replay_draft_navigation";
-
 import styles from "./ShareReplayPanel.module.css";
 
 interface ReplayPreview {
   replay: PortableReplayV1 | null;
   payload: string;
   openingPly: number;
-  error: string | null;
+  error: "badGame" | null;
 }
 
 interface LoadedPublisher {
   uid: string;
   status: "loading" | "ready" | "error";
   profile: PublicProfileSnapshot | null;
-  message: string | null;
+  message: "loadFailed" | "changed" | null;
 }
 
-function errorText(error: unknown, fallback: string): string {
-  return error instanceof Error && error.message ? error.message : fallback;
-}
+type PublishIssue = "titleRequired" | "incomplete" | "full" | "stale" | "publishFailed";
+type PublishNotice = "duplicate" | { title: string; name: string };
 
 function isSignedInAs(uid: string): boolean {
   const currentAuth = cloudAuthStore.getState();
@@ -88,6 +90,8 @@ export function PublishReplayPanel({
   onMoveChange?: (move: number) => void;
   onManageProfile?: () => void;
 }) {
+  const t = useMessages(publishCopy);
+  const g = useMessages(game);
   const auth = useStore(cloudAuthStore);
   const localProfileId = useStore(localProfileStore, (state) => state.profile?.id ?? null);
   const activeUid = auth.status === "signed_in" ? auth.user?.uid ?? null : null;
@@ -112,8 +116,8 @@ export function PublishReplayPanel({
   const discardExit = useRef(onClose);
   const [listing, setListing] = useState<PublicationTarget | null>(null);
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [error, setError] = useState<PublishIssue | null>(null);
+  const [notice, setNotice] = useState<PublishNotice | null>(null);
   const [previewReloadRequired, setPreviewReloadRequired] = useState(false);
   const latestUidRef = useRef<string | null>(uid);
   latestUidRef.current = uid;
@@ -122,8 +126,11 @@ export function PublishReplayPanel({
     && isSignedInAs(requestedUid);
   const isCurrentRequest = (requestedUid: string, request: number) => isLiveOwner(requestedUid)
     && requestRef.current === request;
-  const title = customTitle ?? `Replay after move ${opening}`;
-  const dirty = !listing && (opening !== startMove || title !== `Replay after move ${startMove}`);
+  // The suggested title is part of the public draft. Keep its language
+  // from entry so switching the UI never rewrites the publication preview.
+  const [suggestTitle, setSuggestTitle] = useState(() => t.defaultTitle);
+  const title = customTitle ?? suggestTitle(opening);
+  const dirty = !listing && (opening !== startMove || title !== suggestTitle(startMove));
 
   const preview = useMemo<ReplayPreview>(() => {
     if (!open || !uid) return { replay: null, payload: "", openingPly: opening, error: null };
@@ -140,12 +147,12 @@ export function PublishReplayPanel({
         openingPly: validated.replay.viewPly ?? opening,
         error: null,
       };
-    } catch (previewError) {
+    } catch {
       return {
         replay: original,
         payload: "",
         openingPly: opening,
-        error: errorText(previewError, "This game cannot be published."),
+        error: "badGame",
       };
     }
   }, [match, open, opening, side, source, uid]);
@@ -164,9 +171,9 @@ export function PublishReplayPanel({
       if (!isCurrent()) return;
       setPreviewReloadRequired(false);
       setPublisher({ uid: requestedUid, status: "ready", profile, message: null });
-    } catch (loadError) {
+    } catch {
       if (isCurrent()) {
-        setPublisher({ uid: requestedUid, status: "error", profile: null, message: errorText(loadError, "The public profile could not be loaded.") });
+        setPublisher({ uid: requestedUid, status: "error", profile: null, message: "loadFailed" });
       }
     }
   };
@@ -178,7 +185,7 @@ export function PublishReplayPanel({
     if (!uid || !replayForPublish || !payloadForPublish || preview.error || !previewProfile?.enabled || pending) return;
     const cleanTitle = title.trim();
     if (!cleanTitle) {
-      setError("Enter a title for this published replay.");
+      setError("titleRequired");
       return;
     }
     const request = ++requestRef.current;
@@ -197,7 +204,7 @@ export function PublishReplayPanel({
           uid: currentUid,
           status: "error",
           profile: null,
-          message: "Your public profile changed since this preview loaded. Reload the preview before publishing.",
+          message: "changed",
         });
         return;
       }
@@ -208,7 +215,8 @@ export function PublishReplayPanel({
         !page || page.generation !== root.generation
           || (root.catalogPageCounts !== null && page.entries.length !== root.catalogPageCounts[pageId])
       ))) {
-        throw new Error("Your list of published games changed or is incomplete. Reload your public profile and try again.");
+        setError("incomplete");
+        return;
       }
 
       const validated = validatePortableReplay(replayForPublish);
@@ -217,14 +225,15 @@ export function PublishReplayPanel({
       const existing = pages.find((page) => page!.entries.some((entry) => entry.fingerprint === fingerprint));
       if (existing) {
         setListing({ uid: currentUid, fingerprint, pageId: existing.pageId });
-        setNotice("This game is already published on your public profile.");
+        setNotice("duplicate");
         setPublisher({ uid: currentUid, status: "ready", profile: root, message: null });
         return;
       }
 
       const availablePage = pages.find((page) => page!.entries.length < 8);
       if (!availablePage) {
-        throw new Error("You can publish up to 32 games. Unpublish one to make room.");
+        setError("full");
+        return;
       }
       const updated = await saveCatalogPage(currentUid, availablePage.pageId, [
         ...availablePage.entries,
@@ -238,9 +247,12 @@ export function PublishReplayPanel({
       if (!isCurrent()) return;
       setListing({ uid: currentUid, fingerprint, pageId: updated.page.pageId });
       setPublisher({ uid: currentUid, status: "ready", profile: updated.profile, message: null });
-      setNotice(`Published “${updated.page.entries[updated.page.entries.length - 1]?.title ?? cleanTitle}” to ${updated.profile.displayName}'s public profile.`);
+      setNotice({
+        title: updated.page.entries[updated.page.entries.length - 1]?.title ?? cleanTitle,
+        name: updated.profile.displayName,
+      });
     } catch (publishError) {
-      if (isCurrent()) setError(errorText(publishError, "This replay could not be published."));
+      if (isCurrent()) setError(publishError instanceof SharingConflictError ? "stale" : "publishFailed");
     } finally {
       if (isCurrent()) setPending(false);
     }
@@ -254,6 +266,7 @@ export function PublishReplayPanel({
     setNotice(null);
     setPreviewReloadRequired(false);
     setOpening(startMove);
+    setSuggestTitle(() => t.defaultTitle);
     setCustomTitle(null);
     setPicking(false);
     setDiscarding(false);
@@ -295,7 +308,7 @@ export function PublishReplayPanel({
   };
 
   const handleEscape = useEffectEvent((event: KeyboardEvent) => {
-    if (event.key !== "Escape" || event.defaultPrevented || event.isComposing) return;
+    if (event.key !== "Escape" || event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
     event.preventDefault();
     if (!event.repeat) back();
   });
@@ -348,92 +361,92 @@ export function PublishReplayPanel({
   if (!uid) return null;
 
   return (
-    <section className={styles.section} aria-label="Publish replay" hidden={!open}>
+    <section className={styles.section} aria-label={t.publishReplay} hidden={!open}>
       <button className={`uiAction uiActionNeutral ${styles.back}`} type="button" ref={backRef} onClick={back} disabled={pending}>
-        <Icon name="back" /><span className="uiActionLabel">{picking ? "Back to publish" : backToMyGames ? "Back to My games" : "Back to replay"}</span>
+        <Icon name="back" /><span className="uiActionLabel">{picking ? t.backToPublish : backToMyGames ? t.backToGames : t.backToReplay}</span>
       </button>
-      <div className={styles.heading}><Icon name="publish" /><h2 ref={headingRef} tabIndex={-1}>{picking ? "Choose position" : "Publish replay"}</h2></div>
+      <div className={styles.heading}><Icon name="publish" /><h2 ref={headingRef} tabIndex={-1}>{picking ? t.choose : t.publishReplay}</h2></div>
       {open && (
         <div className={styles.body}>
           {picking ? <div className={styles.choice} ref={pickerRef}>
             {playback}
             <button className="uiAction uiActionSecondary" type="button" onClick={() => finishPicker(true)}>
-              Use this board
+              {t.useThis}
             </button>
-            <button className="uiAction uiActionNeutral" type="button" onClick={() => finishPicker(false)}>Cancel</button>
-          </div> : discarding ? <div className={styles.choice} role="group" aria-label="Discard publish draft">
-            <p className={styles.note}>Discard your publish draft?</p>
-            <button className="uiAction uiActionSecondary" type="button" ref={keepRef} onClick={keepEditing}>Keep editing</button>
-            <button className="uiAction uiActionDanger" type="button" onClick={() => discardExit.current()}>Discard draft</button>
-          </div> : preview.error ? <p className={styles.error} role="alert">{preview.error}</p> : <>
-            {(!publisherForCurrentUid || publisherForCurrentUid.status === "loading") && <p role="status">Loading your public profile.</p>}
+            <button className="uiAction uiActionNeutral" type="button" onClick={() => finishPicker(false)}>{t.cancel}</button>
+          </div> : discarding ? <div className={styles.choice} role="group" aria-label={t.discard}>
+            <p className={styles.note}>{t.discardQuestion}</p>
+            <button className="uiAction uiActionSecondary" type="button" ref={keepRef} onClick={keepEditing}>{t.keep}</button>
+            <button className="uiAction uiActionDanger" type="button" onClick={() => discardExit.current()}>{t.discardDraft}</button>
+          </div> : preview.error ? <p className={styles.error} role="alert">{t[preview.error]}</p> : <>
+            {(!publisherForCurrentUid || publisherForCurrentUid.status === "loading") && <p role="status">{t.loading}</p>}
             {publisherForCurrentUid?.status === "error" && (
-              <p className={styles.error} role="alert">{publisherForCurrentUid.message}</p>
+              <p className={styles.error} role="alert">{t[publisherForCurrentUid.message ?? "loadFailed"]}</p>
             )}
             {publisherForCurrentUid?.status === "error" && (
               <button className="uiAction uiActionNeutral" type="button" onClick={() => void loadPublisher(uid)}>
-                {previewReloadRequired ? "Reload preview" : "Retry profile load"}
+                {previewReloadRequired ? t.reload : t.retryLoad}
               </button>
             )}
-            {error && <p className={styles.error} role="alert">{error}</p>}
-            {notice && <p className={styles.message} role="status">{notice}</p>}
+            {error && <p className={styles.error} role="alert">{t[error]}</p>}
+            {notice && <p className={styles.message} role="status">{notice === "duplicate" ? t.duplicate : t.published(notice.title, notice.name)}</p>}
             {listing && <Link ref={listingRef} className="uiAction uiActionSecondary" to="/profile?tab=public" replace state={{ publicationTarget: listing }}>
-              <Icon name="profile" />View published games
+              <Icon name="profile" />{t.view}
             </Link>}
 
             {publisherForCurrentUid?.status === "ready" && !publisherForCurrentUid.profile?.enabled && (
               <div className={styles.choice}>
-                <p className={styles.note}>Enable your public profile to publish games.</p>
+                <p className={styles.note}>{t.enableFirst}</p>
                 {onManageProfile ? <button className="uiAction uiActionSecondary" type="button" onClick={() => {
                   if (dirty) confirmDiscard(onManageProfile); else onManageProfile();
                 }}>
-                  <Icon name="settings" />Manage public profile
-                </button> : <Link className="uiAction uiActionSecondary" to="/profile?tab=public"><Icon name="settings" />Manage public profile</Link>}
+                  <Icon name="settings" />{t.manage}
+                </button> : <Link className="uiAction uiActionSecondary" to="/profile?tab=public"><Icon name="settings" />{t.manage}</Link>}
               </div>
             )}
 
             {!listing && publisherForCurrentUid?.status === "ready" && publisherForCurrentUid.profile?.enabled && (
               <>
                 <div className={styles.choice}>
-                  <p className="uiSectionLabel">Public profile</p>
+                  <p className="uiSectionLabel">{t.publicProfile}</p>
                   <p className={styles.publisherName}>{publisherForCurrentUid.profile.displayName}</p>
                 </div>
                 {preview.error || !preview.replay ? (
-                  <p className={styles.error} role="alert">{preview.error ?? "This game cannot be published."}</p>
+                  <p className={styles.error} role="alert">{t.badGame}</p>
                 ) : (
                   <>
                     <label className={styles.choice}>
-                      <span className="uiSectionLabel">Public replay title</span>
-                      <input className="uiInput" maxLength={160} value={title} ref={titleRef} disabled={pending}
-                        onChange={(event) => { setCustomTitle(Array.from(event.target.value).slice(0, 80).join("")); setError(null); }} />
+                      <span className="uiSectionLabel">{t.publicTitle}</span>
+                      <ComposingInput className="uiInput" limit={80} value={title} ref={titleRef} disabled={pending}
+                        onCommit={(value) => { setCustomTitle(value); setError(null); }} />
                     </label>
-                    <div className={styles.preview} role="group" aria-label="Publication preview">
+                    <div className={styles.preview} role="group" aria-label={t.preview}>
                       <div className={styles.previewHeading}>
-                        <span className="uiSectionLabel">Names in the replay</span>
+                        <span className="uiSectionLabel">{t.names}</span>
                       </div>
                       {[preview.replay.black, preview.replay.white].map((player, index) => <div className={styles.player} key={index}>
                         <span className={`${styles.stone} ${index === 0 ? styles.stoneBlack : styles.stoneWhite}`} aria-hidden="true" />
-                        <span className="uiSrOnly">{index === 0 ? "Black" : "White"}:</span>
+                        <span className="uiSrOnly">{index === 0 ? t.black : t.white}:</span>
                         <span className={styles.playerName} title={player.name}>{player.name}</span>
-                        {player.kind === "human" && player.profileUid && <span className={styles.profileIcon} role="img" aria-label="Public profile link included"><Icon name="profile" /></span>}
+                        {player.kind === "human" && player.profileUid && <span className={styles.profileIcon} role="img" aria-label={t.included}><Icon name="profile" /></span>}
                       </div>)}
-                      <p className={styles.access}>Anyone can see these names. Your recorded name links to your public profile.</p>
-                      {preview.replay.practice && <p className={styles.origin}>Starts from move {preview.replay.practice.inheritedPly}</p>}
+                      <p className={styles.access}>{t.exposure}</p>
+                      {preview.replay.practice && <p className={styles.origin}>{t.start(preview.replay.practice.inheritedPly)}</p>}
                     </div>
                     <div className={styles.previewHeading}>
-                      <span className="uiSectionLabel">Open at</span>
-                      <span className={styles.moment}>{replayPositionLabel(preview.openingPly, match.move_count)}</span>
+                      <span className="uiSectionLabel">{t.openAt}</span>
+                      <span className={styles.moment}>{g.position(preview.openingPly, match.move_count)}</span>
                     </div>
                     {playback && <button className="uiAction uiActionNeutral" type="button" ref={chooseRef} disabled={pending}
                       onClick={() => { onMoveChange?.(opening); setPicking(true); }}>
-                      <Icon name="replay" />Choose position
+                      <Icon name="replay" />{t.choose}
                     </button>}
                     <button className="uiAction uiActionPrimary" type="button" disabled={pending || !title.trim()}
                       onClick={() => void publish()}>
-                      <Icon name="publish" />{pending ? "Publishing replay" : "Publish this replay"}
+                      <Icon name="publish" />{pending ? t.publishing : t.publish}
                     </button>
-                    <p className={styles.note}>Anyone can copy the whole game. Unpublishing removes the listing. Copies and replay links still work.</p>
-                    <p className={styles.access}>Casual record · Unverified result</p>
+                    <p className={styles.note}>{t.copies}</p>
+                    <p className={styles.access}>{t.unverified}</p>
                   </>
                 )}
               </>

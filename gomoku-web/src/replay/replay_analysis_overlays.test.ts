@@ -249,6 +249,28 @@ describe("replayAnalysisStatusSummary", () => {
     }
   });
 
+  it("distinguishes the recorded result, forced lines and uncertain defenses in Chinese", () => {
+    const escape = annotation(4, "White");
+    escape.markers = [{ ...escape.markers[0], role: "possible_escape" }];
+    const resolved = {
+      ...step(escape), done: true, status: "resolved" as const,
+      analysis: { setup_corridor: { start_ply: 4, end_ply: 8 } },
+    };
+    const annotations = mergeReplayAnalysisAnnotations({}, step(escape, annotation(8, "White")));
+    const before = { currentPlayer: 2, moveIndex: 4, status: "playing" } as const;
+    const finish = { currentPlayer: 1, moveIndex: 10, status: "black_won" } as const;
+    expect(replayAnalysisStatusSummary(resolved, annotations, tenMoveMatch(), before, "zh-Hans"))
+      .toEqual({ label: "白棋也许能挡住", detail: "这手能否守住，计算还不能确定。" });
+    expect(replayAnalysisStatusSummary(resolved, annotations, tenMoveMatch(),
+      { ...before, moveIndex: 7 }, "zh-Hans").label).toBe("黑棋有必胜走法");
+    expect(replayAnalysisStatusSummary(resolved, annotations, tenMoveMatch(), finish, "zh-Hans").label).toBe("黑胜");
+    expect(replayAnalysisStatusSummary({ ...resolved, status: "error" }, {}, tenMoveMatch(), finish, "zh-Hans"))
+      .toEqual({ label: "黑胜", detail: "分析失败" });
+    expect(replayAnalysisStatusSummary(null, {}, tenMoveMatch("draw"),
+      { ...finish, status: "draw" }, "zh-Hans")).toEqual({ label: "和棋", detail: "只分析分出胜负的对局。" });
+    expect(replayAnalysisStatusSummary(null, {}, tenMoveMatch("draw"), before, "zh-Hans").label).toBe("轮到白棋");
+  });
+
   it("summarizes running analysis with search counters", () => {
     const running = {
       ...step(annotation(8, "White")),

@@ -282,7 +282,9 @@ describe("ProfileRoute cloud state", () => {
     await expect(operationStore.getState().loadForUser(cloudUser, defaultSettings)).resolves.toBe(cloudProfile);
     rejectMutation(mutationError);
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(`${action} permission denied`);
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Retry to complete cleanup.");
+    expect(alert).not.toHaveTextContent(`${action} permission denied`);
     expect(screen.getByRole("button", { name: action === "reset" ? "Reset" : "Delete cloud data" })).toBeInTheDocument();
     expect(localProfileStore.getState().profile?.displayName).toBe("Keep after failure");
     expect(localProfileStore.getState().matchHistory.replayMatches).toEqual([localMatch]);
@@ -1264,7 +1266,9 @@ describe("ProfileRoute cloud state", () => {
     fireEvent.click(screen.getByRole("button", { name: "Reset private data" }));
     fireEvent.click(screen.getByRole("button", { name: "Reset" }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Replay library cache is not valid JSON.");
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Check Saved replays before retrying the reset.");
+    expect(alert).not.toHaveTextContent("JSON");
     expect(screen.getByRole("button", { name: "Reset" })).toBeInTheDocument();
     expect(sharingMocks.loadPrivateLibrary).toHaveBeenCalledWith("uid-1");
     expect(sharingMocks.savePrivateLibrary).not.toHaveBeenCalled();

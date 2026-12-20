@@ -2,6 +2,12 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState, type KeyboardE
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useStore } from "zustand";
 
+import { LanguagePicker, useMessages, useLocale } from "../i18n/Language";
+import { game } from "../i18n/game";
+import { stats as statsCopy } from "../i18n/stats";
+import type { Locale } from "../i18n/locale";
+import { ComposingInput } from "../ui/ComposingInput";
+import { profileCopy, type ProfileCopy } from "../i18n/profile";
 import { useDocumentTitle } from "../app/useDocumentTitle";
 import { cloudAuthStore } from "../cloud/auth_store";
 import { cloudHistoryStore } from "../cloud/cloud_history_store";
@@ -17,17 +23,16 @@ import {
   savedMatchIsAfterReset,
   savedMatchPlayerForSide,
   type SavedMatchV2,
-  type SavedMatchSide,
 } from "../match/saved_match";
 import { localProfileStore } from "../profile/local_profile_store";
 import { createDefaultProfileSettings } from "../profile/profile_settings";
 import { useActiveHistory } from "../profile/use_active_history";
 import {
   playerSideForMatch as historyLocalSide,
-  playerResultForMatch as historyResultLabel,
+  playerResultForMatch,
   playerStatsFromHistory,
 } from "../profile/player_stats";
-import { replayPlayerName, variantLabel } from "../replay/local_replay";
+import { replayPlayerName } from "../replay/local_replay";
 import { clearReplayAnalysisCache } from "../replay/replay_analysis_cache";
 import { Icon } from "../ui/Icon";
 import { ReplayThumbnail } from "./ReplayThumbnail";
@@ -39,7 +44,6 @@ import {
   type MyGamesReplayReturn,
 } from "./my_games_navigation";
 import type { ReplayThumbnailPosition } from "../replay/replay_thumbnail";
-
 import styles from "./ProfileRoute.module.css";
 import { PublicProfileManager } from "./PublicProfileManager";
 import { ReplayLibraryPanel } from "./ReplayLibraryPanel";
@@ -52,8 +56,21 @@ interface HistoryIdentity {
 type HistorySyncTone = "busy" | "error" | "pending" | "synced";
 type ProfileDangerAction = "delete" | "reset";
 
-class ProfileActionAccountChanged extends Error {
-  constructor() { super("Account changed before cleanup finished. Sign in to the original account and retry. Some cleanup may already be complete."); }
+type ProfileActionIssue = "accountChanged" | "permissionDenied" | "markerFailed" | "markerTemporary"
+  | "preflightFailed" | "deviceFailed" | "sharingFailed" | "cleanupFailed";
+
+class ProfileActionAccountChanged extends Error {}
+class ProfileActionFailure extends Error {
+  constructor(readonly issue: ProfileActionIssue) { super(issue); }
+}
+
+function isPermissionDenied(error: unknown): boolean {
+  return error instanceof Object && "code" in error
+    && (error.code === "permission-denied" || error.code === "firestore/permission-denied");
+}
+
+function failureAt(issue: ProfileActionIssue): never {
+  throw new ProfileActionFailure(issue);
 }
 
 interface HistorySyncStatus {
@@ -75,6 +92,7 @@ function compactProfile(): boolean {
 }
 
 function historyOpponentLabel(
+  t: ProfileCopy,
   match: SavedMatchV2,
   identity: HistoryIdentity,
   localDisplayName: string,
@@ -82,41 +100,29 @@ function historyOpponentLabel(
   const localSide = historyLocalSide(match, identity);
   const opponentSide = localSide === "black" ? "white" : localSide === "white" ? "black" : null;
   if (!opponentSide) {
-    return "Opponent";
+    return t.opponent;
   }
 
   const opponent = savedMatchPlayerForSide(match, opponentSide);
-  return `vs ${replayPlayerName(opponent, localDisplayName)}`;
+  return t.versus(replayPlayerName(opponent, localDisplayName));
 }
 
-function historyDateLabel(savedAt: string): string {
-  return new Date(savedAt).toLocaleDateString(undefined, {
+function historyDateLabel(savedAt: string, locale: Locale): string {
+  return new Date(savedAt).toLocaleDateString(locale, {
     month: "2-digit",
     day: "2-digit",
     year: "2-digit",
   });
 }
 
-function historyTimeLabel(savedAt: string): string {
-  return new Date(savedAt).toLocaleTimeString(undefined, {
+function historyTimeLabel(savedAt: string, locale: Locale): string {
+  return new Date(savedAt).toLocaleTimeString(locale, {
     hour: "2-digit",
     minute: "2-digit",
   });
 }
 
-function historySideLabel(side: SavedMatchSide | null): "Black" | "White" | "Unknown" {
-  if (side === "black") {
-    return "Black";
-  }
-
-  if (side === "white") {
-    return "White";
-  }
-
-  return "Unknown";
-}
-
-function historySyncStatus({
+function historySyncStatus(t: ProfileCopy, {
   authStatus,
   hasCloudHistoryLoaded,
   profileHistoryMatchesCache,
@@ -140,80 +146,81 @@ function historySyncStatus({
   syncStatus: ReturnType<typeof cloudHistoryStore.getState>["syncStatus"];
 }): HistorySyncStatus | null {
   const loading: HistorySyncStatus = {
-    label: "Checking games",
+    label: t.checkingGames,
     tone: "busy",
     notice: hasGames
-      ? "Showing games on this device while we check your account."
-      : "Loading your games…",
+      ? t.checkingLocal
+      : t.loadingGames,
   };
   if (authStatus === "loading") return loading;
   if (authStatus !== "signed_in") return null;
 
   if (profileStatus === "error" && loadStatus === "ready" && hasCloudHistoryLoaded) {
     return {
-      label: "Check failed",
+      label: t.checkFailed,
       tone: "error",
       notice: hasGames
-        ? "We couldn’t check your account. Showing games on this device."
-        : "We couldn’t check your account. Reload the page to try again.",
+        ? t.checkLocal
+        : t.checkRetry,
     };
   }
   if (profileStatus === "error" || loadStatus === "error") {
     return {
-      label: "Load failed",
+      label: t.loadFailed,
       tone: "error",
       notice: hasGames
-        ? "We couldn’t load your account games. Showing games on this device."
-        : "We couldn’t load your account games. Check your connection and reload the page.",
+        ? t.loadLocal
+        : t.loadRetry,
     };
   }
   if (profileStatus !== "ready" || loadStatus !== "ready" || !hasCloudHistoryLoaded) return loading;
 
   // Queued games can displace older replays from a full cache until sync finishes.
-  const notice = profileHistoryMatchesCache ? undefined : "Totals are unavailable until your games sync.";
+  const notice = profileHistoryMatchesCache ? undefined : t.noTotals;
   if (syncStatus === "syncing" || promotionStatus === "promoting") {
-    return { label: "Syncing games…", tone: "busy", notice };
+    return { label: t.syncing, tone: "busy", notice };
   }
   if (promotionStatus === "error" || hasPendingError || (syncStatus === "error" && pendingCount > 0)) {
-    return { label: "Game sync failed", tone: "error", notice };
+    return { label: t.syncFailed, tone: "error", notice };
   }
   if (pendingCount > 0) {
-    return { label: "Waiting to sync", tone: "pending", notice };
+    return { label: t.waiting, tone: "pending", notice };
   }
   if (!profileHistoryMatchesCache) {
     return {
-      label: "Games may be out of date",
+      label: t.outdated,
       tone: "pending",
-      notice: "Your account and this device show different games. Reload the page to check again.",
+      notice: t.different,
     };
   }
-  return { label: syncStatus === "error" ? "Games loaded" : "Games synced", tone: "synced" };
+  return { label: syncStatus === "error" ? t.loaded : t.synced, tone: "synced" };
 }
 
 function cloudStateLabel(
+  t: ProfileCopy,
   authStatus: ReturnType<typeof cloudAuthStore.getState>["status"],
   profileStatus: ReturnType<typeof cloudProfileStore.getState>["status"],
 ): string {
   if (authStatus === "unconfigured") {
-    return "Local";
+    return t.local;
   }
 
   if (authStatus === "loading" || profileStatus === "loading") {
-    return "Checking";
+    return t.checking;
   }
 
   if (authStatus === "signed_in" && profileStatus === "ready") {
-    return "Cloud";
+    return t.cloud;
   }
 
   if (authStatus === "error" || profileStatus === "error") {
-    return "Error";
+    return t.error;
   }
 
-  return "Local";
+  return t.local;
 }
 
-function cloudCopyText({
+function cloudCopyText(t: ProfileCopy, {
   authStatus,
   hasCloudIdentity,
   promotionStatus,
@@ -224,39 +231,39 @@ function cloudCopyText({
   promotionStatus: ReturnType<typeof cloudPromotionStore.getState>["status"];
   profileStatus: ReturnType<typeof cloudProfileStore.getState>["status"];
 }): string {
-  if (authStatus === "unconfigured") return "Cloud sync unavailable.";
-  if (authStatus === "loading") return "Checking your account…";
-  if (authStatus === "error") return "Sign-in unavailable.";
-  if (authStatus !== "signed_in") return "Sign in with Google to sync settings and game history.";
-  if (profileStatus === "error") return "We couldn’t load your account settings.";
-  if (!hasCloudIdentity || profileStatus !== "ready") return "Loading your profile…";
-  if (promotionStatus === "promoting") return "Syncing games from this device…";
-  if (promotionStatus === "error") return "We couldn’t sync games from this device.";
-  return "Sync is on for settings and game history.";
+  if (authStatus === "unconfigured") return t.offline;
+  if (authStatus === "loading") return t.checkingAccount;
+  if (authStatus === "error") return t.signInUnavailable;
+  if (authStatus !== "signed_in") return t.signInPrompt;
+  if (profileStatus === "error") return t.settingsError;
+  if (!hasCloudIdentity || profileStatus !== "ready") return t.loadingProfile;
+  if (promotionStatus === "promoting") return t.uploading;
+  if (promotionStatus === "error") return t.uploadFailed;
+  return t.enabled;
 }
 
-function cloudTitleText({
+function cloudTitleText(t: ProfileCopy, {
   authStatus,
 }: {
   authStatus: ReturnType<typeof cloudAuthStore.getState>["status"];
 }): string {
   if (authStatus === "unconfigured") {
-    return "Local profile";
+    return t.localProfile;
   }
 
   if (authStatus === "loading") {
-    return "Checking sign-in";
+    return t.checkingAuth;
   }
 
   if (authStatus === "signed_in") {
-    return "Cloud profile";
+    return t.cloudProfile;
   }
 
   if (authStatus === "error") {
-    return "Sign-in needs attention";
+    return t.authIssue;
   }
 
-  return "Cloud profile";
+  return t.cloudProfile;
 }
 
 interface HistoryRowProps {
@@ -276,17 +283,21 @@ const HistoryRow = memo(function HistoryRow({
   canPublish,
   onNavigate,
 }: HistoryRowProps) {
+  const t = useMessages(profileCopy);
+  const locale = useLocale();
+  const g = useMessages(game);
+  const st = useMessages(statsCopy);
   const position = useMemo<ReplayThumbnailPosition>(() => ({
     moves: match.move_cells,
     opening: match.move_count,
   }), [match.move_cells, match.move_count]);
   const identity: HistoryIdentity = { localProfileId, profileUid: uid };
   const localSide = historyLocalSide(match, identity);
-  const result = historyResultLabel(match, identity);
-  const opponent = historyOpponentLabel(match, identity, localDisplayName);
-  const date = historyDateLabel(match.saved_at);
-  const time = historyTimeLabel(match.saved_at);
-  const played = `played ${date} at ${time}`;
+  const result = playerResultForMatch(match, identity);
+  const opponent = historyOpponentLabel(t, match, identity, localDisplayName);
+  const date = historyDateLabel(match.saved_at, locale);
+  const time = historyTimeLabel(match.saved_at, locale);
+  const played = t.dateTime(date, time);
 
   return (
     <li className={styles.historyItem} data-match-id={match.id}>
@@ -294,14 +305,14 @@ const HistoryRow = memo(function HistoryRow({
       <div className={styles.historySummary}>
         <p
           className={`${styles.historyResult} ${
-            result === "Win"
+            result === "win"
               ? styles.historyResultWin
-              : result === "Loss"
+              : result === "loss"
                 ? styles.historyResultLoss
                 : styles.historyResultDraw
           }`}
         >
-          {result}
+          {st[result]}
         </p>
         <p className={styles.historyOpponent}>{opponent}</p>
       </div>
@@ -314,11 +325,11 @@ const HistoryRow = memo(function HistoryRow({
                 ? styles.historyStoneWhite
                 : ""
           }`}>
-            {historySideLabel(localSide)}
+            {localSide ? t[localSide] : t.unknown}
           </p>
-          <p className={`${styles.historyField} ${styles.historyRule}`}>{variantLabel(match.ruleset)}</p>
+          <p className={`${styles.historyField} ${styles.historyRule}`}>{g.variant(match.ruleset)}</p>
         </div>
-        <p className={`${styles.historyField} ${styles.historyMoves}`}>{`Moves ${match.move_count}`}</p>
+        <p className={`${styles.historyField} ${styles.historyMoves}`}>{t.moveCount(match.move_count)}</p>
       </div>
       <p className={styles.historyPlayed}>
         <span className={styles.historyDate}>{date}</span>
@@ -326,25 +337,25 @@ const HistoryRow = memo(function HistoryRow({
       </p>
       <div className={styles.historyActions}>
         <button
-          aria-label={`Inspect game ${opponent}, ${played}`}
+          aria-label={t.inspectGame(opponent, played)}
           className="uiAction uiActionSecondary"
           id={myGamesControlId(match.id, "inspect")}
           onClick={(event) => onNavigate("inspect", match, event.currentTarget)}
           type="button"
         >
           <Icon name="replay" />
-          <span className="uiActionLabel">Inspect</span>
+          <span className="uiActionLabel">{t.inspect}</span>
         </button>
         {canPublish ? (
           <button
-            aria-label={`Publish game ${opponent}, ${played}`}
+            aria-label={t.publishGame(opponent, played)}
             className="uiAction uiActionNeutral"
             id={myGamesControlId(match.id, "publish")}
             onClick={(event) => onNavigate("publish", match, event.currentTarget)}
             type="button"
           >
             <Icon name="publish" />
-            <span className="uiActionLabel">Publish</span>
+            <span className="uiActionLabel">{t.publish}</span>
           </button>
         ) : null}
       </div>
@@ -353,7 +364,9 @@ const HistoryRow = memo(function HistoryRow({
 });
 
 export function ProfileRoute() {
-  useDocumentTitle("Profile");
+  const t = useMessages(profileCopy);
+  const st = useMessages(statsCopy);
+  useDocumentTitle(t.profile);
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedTab = searchParams.get("tab");
@@ -362,7 +375,7 @@ export function ProfileRoute() {
   const navigate = useNavigate();
   const [confirmingProfileAction, setConfirmingProfileAction] = useState<ProfileDangerAction | null>(null);
   const [profileActionBusy, setProfileActionBusy] = useState(false);
-  const [profileActionError, setProfileActionError] = useState<string | null>(null);
+  const [profileActionError, setProfileActionError] = useState<ProfileActionIssue | null>(null);
   const [visibleHistoryCount, setVisibleHistoryCount] = useState(HISTORY_VISIBLE_BATCH_SIZE);
   const [isCompact, setIsCompact] = useState(compactProfile);
   const [accountOpen, setAccountOpen] = useState(() => !compactProfile());
@@ -423,20 +436,20 @@ export function ProfileRoute() {
     replayHistory: history,
     sourceHistory,
   });
-  const cloudBadge = cloudStateLabel(cloudAuth.status, cloudProfile.status);
+  const cloudBadge = cloudStateLabel(t, cloudAuth.status, cloudProfile.status);
   const cloudIdentity = cloudProfile.profile ?? null;
-  const cloudError =
-    cloudAuth.errorMessage
-    ?? cloudProfile.errorMessage
-    ?? cloudPromotion.errorMessage
-    ?? cloudHistory.errorMessage;
-  const cloudText = cloudCopyText({
+  const cloudError = cloudAuth.errorMessage ? "authFailed"
+    : cloudProfile.errorMessage ? "profileFailed"
+      : (cloudPromotion.errorMessage && cloudPromotion.snapshotConflict)
+        || (cloudHistory.errorMessage && cloudHistory.snapshotConflict) ? "snapshotConflict"
+          : cloudPromotion.errorMessage || cloudHistory.errorMessage ? "historyFailed" : null;
+  const cloudText = cloudCopyText(t, {
     authStatus: cloudAuth.status,
     hasCloudIdentity: cloudIdentity?.uid === uid,
     promotionStatus: cloudPromotion.status,
     profileStatus: cloudProfile.status,
   });
-  const cloudTitle = cloudTitleText({
+  const cloudTitle = cloudTitleText(t, {
     authStatus: cloudAuth.status,
   });
   useEffect(() => {
@@ -447,7 +460,7 @@ export function ProfileRoute() {
     .filter((match) => savedMatchIsAfterReset(match, cloudProfile.profile?.resetAt))
     .map((match) => match.id) ?? [];
   const profileHistoryMatchesCache = currentProfileMatchIds.every((matchId) => cachedMatchIds.has(matchId));
-  const historyStatus = historySyncStatus({
+  const historyStatus = historySyncStatus(t, {
     authStatus: cloudAuth.status,
     hasCloudHistoryLoaded: Boolean(cloudUserCache?.loadedAt && cloudProfile.profile?.uid === uid),
     profileHistoryMatchesCache,
@@ -487,16 +500,16 @@ export function ProfileRoute() {
     && cloudPromotion.status !== "error",
   );
   const statsBlocker = !signedIn
-    ? "Sign in before sharing public statistics."
+    ? t.signInForStats
     : cloudProfile.status === "error" || cloudHistory.loadStatus === "error"
-      ? "We couldn’t check your account games. Reload Profile before sharing statistics."
+      ? t.checkStats
       : cloudPromotion.status === "error" || cloudHistory.syncStatus === "error" || hasPendingCloudMatchError
-        ? "We couldn’t sync your games. Check your connection before sharing statistics."
+        ? t.networkStats
         : cloudPromotion.status === "promoting" || cloudHistory.syncStatus === "syncing" || pendingCloudMatchCount > 0
-          ? "Wait for your games to sync before sharing statistics."
+          ? t.waitSync
           : cloudProfile.status === "ready" && cloudHistory.loadStatus === "ready" && !profileHistoryMatchesCache
-            ? "Your game totals may be out of date. Reload the page before sharing statistics."
-            : "Wait for your account games to load before sharing statistics.";
+            ? t.outdatedStats
+            : t.waitLoad;
 
   const navigateFromHistory = useCallback((
     action: MyGamesReplayReturn["action"],
@@ -614,9 +627,9 @@ export function ProfileRoute() {
     || cloudAuth.status === "loading"
     || (signedIn && cloudProfile.status === "loading");
   const resetText = signedIn
-    ? "Reset private settings, games and saved replays here and in your account? This clears cached analysis. Guest replays, your public profile, statistics and listings stay as they are."
-    : "Reset this local profile? This clears its settings, games, guest replays and cached analysis in this browser.";
-  const confirmationButtonText = confirmingProfileAction === "delete" ? "Delete cloud data" : "Reset";
+    ? t.resetPrivate
+    : t.resetLocal;
+  const confirmationButtonText = confirmingProfileAction === "delete" ? t.deleteCloud : t.reset;
 
   function resetLocalProfileData(): void {
     const localStore = localProfileStore.getState();
@@ -641,7 +654,7 @@ export function ProfileRoute() {
     await replayLibraryStore.getState().replaceEntries(owner, [], isCurrent, {
       expectedRevision: localRevision,
       preflightOnly: true,
-    });
+    }).catch(() => failureAt("preflightFailed"));
     if (!isCurrent()) throw new ProfileActionAccountChanged();
     const cleared = await savePrivateLibrary(user.uid, [], library?.revision ?? null);
     if (!isCurrent()) throw new ProfileActionAccountChanged();
@@ -650,7 +663,7 @@ export function ProfileRoute() {
       dirty: false,
       expectedRevision: localRevision,
       restoreReview: false,
-    });
+    }).catch(() => failureAt("deviceFailed"));
     if (!isCurrent()) throw new ProfileActionAccountChanged();
     replayLibrarySync.acceptCleared(user.uid, cleared, { preserveLocal: false });
     await cloudProfileStore.getState().resetForUser(user, createDefaultProfileSettings());
@@ -662,30 +675,29 @@ export function ProfileRoute() {
     resetLocalProfileData();
   }
 
-  async function deleteSignedInProfile(): Promise<string | null> {
+  async function deleteSignedInProfile(): Promise<ProfileActionIssue | null> {
     if (cloudAuth.status !== "signed_in" || !cloudAuth.user) {
       return null;
     }
 
     const user = cloudAuth.user;
     const isCurrent = () => cloudAuthStore.getState().user === user;
-    let deviceWarning: string | null = null;
+    let deviceWarning: ProfileActionIssue | null = null;
     const owner = `user:${user.uid}` as const;
     if (replayLibraryStore.getState().owners[owner]?.entries.length) {
       try {
         await replayLibraryStore.getState().markRestoreReview(owner, true);
-      } catch (error) {
-        deviceWarning = error instanceof Error ? error.message : "Device replay copies could not be marked for restore review.";
+      } catch {
+        deviceWarning = "markerFailed";
       }
       const localState = replayLibraryStore.getState();
       const localOwner = localState.owners[owner];
       if (!localOwner?.restoreReview || !localOwner.durable || localState.sessionOnly) {
-        deviceWarning ??= localState.storageError
-          ?? "Device replay copies remain on this device, but their restore review marker could not be saved durably.";
+        deviceWarning ??= "markerTemporary";
       }
     }
     if (!isCurrent()) throw new ProfileActionAccountChanged();
-    const cleared = await clearSharingData(user.uid);
+    const cleared = await clearSharingData(user.uid).catch(() => failureAt("sharingFailed"));
     if (!isCurrent()) throw new ProfileActionAccountChanged();
     // Preserve local copies, but require review before any future re-upload.
     replayLibrarySync.acceptCleared(user.uid, cleared.privateLibrary);
@@ -710,7 +722,7 @@ export function ProfileRoute() {
     setProfileActionBusy(true);
     setProfileActionError(null);
     try {
-      let completionMessage: string | null = null;
+      let completionMessage: ProfileActionIssue | null = null;
       if (action === "delete") {
         completionMessage = await deleteSignedInProfile();
       } else if (signedIn) {
@@ -724,7 +736,9 @@ export function ProfileRoute() {
     } catch (error) {
       if (error instanceof ProfileActionAccountChanged ||
         (cloudAuthStore.getState().user === actionUser && localProfileStore.getState().profile?.id === actionLocalId)) {
-        setProfileActionError(error instanceof Error ? error.message : "The operation could not finish. Retry to complete cleanup.");
+        setProfileActionError(error instanceof ProfileActionAccountChanged ? "accountChanged"
+          : isPermissionDenied(error) ? "permissionDenied"
+            : error instanceof ProfileActionFailure ? error.issue : "cleanupFailed");
       }
     } finally {
       setProfileActionBusy(false);
@@ -735,21 +749,22 @@ export function ProfileRoute() {
     <main className={styles.page}>
       <header className={styles.header}>
         <div className={styles.headerCopy}>
-          <p className="uiPageEyebrow">Player record</p>
-          <h1 className={styles.title}>Profile</h1>
+          <p className="uiPageEyebrow">{t.record}</p>
+          <h1 className={styles.title}>{t.profile}</h1>
         </div>
         <div className={styles.headerActions}>
-          <Link aria-label="Play" className="uiAction uiActionPrimary" to="/match/local">
+          <LanguagePicker />
+          <Link aria-label={t.play} className="uiAction uiActionPrimary" to="/match/local">
             <Icon className="uiIconDesktop" name="play" />
-            <span className="uiActionLabel">Play</span>
+            <span className="uiActionLabel">{t.play}</span>
           </Link>
-          <Link aria-label="Settings" className="uiAction uiActionSecondary" to="/settings">
+          <Link aria-label={t.settings} className="uiAction uiActionSecondary" to="/settings">
             <Icon className="uiIconDesktop" name="settings" />
-            <span className="uiActionLabel">Settings</span>
+            <span className="uiActionLabel">{t.settings}</span>
           </Link>
-          <Link aria-label="Home" className="uiAction uiActionNeutral" to="/">
+          <Link aria-label={t.home} className="uiAction uiActionNeutral" to="/">
             <Icon className="uiIconDesktop" name="home" />
-            <span className="uiActionLabel">Home</span>
+            <span className="uiActionLabel">{t.home}</span>
           </Link>
         </div>
       </header>
@@ -758,18 +773,19 @@ export function ProfileRoute() {
         <aside className={styles.sidePanel}>
           <section className={`${styles.sideSection} ${styles.identitySection}`}>
             <div className={styles.sectionHeader}>
-              <p className="uiSectionLabel">Identity</p>
+              <p className="uiSectionLabel">{t.identity}</p>
               <p className={styles.badge}>{cloudBadge}</p>
             </div>
             <label className={styles.field}>
-              <span className={styles.fieldLabel}>Name</span>
-              <input
-                aria-label="Name"
+              <span className={styles.fieldLabel}>{t.name}</span>
+              <ComposingInput
+                key={localProfileId}
+                aria-label={t.name}
                 className="uiInput"
-                onChange={(event) => {
-                  localProfileStore.getState().renameDisplayName(event.target.value);
+                onCommit={(value) => {
+                  localProfileStore.getState().renameDisplayName(value);
                 }}
-                placeholder="Name"
+                placeholder={t.name}
                 type="text"
                 value={localDisplayName}
               />
@@ -778,11 +794,11 @@ export function ProfileRoute() {
               <div className={styles.cloudCopy}>
                 <p className={styles.cloudTitle}>{cloudTitle}</p>
                 <p className={styles.cloudText}>{cloudText}</p>
-                {cloudError ? <p className={styles.cloudError}>{cloudError}</p> : null}
+                {cloudError ? <p className={styles.cloudError}>{t[cloudError]}</p> : null}
               </div>
               {cloudAuth.status === "signed_in" ? (
                 <button
-                  aria-label="Sign out"
+                  aria-label={t.signOut}
                   className="uiAction uiActionNeutral"
                   disabled={profileActionBusy}
                   onClick={() => {
@@ -790,11 +806,11 @@ export function ProfileRoute() {
                   }}
                   type="button"
                 >
-                  <Icon name="signOut" /><span className="uiActionLabel">Sign out</span>
+                  <Icon name="signOut" /><span className="uiActionLabel">{t.signOut}</span>
                 </button>
               ) : (
                 <button
-                  aria-label={cloudAuth.status === "loading" ? "Checking" : "Sign in"}
+                  aria-label={cloudAuth.status === "loading" ? t.checking : t.signIn}
                   className="uiAction uiActionSecondary"
                   disabled={!cloudAuth.isConfigured || cloudAuth.status === "loading"}
                   onClick={() => {
@@ -804,7 +820,7 @@ export function ProfileRoute() {
                 >
                   <Icon name="signIn" />
                   <span className="uiActionLabel">
-                    {cloudAuth.status === "loading" ? "Checking" : "Sign in"}
+                    {cloudAuth.status === "loading" ? t.checking : t.signIn}
                   </span>
                 </button>
               )}
@@ -815,30 +831,28 @@ export function ProfileRoute() {
 
           <details key={isCompact ? "compact" : "wide"} className={styles.accountControls} open={!isCompact || accountOpen}
             onToggle={(event) => { if (isCompact) setAccountOpen(event.currentTarget.open); }}>
-            <summary><Icon name="settings" /><span>Profile controls</span></summary>
+            <summary><Icon name="settings" /><span>{t.controls}</span></summary>
             {isCompact && <div className={styles.mobileCloudDetails}>
               <p className={styles.cloudTitle}>{cloudTitle}</p>
               <p className={styles.cloudText}>{cloudText}</p>
-              {cloudError ? <p className={styles.cloudError} role="alert">{cloudError}</p> : null}
+              {cloudError ? <p className={styles.cloudError} role="alert">{t[cloudError]}</p> : null}
             </div>}
             <section className={`${styles.sideSection} ${styles.resetSection}`}>
-              {profileActionError ? <p role="alert">{profileActionError}</p> : null}
+              {profileActionError ? <p role="alert">{t[profileActionError]}</p> : null}
               {confirmingProfileAction ? (
                 <div className={styles.resetConfirm}>
-                  {signedIn && <p className={styles.resetConfirmText}>Signed in as <strong>{cloudAuth.user?.displayName}</strong></p>}
+                  {signedIn && <p className={styles.resetConfirmText}>{t.signedIn} <strong>{cloudAuth.user?.displayName}</strong></p>}
                   {confirmingProfileAction === "delete" ? (
                     <>
-                      <strong>Delete your cloud data and sign out?</strong>
+                      <strong>{t.deleteQuestion}</strong>
                       <p className={styles.resetConfirmText}>
-                        This removes your Gomoku2D cloud profile, games, saved replays, public name, statistics and listings.
-                        Empty records remain to block outdated updates.
+                        {t.cloudScope}
                       </p>
                       <p className={styles.resetConfirmText}>
-                        This browser clears downloaded account history and pending history updates.
-                        Locally saved games and replay copies stay here. Review account copies before uploading them again.
+                        {t.browserScope}
                       </p>
                       <p className={styles.resetConfirmText}>
-                        Copied replay links still work. Your Google account is unaffected.
+                        {t.linksScope}
                       </p>
                     </>
                   ) : (
@@ -865,7 +879,7 @@ export function ProfileRoute() {
                         }}
                         type="button"
                       >
-                        <span className="uiActionLabel">Cancel</span>
+                        <span className="uiActionLabel">{t.cancel}</span>
                       </button>
                     </div>
                     {signedIn && confirmingProfileAction === "reset" ? (
@@ -877,7 +891,7 @@ export function ProfileRoute() {
                         }}
                         type="button"
                       >
-                        <Icon name="trash" /><span className="uiActionLabel">Delete cloud data…</span>
+                        <Icon name="trash" /><span className="uiActionLabel">{t.deleteAction}</span>
                       </button>
                     ) : null}
                   </div>
@@ -893,7 +907,7 @@ export function ProfileRoute() {
                   type="button"
                 >
                   <Icon className="uiIconDesktop" name="reset" />
-                  <span className="uiActionLabel">{signedIn ? "Reset private data" : "Reset profile"}</span>
+                  <span className="uiActionLabel">{signedIn ? t.resetPrivateData : t.resetProfile}</span>
                 </button>
               )}
             </section>
@@ -902,8 +916,8 @@ export function ProfileRoute() {
 
         <section className={styles.recordPanel}>
           <div className={styles.recordHeader}>
-            <div role="tablist" aria-label="Profile sections" className={styles.recordTabs}>
-              {([['games', 'My games'], ['saved', 'Saved replays'], ['public', 'Public profile']] as const).map(([tab, label]) =>
+            <div role="tablist" aria-label={t.sections} className={styles.recordTabs}>
+              {([['games', t.myGames], ['saved', t.savedReplays], ['public', t.publicProfile]] as const).map(([tab, label]) =>
                 <button key={tab} id={`${tab}-tab`} type="button" role="tab" aria-selected={activeTab === tab}
                   aria-controls={`${tab}-records`} tabIndex={activeTab === tab ? 0 : -1}
                   className={`uiAction ${activeTab === tab ? 'uiActionSecondary' : 'uiActionNeutral'}`}
@@ -929,19 +943,19 @@ export function ProfileRoute() {
           ) : <div className={styles.summaryGrid}>
             <article className={styles.summaryTile}>
               <span className={styles.summaryValue}>{stats.matches}</span>
-              <span className={styles.summaryLabel}>Games</span>
+              <span className={styles.summaryLabel}>{st.games}</span>
             </article>
             <article className={styles.summaryTile}>
               <span className={styles.summaryValue}>{stats.wins}</span>
-              <span className={styles.summaryLabel}>Wins</span>
+              <span className={styles.summaryLabel}>{st.wins}</span>
             </article>
             <article className={styles.summaryTile}>
               <span className={styles.summaryValue}>{stats.losses}</span>
-              <span className={styles.summaryLabel}>Losses</span>
+              <span className={styles.summaryLabel}>{st.losses}</span>
             </article>
             <article className={styles.summaryTile}>
               <span className={styles.summaryValue}>{stats.draws}</span>
-              <span className={styles.summaryLabel}>Draws</span>
+              <span className={styles.summaryLabel}>{st.draws}</span>
             </article>
           </div>}
           <div
@@ -952,10 +966,10 @@ export function ProfileRoute() {
           >
             {history.length > 0 ? (
               <>
-              <span className={styles.historyHeadLabel}>Board</span>
-              <span className={styles.historyHeadLabel}>Result / Opponent</span>
-              <span className={styles.historyHeadLabel}>Game</span>
-              <span className={styles.historyHeadLabel}>Played</span>
+              <span className={styles.historyHeadLabel}>{t.board}</span>
+              <span className={styles.historyHeadLabel}>{t.resultAndOpponent}</span>
+              <span className={styles.historyHeadLabel}>{t.game}</span>
+              <span className={styles.historyHeadLabel}>{t.played}</span>
               <span className={styles.historyHeadSpacer} />
               </>
             ) : null}
@@ -978,14 +992,14 @@ export function ProfileRoute() {
             ) : historyStatus?.notice ? null : (
               <div className={styles.historyEmpty}>
                 <div className={styles.historyEmptyCopy}>
-                  <p className={styles.historyEmptyTitle}>{stats.matches ? "No replays available" : "No games yet"}</p>
+                  <p className={styles.historyEmptyTitle}>{stats.matches ? t.noReplay : t.noGames}</p>
                   <p className={styles.historyEmptyText}>
-                    Finish a game to replay it here.
+                    {t.emptyHint}
                   </p>
                 </div>
                 <Link className="uiAction uiActionPrimary" to="/match/local">
                   <Icon className="uiIconDesktop" name="play" />
-                  <span className="uiActionLabel">Play a game</span>
+                  <span className="uiActionLabel">{t.playGame}</span>
                 </Link>
               </div>
             )}
@@ -999,7 +1013,7 @@ export function ProfileRoute() {
                 }}
                 type="button"
               >
-                <span className="uiActionLabel">Show more</span>
+                <span className="uiActionLabel">{t.more}</span>
               </button>
             ) : null}
           </div>

@@ -36,7 +36,7 @@ interface FinishedLocalMatch {
 }
 
 export interface LocalMatchState {
-  botError: string | null;
+  botError: "illegalMove" | "moveFailed" | null;
   cells: CellStone[][];
   counterThreatEvidenceCells: CellPosition[];
   counterThreatMoves: CellPosition[];
@@ -480,7 +480,7 @@ export function createLocalMatchStore(
 
         if (!move || !board.isLegal(move.row, move.col)) {
           updateState(get().moves, false);
-          set({ botError: "The bot could not make a legal move. Choose Retry bot." });
+          set({ botError: "illegalMove" });
           return;
         }
 
@@ -489,7 +489,7 @@ export function createLocalMatchStore(
         if (activeToken === requestToken) {
           console.error("[local_match_store] bot move failed", error);
           updateState(get().moves, false);
-          set({ botError: "The bot could not finish its move. Choose Retry bot." });
+          set({ botError: "moveFailed" });
         }
       }
     };

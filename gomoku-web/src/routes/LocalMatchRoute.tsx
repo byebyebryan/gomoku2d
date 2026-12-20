@@ -3,14 +3,14 @@ import { Link, useLocation, useNavigationType, useSearchParams } from "react-rou
 import { useStore } from "zustand";
 import { createStore } from "zustand/vanilla";
 
+import { useMessages } from "../i18n/Language";
+import { match } from "../i18n/match";
 import { buildLocalMatchBoardModel } from "../board/board_model";
 import { Board } from "../components/Board/Board";
 import { useDocumentTitle } from "../app/useDocumentTitle";
 import {
   DEFAULT_BOT_CONFIG,
-  botConfigSummary,
   botPlayerName,
-  botLabel,
 } from "../core/bot_config";
 import {
   ensureLocalMatchSession,
@@ -20,11 +20,10 @@ import { canUndoLocalMatch, type LocalMatchState } from "../game/local_match_sto
 import type { CellPosition } from "../game/types";
 import { localProfileStore } from "../profile/local_profile_store";
 import type { BoardHintSettings } from "../profile/profile_settings";
-import { variantLabel } from "../replay/local_replay";
+import { game } from "../i18n/game";
 import { Icon } from "../ui/Icon";
 import { confirmLocalMatchReplacement } from "./confirm_local_match_replacement";
 import { sourceReplayToken } from "./source_replay_navigation";
-
 import styles from "./LocalMatchRoute.module.css";
 
 const MOBILE_TOUCH_QUERY =
@@ -74,30 +73,31 @@ const loadingMatchStore = createStore<LocalMatchState>(() => ({
 }));
 
 function statusLabel(
+  t: typeof match.en,
   state: Pick<LocalMatchState, "botError" | "currentPlayer" | "pendingBotMove" | "players" | "status">,
 ): string {
   if (state.status === "black_won" || state.status === "white_won") {
     const winningStone = state.status === "black_won" ? "black" : "white";
     const winner = state.players.find((player) => player.stone === winningStone);
-    return `${winner?.name ?? winningStone} wins`;
+    return t.win(winner?.name ?? winningStone, winningStone);
   }
   if (state.status === "draw") {
-    return "Draw";
+    return t.draw;
   }
   if (state.pendingBotMove) {
-    return "Thinking";
+    return t.thinking;
   }
   if (state.botError) {
-    return "Bot paused";
+    return t.paused;
   }
 
-  return `${state.players[state.currentPlayer - 1]?.name ?? "Unknown"} to move`;
+  return t.turn(state.players[state.currentPlayer - 1]);
 }
 
-function clockLabel(ms: number): string {
+function clockLabel(ms: number, t: typeof match.en): string {
   const safeMs = Math.max(0, Math.floor(ms));
   if (safeMs < 60_000) {
-    return `${(safeMs / 1000).toFixed(1)}s`;
+    return t.seconds((safeMs / 1000).toFixed(1));
   }
 
   const totalSeconds = Math.floor(safeMs / 1000);
@@ -107,6 +107,7 @@ function clockLabel(ms: number): string {
 }
 
 function ActiveTurnClock({ startedAtMs }: { startedAtMs: number }) {
+  const t = useMessages(match);
   const [nowMs, setNowMs] = useState(Date.now);
 
   useEffect(() => {
@@ -115,7 +116,7 @@ function ActiveTurnClock({ startedAtMs }: { startedAtMs: number }) {
     return () => window.clearInterval(timer);
   }, [startedAtMs]);
 
-  return <span className={styles.playerTurnClock}>+{clockLabel(nowMs - startedAtMs)}</span>;
+  return <span className={styles.playerTurnClock}>+{clockLabel(nowMs - startedAtMs, t)}</span>;
 }
 
 function setupChanged(state: Pick<
@@ -127,9 +128,10 @@ function setupChanged(state: Pick<
 }
 
 function nextSetupLabel(
+  g: typeof game.en,
   state: Pick<LocalMatchState, "selectedBotConfig" | "selectedVariant">,
 ): string {
-  return `${variantLabel(state.selectedVariant)} · ${botLabel(state.selectedBotConfig)}`;
+  return `${g.variant(state.selectedVariant)} · ${g.difficulty(state.selectedBotConfig)}`;
 }
 
 function visibleBoardHints(
@@ -176,7 +178,9 @@ function visibleBoardHints(
 }
 
 export function LocalMatchRoute() {
-  useDocumentTitle("Local game");
+  const t = useMessages(match);
+  const g = useMessages(game);
+  useDocumentTitle(t.title);
 
   const location = useLocation();
   const navigationType = useNavigationType();
@@ -243,7 +247,7 @@ export function LocalMatchRoute() {
   }, [location, navigationType, sourceReplay]);
 
   if (!matchStore) {
-    return <main className={styles.page}>Loading match…</main>;
+    return <main className={styles.page}>{t.loading}</main>;
   }
 
   const humanToMove =
@@ -303,35 +307,35 @@ export function LocalMatchRoute() {
     <main className={styles.page}>
       <header className={styles.header}>
         <div className={styles.headerCopy}>
-          <p className="uiPageEyebrow">Solo play</p>
-          <h1 className={styles.title} ref={matchHeading} tabIndex={-1}>Local game</h1>
+          <p className="uiPageEyebrow">{t.solo}</p>
+          <h1 className={styles.title} ref={matchHeading} tabIndex={-1}>{t.title}</h1>
         </div>
         <div className={styles.headerActions}>
           {state.status === "playing" && <button
-            aria-label="New game"
+            aria-label={t.newGame}
             className="uiAction uiActionPrimary"
             onClick={() => {
-              if (!confirmLocalMatchReplacement()) return;
+              if (!confirmLocalMatchReplacement(t.replaceGame)) return;
               resetTouchCandidate();
               state.startNewMatch();
             }}
-            title="Start a new game"
+            title={t.newTitle}
             type="button"
           >
             <Icon className="uiIconDesktop" name="plus" />
-            <span className="uiActionLabel">New game</span>
+            <span className="uiActionLabel">{t.newGame}</span>
           </button>}
-          <Link aria-label="Profile" className="uiAction uiActionSecondary" to="/profile">
+          <Link aria-label={t.profile} className="uiAction uiActionSecondary" to="/profile">
             <Icon className="uiIconDesktop" name="profile" />
-            <span className="uiActionLabel">Profile</span>
+            <span className="uiActionLabel">{t.profile}</span>
           </Link>
-          <Link aria-label="Settings" className="uiAction uiActionSecondary" to="/settings">
+          <Link aria-label={t.settings} className="uiAction uiActionSecondary" to="/settings">
             <Icon className="uiIconDesktop" name="settings" />
-            <span className="uiActionLabel">Settings</span>
+            <span className="uiActionLabel">{t.settings}</span>
           </Link>
-          <Link aria-label="Home" className="uiAction uiActionNeutral" to="/">
+          <Link aria-label={t.home} className="uiAction uiActionNeutral" to="/">
             <Icon className="uiIconDesktop" name="home" />
-            <span className="uiActionLabel">Home</span>
+            <span className="uiActionLabel">{t.home}</span>
           </Link>
         </div>
       </header>
@@ -345,41 +349,41 @@ export function LocalMatchRoute() {
           <section
             className={`${styles.hudSection} ${styles.statusSection} ${state.status !== "playing" ? styles.finishedStatus : ""}`}
           >
-            <p className="uiSectionLabel">Status</p>
+            <p className="uiSectionLabel">{t.status}</p>
             <p className={styles.statusText} data-testid="match-status">
-              {statusLabel(state)}
+              {statusLabel(t, state)}
             </p>
           </section>
 
           <div className="uiDivider" />
 
           <section className={`${styles.hudSection} ${styles.matchSection}`}>
-            <p className={`uiSectionLabel ${styles.matchLabel}`}>Game</p>
+            <p className={`uiSectionLabel ${styles.matchLabel}`}>{t.game}</p>
             <div className={styles.metaRows}>
               <div className={styles.metaRow}>
-                <span className={styles.metaLabel}>Rule</span>
+                <span className={styles.metaLabel}>{t.rule}</span>
                 <span className={styles.metaValue} data-testid="match-rule">
-                  {variantLabel(state.currentVariant)}
+                  {g.variant(state.currentVariant)}
                 </span>
               </div>
               <div className={styles.metaRow}>
-                <span className={styles.metaLabel}>Bot</span>
+                <span className={styles.metaLabel}>{t.bot}</span>
                 <span className={`${styles.metaValue} ${styles.botValue}`} data-testid="match-bot">
-                  <span>{botLabel(state.currentBotConfig)}</span>
-                  <span className={styles.botSpec}>{botConfigSummary(state.currentBotConfig)}</span>
+                  <span>{g.difficulty(state.currentBotConfig)}</span>
+                  <span className={styles.botSpec}>{g.summary(state.currentBotConfig)}</span>
                 </span>
               </div>
               {setupChanged(state) ? (
                 <p className={styles.pendingText}>
-                  Next game · {nextSetupLabel(state)}
+                  {t.next} {nextSetupLabel(g, state)}
                 </p>
               ) : null}
               <div className={`${styles.metaRow} ${styles.moveRow}`} data-testid="match-move-count">
-                <span className={styles.metaLabel}>Move</span>{" "}
+                <span className={styles.metaLabel}>{t.move}</span>{" "}
                 <span className={styles.metaValue}>{state.moves.length}</span>
               </div>
               <Link className="uiAction uiActionNeutral" to="/guide/">
-                <Icon name="help" /><span className="uiActionLabel">Guide</span>
+                <Icon name="help" /><span className="uiActionLabel">{t.guide}</span>
               </Link>
             </div>
 
@@ -402,9 +406,9 @@ export function LocalMatchRoute() {
                   >
                     <div className={styles.playerCopy}>
                       <div className={styles.playerHead}>
-                        <h2 className={styles.playerName}>{player.name}</h2>
+                        <h2 className={styles.playerName}>{player.kind === "bot" ? g.opponent(state.currentBotConfig) : player.name}</h2>
                         <span
-                          aria-label={player.kind === "human" ? "Player" : "Bot"}
+                          aria-label={player.kind === "human" ? t.player : t.bot}
                           className={styles.playerKindIcon}
                           role="img"
                         >
@@ -412,7 +416,7 @@ export function LocalMatchRoute() {
                         </span>
                       </div>
                       <p className={styles.playerClock} data-testid={`player-clock-${player.stone}`}>
-                        <span>{clockLabel(state.playerClockMs[index] ?? 0)}</span>
+                        <span>{clockLabel(state.playerClockMs[index] ?? 0, t)}</span>
                         {state.status === "playing" && state.currentPlayer === index + 1 ? (
                           <ActiveTurnClock startedAtMs={state.turnStartedAtMs} />
                         ) : null}
@@ -428,11 +432,11 @@ export function LocalMatchRoute() {
           <div className="uiDivider" />
 
           <section className={`${styles.hudSection} ${styles.actionSection}`}>
-            {state.botError ? <p className={styles.pendingText} role="alert">{state.botError}</p> : null}
+            {state.botError ? <p className={styles.pendingText} role="alert">{t[state.botError]}</p> : null}
             <div className={styles.matchActions}>
               {state.botError ? (
                 <button className="uiAction uiActionPrimary" onClick={state.retryBotMove} type="button">
-                  <span className="uiActionLabel">Retry bot</span>
+                  <span className="uiActionLabel">{t.retryBot}</span>
                 </button>
               ) : null}
               {compactTouchMode && state.status === "playing" ? (
@@ -448,7 +452,7 @@ export function LocalMatchRoute() {
                   }}
                   type="button"
                 >
-                  <span className="uiActionLabel">Place</span>
+                  <span className="uiActionLabel">{t.place}</span>
                 </button>
               ) : null}
               {state.status !== "playing" && (
@@ -458,26 +462,26 @@ export function LocalMatchRoute() {
                     advanceRound();
                     matchHeading.current?.focus();
                   }}
-                  aria-description="Swap colors and play again."
-                  title="Swap colors and play again"
+                  aria-description={t.swap}
+                  title={t.swapTitle}
                   type="button"
                 >
                   <Icon className="uiIconDesktop" name="plus" />
-                  <span className="uiActionLabel">Next round</span>
+                  <span className="uiActionLabel">{t.nextRound}</span>
                 </button>
               )}
               {state.status !== "playing" && latestReplayId ? (
                 <Link
-                  aria-label={state.status === "draw" ? "Replay" : "Analyze"}
+                  aria-label={state.status === "draw" ? t.replay : t.analyze}
                   className="uiAction uiActionSecondary"
                   to={`/replay/${latestReplayId}`}
                 >
                   <Icon className="uiIconDesktop" name="replay" />
-                  <span className="uiActionLabel">{state.status === "draw" ? "Replay" : "Analyze"}</span>
+                  <span className="uiActionLabel">{state.status === "draw" ? t.replay : t.analyze}</span>
                 </Link>
               ) : null}
               <button
-                aria-label="Undo"
+                aria-label={t.undo}
                 className="uiAction uiActionNeutral"
                 disabled={!canUndoLocalMatch(state)}
                 onClick={() => {
@@ -487,7 +491,7 @@ export function LocalMatchRoute() {
                 type="button"
               >
                 <Icon className="uiIconDesktop" name="undo" />
-                <span className="uiActionLabel">Undo</span>
+                <span className="uiActionLabel">{t.undo}</span>
               </button>
               {sourceReplay && (
                 <Link
@@ -497,7 +501,7 @@ export function LocalMatchRoute() {
                   state={sourceReplay.state}
                 >
                   <Icon name="back" />
-                  <span className="uiActionLabel">Back to replay</span>
+                  <span className="uiActionLabel">{t.returnToSource}</span>
                 </Link>
               )}
             </div>

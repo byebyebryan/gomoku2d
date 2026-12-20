@@ -116,6 +116,28 @@ When cloud sync is enabled, it should extend these flows rather than replace
 them. Local profile-to-cloud promotion copies finished local matches into private cloud
 history while leaving the local copies on-device.
 
+## Interface language
+
+Home and Settings offer **English** and **简体中文**. Settings also offers
+**Use browser language**. Match uses Settings and Back to game. Both trips
+with and without a language change dismiss an unplaced touch selection.
+Replay, Profile, public players, Rules and Guide expose the destination
+language directly. Home and Settings list every registered language.
+Compact controls show a single destination with two choices and a native
+list with three or more. The browser can select only a base language.
+An authored variant inherits the base language for speech, dates and
+numbers. Switching in place preserves the open panel, draft,
+selected move and running playback. The language of a received replay
+belongs to the reader.
+
+With no valid override, walk the browser's language list in order. Choose
+English for English, Simplified Chinese for explicit Hans or scriptless
+Chinese in China or Singapore. Bare Chinese also selects Simplified unless
+a Traditional Chinese preference was skipped earlier. Skip Hant, scriptless
+TW/HK/MO, malformed and unsupported entries. Explicit script takes priority
+over region. Fall back to English. See the [local data model](../backend/data_model.md#interface-language)
+for persistence. Developer pages and policy bodies remain in English.
+
 ## Screen contracts
 
 ### Home (`/`)

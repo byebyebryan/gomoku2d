@@ -1,4 +1,4 @@
-import { matchHistoryCanImport, type MatchHistory, type MatchSummaryIdentity } from "../match/match_history";
+import { matchHistoryCanImport, type MatchHistory, type MatchSummaryIdentity, type MatchSummaryOutcome } from "../match/match_history";
 import {
   matchUserSide,
   savedMatchPlayers,
@@ -20,9 +20,9 @@ export function playerSideForMatch(match: SavedMatchV2, identity: MatchSummaryId
     ?? null;
 }
 
-export function playerResultForMatch(match: SavedMatchV2, identity: MatchSummaryIdentity): "Win" | "Loss" | "Draw" {
-  if (match.status === "draw") return "Draw";
-  return savedMatchWinningSide(match) === playerSideForMatch(match, identity) ? "Win" : "Loss";
+export function playerResultForMatch(match: SavedMatchV2, identity: MatchSummaryIdentity): MatchSummaryOutcome {
+  if (match.status === "draw") return "draw";
+  return savedMatchWinningSide(match) === playerSideForMatch(match, identity) ? "win" : "loss";
 }
 
 /** The same aggregate powers My games and an explicitly shared public snapshot. */
@@ -41,8 +41,8 @@ export function playerStatsFromHistory(input: {
     replayIds.add(match.id);
     totals.matches += 1;
     const result = playerResultForMatch(match, input.identity);
-    if (result === "Win") totals.wins += 1;
-    else if (result === "Loss") totals.losses += 1;
+    if (result === "win") totals.wins += 1;
+    else if (result === "loss") totals.losses += 1;
     else totals.draws += 1;
   }
   if (!input.sourceHistory) return totals;

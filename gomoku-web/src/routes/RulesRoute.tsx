@@ -1,10 +1,11 @@
 import { Link } from "react-router-dom";
 
+import { LanguagePicker, useMessages } from "../i18n/Language";
+import { rules } from "../i18n/rules";
 import { useDocumentTitle } from "../app/useDocumentTitle";
 import type { BoardOverlay, BoardViewModel } from "../board/board_model";
 import { Board } from "../components/Board/Board";
 import type { CellStone } from "../game/types";
-
 import styles from "./RulesRoute.module.css";
 
 type RuleCell =
@@ -119,7 +120,8 @@ const ILLEGAL_BRANCH_AFTER: RuleCell[][] = [
 ];
 
 export function RulesRoute() {
-  useDocumentTitle("Rules");
+  const t = useMessages(rules);
+  useDocumentTitle(t.rules);
 
   return (
     <main className={styles.page}>
@@ -127,18 +129,19 @@ export function RulesRoute() {
         <header className={styles.hero}>
           <div className={styles.headerRow}>
             <div>
-              <p className="uiPageEyebrow">How to play</p>
-              <h1 className={styles.title}>Rules</h1>
+              <p className="uiPageEyebrow">{t.lead}</p>
+              <h1 className={styles.title}>{t.rules}</h1>
             </div>
-            <nav className={styles.links} aria-label="Rules links">
+            <nav className={styles.links} aria-label={t.links}>
+              <LanguagePicker />
               <Link className="uiAction uiActionNeutral" to="/">
-                <span className="uiActionLabel">Home</span>
+                <span className="uiActionLabel">{t.home}</span>
               </Link>
               <Link className="uiAction uiActionNeutral" to="/guide/">
-                <span className="uiActionLabel">Guide</span>
+                <span className="uiActionLabel">{t.guide}</span>
               </Link>
               <Link className="uiAction uiActionPrimary" to="/match/local">
-                <span className="uiActionLabel">Play</span>
+                <span className="uiActionLabel">{t.play}</span>
               </Link>
             </nav>
           </div>
@@ -147,80 +150,75 @@ export function RulesRoute() {
         <div className={styles.content}>
           <section className={`${styles.panel} ${styles.freestylePanel}`}>
             <div className={styles.sectionIntro}>
-              <p className="uiSectionLabel">Freestyle</p>
-              <h2>Five in a row</h2>
+              <p className="uiSectionLabel">{t.freestyle}</p>
+              <h2>{t.five}</h2>
             </div>
             <div className={styles.freestyleBody}>
               <RuleDiagram
-                label="Black wins with five stones in a horizontal line."
+                label={t.fiveAlt}
                 model={ruleModelFromCells(FREESTYLE_FIVE)}
               />
               <p>
-                Black goes first. Take turns placing one stone on an empty intersection.
-                In Freestyle, win by lining up five or more stones across, down or diagonally.
+                {t.intro}
               </p>
             </div>
           </section>
 
           <section className={`${styles.panel} ${styles.renjuPanel}`}>
             <div className={styles.sectionIntro}>
-              <p className="uiSectionLabel">Renju</p>
-              <h2>Which moves can Black play?</h2>
+              <p className="uiSectionLabel">{t.renju}</p>
+              <h2>{t.blackMoves}</h2>
               <p>
-                White wins with five or more. Black wins with exactly five.
-                Otherwise Black can’t make an overline (six or more), a double-four or a double-three.
+                {t.limits}
               </p>
               <p className={styles.note}>
-                Gomoku2D blocks forbidden moves and skips tournament openings.
-                These diagrams show the top-left corner of the board. The board continues to
-                the right and below. Unrelated stones are left out.
+                {t.note}
               </p>
             </div>
             <RuleFramePanel
-              label="Renju forbidden move examples"
+              label={t.forbidden}
               frames={[
                 {
-                  label: "Overline",
-                  alt: "Four black stones in a row, a forbidden gap, then one more black stone.",
-                  description: "Filling the gap would make six in a row.",
+                  id: "overline", label: t.overline,
+                  alt: t.overlineAlt,
+                  description: t.overlineText,
                   model: ruleModelFromCells(RENJU_OVERLINE),
                 },
                 {
-                  label: "Double-four",
-                  alt: "The marked intersection joins two groups of three black stones.",
-                  description: "Black would make a horizontal four and a vertical four.",
+                  id: "four", label: t.four,
+                  alt: t.fourAlt,
+                  description: t.fourText,
                   model: ruleModelFromCells(RENJU_DOUBLE_FOUR),
                 },
                 {
-                  label: "Double-three",
-                  alt: "Two black stones lie to the left of the mark and two lie diagonally below it.",
-                  description: "Black would make two threes that can each grow into an open four.",
+                  id: "three", label: t.three,
+                  alt: t.threeAlt,
+                  description: t.threeText,
                   model: ruleModelFromCells(RENJU_DOUBLE_THREE),
                 },
               ]}
             />
             <article className={`${styles.renjuInsert} ${styles.legalThreatInsert}`}>
               <RuleDiagram
-                label="The green mark gives Black a horizontal four and a vertical three."
+                label={t.fourThreeAlt}
                 model={ruleModelFromCells(RENJU_LEGAL_FOUR_THREE)}
               />
               <div>
-                <h3>4+3 combo</h3>
+                <h3>{t.fourThree}</h3>
                 <p>
-                  Black can make a four and a three in the same move. This combination is legal.
+                  {t.legal}
                 </p>
               </div>
             </article>
             <article className={`${styles.renjuInsert} ${styles.trapInsert}`}>
               <RuleDiagram
-                label="Four white stones in a row. Black occupies one end and the other is forbidden for Black."
+                label={t.trapAlt}
                 model={ruleModelFromCells(RENJU_FORBIDDEN_BLOCK_TRAP)}
               />
               <div>
-                <h3>Trap</h3>
+                <h3>{t.trap}</h3>
                 <p>
-                  White can win on the right. Blocking there would give Black a double-three,
-                  so Black can’t play there.
+                  {t.trapText}
                 </p>
               </div>
             </article>
@@ -228,37 +226,34 @@ export function RulesRoute() {
 
           <section className={`${styles.panel} ${styles.threatPanel}`}>
             <div className={styles.sectionIntro}>
-              <p className="uiSectionLabel">Renju threats</p>
-              <h2>Only real threats count.</h2>
+              <p className="uiSectionLabel">{t.threats}</p>
+              <h2>{t.real}</h2>
               <p>
-                A four needs a way to reach exactly five. A three must be able to grow
-                into an open four, with a winning move at either end. The move that
-                makes the open four must itself be legal.
+                {t.definition}
               </p>
               <p className={styles.note}>
-                Count both threats even if White has a stronger one.
-                In each example below, can Black play at the question mark?
+                {t.quiz}
               </p>
             </div>
             <div className={styles.complexThreatGrid}>
               <RuleSequenceExample
-                label="Blocked branch"
+                label={t.blocked}
                 frames={[
-                  { label: "Question", alt: "Can Black play between two black stones and a white stone on the right?", model: ruleModelFromCells(BOXED_BRANCH) },
-                  { label: "Result", alt: "Black makes a diagonal three. White blocks the horizontal line.", model: ruleModelFromCells(BOXED_BRANCH_AFTER) },
+                  { id: "before", label: t.before, alt: t.blockedQuestion, model: ruleModelFromCells(BOXED_BRANCH) },
+                  { id: "after", label: t.after, alt: t.blockedResult, model: ruleModelFromCells(BOXED_BRANCH_AFTER) },
                 ]}
-                title="Blocked branch"
-                text="Yes. White blocks the right end, so the horizontal three can’t become an open four. Only the diagonal three counts."
+                title={t.blocked}
+                text={t.blockedText}
                 tone="quiet"
               />
               <RuleSequenceExample
-                label="Forbidden continuation"
+                label={t.forbiddenNext}
                 frames={[
-                  { label: "Question", alt: "Can Black join the horizontal pair and the diagonal pair near the left edge?", model: ruleModelFromCells(ILLEGAL_BRANCH) },
-                  { label: "Result", alt: "Black plays at D3. Extending to E3 would make a forbidden double-four.", model: ruleModelFromCells(ILLEGAL_BRANCH_AFTER) },
+                  { id: "before", label: t.before, alt: t.forbiddenQuestion, model: ruleModelFromCells(ILLEGAL_BRANCH) },
+                  { id: "after", label: t.after, alt: t.forbiddenResult, model: ruleModelFromCells(ILLEGAL_BRANCH_AFTER) },
                 ]}
-                title="Forbidden continuation"
-                text="Yes. Extending left would hit the edge of the board. Extending right is forbidden. Only the diagonal three counts."
+                title={t.forbiddenNext}
+                text={t.forbiddenText}
                 tone="quiet"
               />
             </div>
@@ -278,6 +273,7 @@ function RuleDiagram({ label, model }: { label: string; model: BoardViewModel })
 }
 
 interface RuleFrame {
+  id: string;
   label: string;
   alt: string;
   model: BoardViewModel;
@@ -294,7 +290,7 @@ function RuleFramePanel({
     <article className={`${styles.example} ${styles.sequenceExample} ${styles.quietExample} ${styles.frameOnlyExample}`}>
       <div className={`${styles.frameGrid} ${styles.tripleFrameGrid}`} aria-label={label} role="group">
         {frames.map((frame) => (
-          <div key={frame.label} className={styles.frame}>
+          <div key={frame.id} className={styles.frame}>
             <RuleDiagram label={frame.alt} model={frame.model} />
             <p className={styles.frameLabel}>{frame.label}</p>
             <p>{frame.description}</p>
@@ -324,7 +320,7 @@ function RuleSequenceExample({
     <article className={`${styles.example} ${styles.sequenceExample} ${toneClass}`}>
       <div className={styles.frameGrid} aria-label={label} role="group">
         {frames.map((frame) => (
-          <div key={frame.label} className={styles.frame}>
+          <div key={frame.id} className={styles.frame}>
             <RuleDiagram label={frame.alt} model={frame.model} />
             <p className={styles.frameLabel}>{frame.label}</p>
           </div>

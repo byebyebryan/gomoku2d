@@ -1,6 +1,7 @@
 .page {
   display: grid;
   height: 100dvh;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr);
   padding: 24px;
   gap: 18px;
@@ -173,6 +174,10 @@
   overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+}
+
+.playerName:lang(zh-Hans) {
+  line-height: 1.45;
 }
 
 .playerKindIcon {
@@ -415,8 +420,15 @@
   color: var(--text-muted);
 }
 
+.page:has(> .notFound) {
+  grid-template-rows: auto;
+  overflow: auto;
+}
+
 .notFound {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
   justify-items: start;
   gap: 16px;
   width: min(560px, 100%);
@@ -532,6 +544,7 @@
   .header {
     align-items: center;
     flex-direction: row;
+    flex-wrap: wrap;
     gap: 12px;
   }
 
@@ -552,19 +565,16 @@
     line-height: 1;
   }
 
+  /* Public replays also have a return action. Let the row wrap when
+     enlarged text leaves too little room for all four controls. */
   .headerActions {
-    display: grid;
-    grid-auto-columns: 42px;
-    grid-auto-flow: column;
     gap: 6px;
     width: auto;
-  }
-
-  .headerActionsWithReturn {
-    grid-auto-columns: max-content 42px 42px;
+    max-width: 100%;
   }
 
   .headerActions :global(.uiAction) {
+    flex: none;
     width: 42px;
     min-height: 42px;
     min-width: 42px;

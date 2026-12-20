@@ -1,11 +1,50 @@
-import { Suspense, lazy } from "react";
+import { Component, Suspense, lazy, type ReactNode } from "react";
 import { matchRoutes, useLocation } from "react-router-dom";
+
+import { LanguageNotice, LanguagePicker, LanguageProvider, useMessages } from "../i18n/Language";
+import { shell } from "../i18n/shell";
+import { PageLoading } from "./PageLoading";
+import { useDocumentTitle } from "./useDocumentTitle";
+import styles from "./App.module.css";
 
 const PlayerApp = lazy(async () => ({ default: (await import("./PlayerApp")).PlayerApp }));
 const DeveloperApp = lazy(async () => ({
   default: (await import("../developer/DeveloperApp")).DeveloperApp,
 }));
 const publicRoutes = [{ path: "/dev/*" }, { path: "/lab/*" }, { path: "/visuals/*" }];
+
+function Recovery() {
+  const t = useMessages(shell);
+  useDocumentTitle(t.unavailable);
+  return (
+    <main className={styles.recovery}>
+      <h1>{t.unavailable}</h1>
+      <p>{t.recovery}</p>
+      <div>
+        <button className="uiAction uiActionPrimary" onClick={() => window.location.reload()} type="button">{t.reload}</button>
+        <a className="uiAction uiActionNeutral" href={import.meta.env.BASE_URL}>{t.home}</a>
+      </div>
+      <LanguagePicker />
+      <LanguageNotice />
+    </main>
+  );
+}
+
+class PageRecovery extends Component<{ pathname: string; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  componentDidUpdate(previous: Readonly<{ pathname: string }>) {
+    if (this.state.failed && previous.pathname !== this.props.pathname) this.setState({ failed: false });
+  }
+
+  render() {
+    return this.state.failed ? <Recovery /> : this.props.children;
+  }
+}
 
 // Keep this entry free of game/cloud/profile imports. Unmounting the player UI
 // unsubscribes controllers; their singleton stores and in-flight promises survive.
@@ -14,8 +53,14 @@ export function App() {
   const { pathname } = useLocation();
   const developer = matchRoutes(publicRoutes, { pathname }) !== null;
   return (
-    <Suspense fallback={<main aria-busy="true">Loading…</main>}>
-      {developer ? <DeveloperApp /> : <PlayerApp />}
-    </Suspense>
+    <LanguageProvider player={!developer}>
+      <Suspense fallback={<PageLoading />}>
+        {developer ? <DeveloperApp /> : (
+          <PageRecovery pathname={pathname}>
+            <PlayerApp />
+          </PageRecovery>
+        )}
+      </Suspense>
+    </LanguageProvider>
   );
 }

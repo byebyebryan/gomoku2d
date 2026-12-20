@@ -177,6 +177,7 @@ async function waitForPosition(page, move) {
 
 async function captureReadmeGifs(browser) {
   const context = await browser.newContext({
+    locale: "en-US",
     viewport: readmeOnly ? { width: 1440, height: 1080 } : { width: 1280, height: 800 },
     deviceScaleFactor: 1,
     reducedMotion: readmeOnly ? "reduce" : "no-preference",

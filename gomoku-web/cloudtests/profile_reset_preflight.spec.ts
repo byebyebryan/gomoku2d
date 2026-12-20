@@ -33,7 +33,10 @@ test("unreadable device replay cache blocks private reset before the cloud libra
   await expect(page.getByRole("button", { name: "Sign out", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Reset private data", exact: true }).click();
   await page.getByRole("button", { name: "Reset", exact: true }).click();
-  await expect(page.getByRole("alert")).toHaveText("Replay library cache is not valid JSON.");
+  await expect(page.getByRole("alert")).toHaveText(
+    "The replay library on this device couldn’t be updated. Check Saved replays before retrying the reset.",
+  );
+  await expect(page.getByRole("alert")).not.toContainText("JSON");
 
   const libraryAfter = await readLibrary();
   const profileAfter = await readProfile(uid);

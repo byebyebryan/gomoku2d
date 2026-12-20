@@ -1,18 +1,19 @@
 import { useStore } from "zustand";
 
+import { useMessages } from "../i18n/Language";
+import { home } from "../i18n/home";
 import { localPersistenceStore } from "./local_profile_store";
 import styles from "./LocalPersistenceNotice.module.css";
 
 export function LocalPersistenceNotice() {
+  const t = useMessages(home);
   const available = useStore(localPersistenceStore, (state) => state.available);
   const reason = useStore(localPersistenceStore, (state) => state.reason);
   if (available) return null;
 
   return (
     <p className={styles.notice} role="status">
-      {reason === "changed"
-        ? "Saved data changed in another tab. New history and settings in this tab will only stay for this session unless synced to your account."
-        : "Local saves are unavailable. You can keep playing, but new history and settings will only stay for this session unless synced to your account."}
+      {reason === "changed" ? t.changed : t.noStorage}
     </p>
   );
 }

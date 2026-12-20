@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 
+import { useMessages } from "../i18n/Language";
+import { review } from "../i18n/review";
 import type { PrivateLibraryEntry } from "../cloud/sharing_private";
-import { replayPositionLabel } from "../replay/local_replay";
+import { game } from "../i18n/game";
+import type { LanguageId } from "../i18n/locale";
 import { decodePortableReplay } from "../replay/portable_replay_codec";
 import { Icon } from "../ui/Icon";
 import styles from "./ReplayLibraryPanel.module.css";
@@ -24,9 +27,9 @@ function reviewReplay(entry: PrivateLibraryEntry) {
   }
 }
 
-export function replayReviewTitle(entry: PrivateLibraryEntry): string {
+export function replayReviewTitle(entry: PrivateLibraryEntry, languageId: LanguageId): string {
   const replay = reviewReplay(entry);
-  return replay ? `${replay.black.name} · ${replay.white.name} · ${replay.moves.length} moves` : "Replay unavailable";
+  return replay ? `${replay.black.name} · ${replay.white.name} · ${game[languageId].moveCount(replay.moves.length)}` : review[languageId].unavailable;
 }
 
 function Version({ entry, source, choice, selected, disabled, onChoose, title }: {
@@ -38,16 +41,18 @@ function Version({ entry, source, choice, selected, disabled, onChoose, title }:
   onChoose: (choice: ReplayReviewChoice) => void;
   title: string;
 }) {
+  const t = useMessages(review);
+  const g = useMessages(game);
   const { metadata } = entry;
   const replay = reviewReplay(entry);
   return <div className={`${styles.reviewVersion} ${selected ? styles.reviewSelected : ""}`}>
     <p className="uiSectionLabel">{source}</p>
-    <strong>{metadata.title || "Untitled"}</strong>
-    <p className={styles.reviewNote}>{metadata.note || "No note"}</p>
-    <small>{replay ? replayPositionLabel(metadata.opening_ply, replay.moves.length) : "Position unavailable"}</small>
+    <strong>{metadata.title || t.untitled}</strong>
+    <p className={styles.reviewNote}>{metadata.note || t.noNote}</p>
+    <small>{replay ? g.position(metadata.opening_ply, replay.moves.length) : t.unavailablePosition}</small>
     <button className={`uiAction ${selected ? "uiActionAccent" : "uiActionNeutral"}`} type="button"
-      aria-pressed={selected} aria-label={`Keep ${source.toLowerCase()} details for ${title}`}
-      disabled={disabled} onClick={() => onChoose(choice)}>Keep {source.toLowerCase()} details</button>
+      aria-pressed={selected} aria-label={t.keepTitle(source, title)}
+      disabled={disabled} onClick={() => onChoose(choice)}>{t.keep(source)}</button>
   </div>;
 }
 
@@ -58,27 +63,28 @@ export function ReplayLibraryReview({ kind, rows, busy, onCancel, onApply }: {
   onCancel: () => void;
   onApply: (choices: Record<string, ReplayReviewChoice>) => void;
 }) {
+  const t = useMessages(review);
   const [choices, setChoices] = useState<Record<string, ReplayReviewChoice>>({});
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => { heading.current?.focus(); }, []);
   const isImport = kind === "import";
-  const localLabel = isImport ? "Account" : "Device";
-  const incomingLabel = isImport ? "Guest" : "Account";
+  const localLabel = isImport ? t.accountSource : t.device;
+  const incomingLabel = isImport ? t.guestSource : t.accountSource;
   const localOnly = rows.filter((row) => row.local && !row.incoming);
   const incomingOnly = rows.filter((row) => row.incoming && !row.local);
   const conflicts = rows.filter((row) => row.conflict);
   const disabled = busy || conflicts.some((row) => choices[row.fingerprint] === undefined);
 
-  return <section className={styles.conflict} aria-label={isImport ? "Review guest copies" : "Review library changes"}>
-    <h3 ref={heading} tabIndex={-1}>{isImport ? "Review guest copies" : "Review library changes"}</h3>
-    {conflicts.length > 0 && <p>Choose one version of the title, note and opening position for each replay.</p>}
-    {isImport && incomingOnly.length > 0 && <p>Copies go into your account. The guest originals stay in this browser.</p>}
-    {isImport && incomingOnly.length === 0 && conflicts.length === 0 && <p>These replays are already in your account.</p>}
-    {!isImport && (localOnly.length > 0 || incomingOnly.length > 0) && <p>Merging can bring back replays you removed from one list.</p>}
+  return <section className={styles.conflict} aria-label={isImport ? t.guestReview : t.changes}>
+    <h3 ref={heading} tabIndex={-1}>{isImport ? t.guestReview : t.changes}</h3>
+    {conflicts.length > 0 && <p>{t.choose}</p>}
+    {isImport && incomingOnly.length > 0 && <p>{t.copy}</p>}
+    {isImport && incomingOnly.length === 0 && conflicts.length === 0 && <p>{t.existing}</p>}
+    {!isImport && (localOnly.length > 0 || incomingOnly.length > 0) && <p>{t.restore}</p>}
     {(incomingOnly.length > 0 || (!isImport && localOnly.length > 0)) && <details>
       <summary>{isImport
-        ? `New copies (${incomingOnly.length})`
-        : `Only on this device (${localOnly.length}) · Only in your account (${incomingOnly.length})`}</summary>
+        ? t.newCopies(incomingOnly.length)
+        : t.diff(localOnly.length, incomingOnly.length)}</summary>
       <ul className={styles.reviewAdditions}>
         {[...(!isImport ? localOnly : []), ...incomingOnly].map((row) =>
           <li key={row.fingerprint}>{row.title} · {row.local ? localLabel : incomingLabel}</li>)}
@@ -97,9 +103,9 @@ export function ReplayLibraryReview({ kind, rows, busy, onCancel, onApply }: {
     </article>)}
     <div className={styles.actions}>
       <button className="uiAction uiActionPrimary" type="button" disabled={disabled} onClick={() => onApply(choices)}>
-        <Icon name={isImport ? "copy" : "sync"} />{isImport ? "Copy reviewed replays" : "Merge reviewed replays"}
+        <Icon name={isImport ? "copy" : "sync"} />{isImport ? t.copyReviewed : t.merge}
       </button>
-      <button className="uiAction uiActionNeutral" type="button" disabled={busy} onClick={onCancel}>Cancel</button>
+      <button className="uiAction uiActionNeutral" type="button" disabled={busy} onClick={onCancel}>{t.cancel}</button>
     </div>
   </section>;
 }

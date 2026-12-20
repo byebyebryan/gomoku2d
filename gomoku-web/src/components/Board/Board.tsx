@@ -1,9 +1,10 @@
 import { useEffect, useId, useRef, useState } from "react";
 import * as Phaser from "phaser";
 
+import { useMessages } from "../../i18n/Language";
+import { board } from "../../i18n/board";
 import { BoardScene, type BoardSceneState } from "../../board/board_scene";
 import type { BoardOverlay, BoardViewModel } from "../../board/board_model";
-
 import styles from "./Board.module.css";
 
 export interface BoardProps {
@@ -35,6 +36,7 @@ function fitBoardViewport(width: number, height: number): { width: number; heigh
 }
 
 export function Board(props: BoardProps) {
+  const t = useMessages(board);
   const frameRef = useRef<HTMLDivElement | null>(null);
   const hostRef = useRef<HTMLDivElement | null>(null);
   const gameRef = useRef<Phaser.Game | null>(null);
@@ -46,10 +48,10 @@ export function Board(props: BoardProps) {
   const cellRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const model = props.model;
   const interactive = model.interaction.kind === "play" && model.interaction.interactive;
-  const sideToMove = model.position.currentPlayer === 1 ? "Black" : "White";
+  const sideToMove = model.position.currentPlayer === 1 ? t.black : t.white;
   const positionStatus = model.position.status === "playing"
-    ? props.botThinking ? `${sideToMove} is thinking.` : `${sideToMove} to move.`
-    : model.position.status === "draw" ? "Draw." : model.position.status === "black_won" ? "Black wins." : "White wins.";
+    ? props.botThinking ? t.thinking(sideToMove) : t.turn(sideToMove)
+    : t[model.position.status];
 
   useEffect(() => {
     if (!frameRef.current || !hostRef.current) {
@@ -192,23 +194,23 @@ export function Board(props: BoardProps) {
         {!props.decorative && (
           <>
             <span className={styles.screenReaderText} id={instructionsId}>
-              Use arrow keys to explore the board. Home and End move to the ends of a row.
+              {t.navigate}
               {model.interaction.kind === "play"
                 ? model.position.status === "playing"
-                  ? " Enter or Space places a stone on your turn."
-                  : " Game finished. Choose Next round to swap colors and play again."
-                : " This board is read only."}
+                  ? t.place
+                  : t.finished
+                : t.readOnly}
             </span>
             <span className={styles.screenReaderText} role="status"
               aria-live={props.announcePosition === false ? "off" : "polite"} aria-atomic="true">
               {positionStatus} {model.position.lastMove
-                ? `Last move ${cellNotation(model.position.lastMove.row, model.position.lastMove.col)}.`
-                : "Board empty."}
+                ? t.last(cellNotation(model.position.lastMove.row, model.position.lastMove.col))
+                : t.emptyBoard}
             </span>
             <div
               aria-colcount={model.boardSize}
               aria-describedby={instructionsId}
-              aria-label="Gomoku board"
+              aria-label={t.board}
               aria-readonly={!interactive}
               aria-rowcount={model.boardSize}
               className={styles.keyboardGrid}
@@ -223,13 +225,17 @@ export function Board(props: BoardProps) {
                     const placeable = interactive && stone === null && !forbidden;
                     const annotations = model.overlays
                       .filter((overlay) => overlay.cell.row === rowIndex && overlay.cell.col === colIndex)
-                      .map(overlayDescription)
+                      .map((overlay) => overlayDescription(overlay, t))
                       .filter(Boolean);
                     return (
                       <button
                         aria-colindex={colIndex + 1}
                         aria-disabled={!placeable}
-                        aria-label={`${cellNotation(rowIndex, colIndex)}: ${stone === null ? "empty" : stone === 0 ? "Black stone" : "White stone"}${forbidden ? ", forbidden" : ""}${annotations.length ? `, ${annotations.join(", ")}` : ""}`}
+                        aria-label={t.cell(
+                          cellNotation(rowIndex, colIndex),
+                          stone === null ? t.empty : stone === 0 ? t.blackStone : t.whiteStone,
+                          forbidden ? [t.forbidden, ...annotations] : annotations,
+                        )}
                         className={styles.keyboardCell}
                         key={colIndex}
                         onClick={() => {
@@ -274,22 +280,18 @@ function cellNotation(row: number, col: number): string {
   return `${String.fromCharCode(65 + col)}${row + 1}`;
 }
 
-function overlayDescription(overlay: BoardOverlay): string {
+function overlayDescription(overlay: BoardOverlay, t: typeof board.en): string {
   if (overlay.kind === "analysis") {
-    if (overlay.marker === "escape") return "confirmed escape";
-    return (overlay.marker ?? overlay.highlight ?? "").replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase();
+    const role = overlay.marker ?? overlay.highlight;
+    if (role === "immediateThreat") return t.analysisImmediate;
+    if (role === "imminentThreat") return t.analysisImminent;
+    return role ? t[role] : "";
   }
   if (overlay.kind === "hint" || overlay.kind === "evidence") {
-    const label = {
-      winning: "winning move",
-      immediateThreat: "must-block threat",
-      imminentThreat: "forcing-three response",
-      counterThreat: "counter threat",
-    }[overlay.role];
-    return overlay.kind === "evidence" ? `${label} evidence` : label;
+    const label = t[overlay.role];
+    return overlay.kind === "evidence" ? t.evidence(label) : label;
   }
-  if (overlay.kind === "nextReplayMove") return "next replay move";
-  if (overlay.kind === "winningLine") return "winning line";
+  if (overlay.kind === "nextReplayMove" || overlay.kind === "winningLine") return t[overlay.kind];
   return "";
 }
 

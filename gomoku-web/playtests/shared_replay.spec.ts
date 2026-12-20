@@ -35,6 +35,24 @@ test("shared replay loads directly, preserves names and position, and never impo
   expect(databaseRequests).toEqual([]);
 });
 
+test("public replay controls fit with enlarged text in either language", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 900 });
+  await page.goto(sharedLink().replace("/#", "/?fromUid=alice-public&fromPage=2#"));
+  await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+  const header = page.locator("main > header");
+  const checkRow = async (back: string, profile: string, home: string) => {
+    await expect(header.getByRole("button", { name: back })).toBeInViewport({ ratio: 1 });
+    await expect(header.getByRole("link", { name: profile })).toBeInViewport({ ratio: 1 });
+    await expect(header.getByRole("link", { name: home })).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  };
+  await checkRow("Return to public profile", "My profile", "Home");
+  await header.getByRole("button", { name: "简体中文" }).click();
+  await checkRow("返回公开主页", "我的", "首页");
+  await header.getByRole("button", { name: "返回公开主页" }).click();
+  await expect(page).toHaveURL(/\/player\/\?id=alice-public&page=2$/);
+});
+
 test("share preview controls exported names and has a usable clipboard fallback", async ({ page }, testInfo) => {
   await page.goto(sharedLink());
   await page.getByRole("button", { name: "Share replay", exact: true }).click();
@@ -130,3 +148,27 @@ for (const [label, link] of [
     await expect(page.getByRole("button", { name: "Share replay", exact: true })).toHaveCount(0);
   });
 }
+
+test("the link preview preserves literal names and the original aliases in either language", async ({ page }) => {
+  for (const [black, white] of [["Black", "访客"], ["Guest", "Normal Bot"]]) {
+    await page.goto(sharedLink({ b: { k: "h", n: black, u: "alice-public" }, w: { k: "h", n: white } }));
+    await page.getByRole("button", { name: "Share replay", exact: true }).click();
+    const original = await page.getByLabel("Replay link", { exact: true }).inputValue();
+    await page.getByRole("button", { name: "简体中文" }).click();
+    const preview = page.getByRole("group", { name: "链接预览" });
+    await expect(preview).toContainText(black);
+    await expect(preview).toContainText(white);
+    const link = page.getByLabel("棋谱链接", { exact: true });
+    await expect(link).toHaveValue(original);
+    await page.getByRole("button", { name: "用代称" }).click();
+    await expect(preview).toContainText("Player 1");
+    await expect(preview).toContainText("Player 2");
+    const generic = await link.inputValue();
+    const json = JSON.parse(Buffer.from(new URL(generic).hash.slice("#g2r1=".length), "base64url").toString());
+    expect(json.b).toEqual({ k: "h", n: "Player 1" });
+    expect(json.w).toEqual({ k: "h", n: "Player 2" });
+    await page.getByRole("button", { name: "English" }).click();
+    await expect(page.getByLabel("Replay link", { exact: true })).toHaveValue(generic);
+    await page.getByRole("button", { name: "Back to replay", exact: true }).click();
+  }
+});

@@ -1,3 +1,6 @@
+import type { GameVariant } from "../core/bot_protocol";
+import type { MatchSummaryOutcome } from "../match/match_history";
+import type { Locale } from "../i18n/locale";
 import type { PublicCatalogEntry, PublicCatalogPageSnapshot } from "../cloud/sharing_common";
 import { decodePortableReplay } from "../replay/portable_replay_codec";
 import type { ReplayThumbnailPosition } from "../replay/replay_thumbnail";
@@ -8,8 +11,8 @@ export interface PublicGameDetails {
   canReplay: boolean;
   moves: number | null;
   opponent: string | null;
-  result: "Win" | "Loss" | "Draw" | null;
-  rule: "Freestyle" | "Renju" | null;
+  result: MatchSummaryOutcome | null;
+  rule: GameVariant | null;
   position: ReplayThumbnailPosition | null;
 }
 
@@ -40,11 +43,11 @@ export function publicGameDetails(entry: PublicCatalogEntry, publisherUid: strin
   const publisherSide = publisherSides[0]!;
   const opponent = replay[publisherSide === "black" ? "white" : "black"];
   const result = status === "draw"
-    ? "Draw"
+    ? "draw"
     : status === `${publisherSide}_won`
-      ? "Win"
+      ? "win"
       : status === `${publisherSide === "black" ? "white" : "black"}_won`
-        ? "Loss"
+        ? "loss"
         : null;
 
   return {
@@ -52,7 +55,7 @@ export function publicGameDetails(entry: PublicCatalogEntry, publisherUid: strin
     moves: replay.moves.length,
     opponent: opponent.name,
     result,
-    rule: replay.ruleset === "renju" ? "Renju" : "Freestyle",
+    rule: replay.ruleset,
     position,
   };
 }
@@ -105,9 +108,9 @@ export function publicLogicalPageEntries(
   return entries;
 }
 
-export function publicProfileDateLabel(timestamp: string): string {
+export function publicProfileDateLabel(timestamp: string, locale: Locale, noDate: string): string {
   const date = new Date(timestamp);
   return Number.isFinite(date.getTime())
-    ? date.toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" })
-    : "Date unavailable";
+    ? date.toLocaleDateString(locale, { month: "long", day: "numeric", year: "numeric" })
+    : noDate;
 }

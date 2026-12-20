@@ -1,10 +1,11 @@
-import { Component, Suspense, lazy, type ReactNode } from "react";
+import { Suspense, lazy } from "react";
 import { matchRoutes, Navigate, Route, Routes, useLocation } from "react-router-dom";
 
+import { LanguageNotice } from "../i18n/Language";
+import { PageLoading } from "./PageLoading";
 import { CloudAuthController, CloudSessionController } from "../cloud/CloudSessionController";
 import { HomeRoute } from "../routes/HomeRoute";
 import { LocalPersistenceNotice } from "../profile/LocalPersistenceNotice";
-
 import styles from "./App.module.css";
 
 const standaloneRoutes = [{ path: "/replay/shared" }, { path: "/player" }];
@@ -27,8 +28,6 @@ const PublicPlayerRoute = lazy(async () => ({
 const SettingsRoute = lazy(async () => ({
   default: (await import("../routes/SettingsRoute")).SettingsRoute,
 }));
-
-
 const RulesRoute = lazy(async () => ({
   default: (await import("../routes/RulesRoute")).RulesRoute,
 }));
@@ -39,28 +38,6 @@ const PolicyRoute = lazy(async () => ({
   default: (await import("../routes/PolicyRoute")).PolicyRoute,
 }));
 
-class PageRecovery extends Component<{ children: ReactNode }, { failed: boolean }> {
-  state = { failed: false };
-
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-
-  render() {
-    if (!this.state.failed) return this.props.children;
-    return (
-      <main className={styles.recovery}>
-        <h1>Page unavailable</h1>
-        <p>Reload to try again, or return Home.</p>
-        <div>
-          <button className="uiAction uiActionPrimary" onClick={() => window.location.reload()} type="button">Reload</button>
-          <a className="uiAction uiActionNeutral" href={import.meta.env.BASE_URL}>Home</a>
-        </div>
-      </main>
-    );
-  }
-}
-
 export function PlayerApp() {
   const { pathname } = useLocation();
   const standalone = matchRoutes(standaloneRoutes, { pathname }) !== null;
@@ -68,96 +45,93 @@ export function PlayerApp() {
     <div className={styles.app}>
       <CloudAuthController />
       {!standalone && <CloudSessionController />}
+      <LanguageNotice />
       <LocalPersistenceNotice />
       <div className={styles.content}>
-        <PageRecovery>
-          <Routes>
-            <Route path="/" element={<HomeRoute />} />
-            <Route
-              path="/match/local"
-              element={
-                <Suspense fallback={<main className={styles.loading}>Loading match…</main>}>
-                  <LocalMatchRoute />
-                </Suspense>
-              }
-            />
-            <Route
-              path="/settings"
-              element={
-                <Suspense fallback={<main className={styles.loading}>Loading settings…</main>}>
-                  <SettingsRoute />
-                </Suspense>
-              }
-            />
-            <Route
-              path="/profile"
-              element={
-                <Suspense fallback={<main className={styles.loading}>Loading profile…</main>}>
-                  <ProfileRoute />
-                </Suspense>
-              }
-            />
-            <Route
-              path="/player"
-              element={
-                <Suspense fallback={<main className={styles.loading}>Loading public profile…</main>}>
-                  <PublicPlayerRoute />
-                </Suspense>
-              }
-            />
-            <Route
-              path="/replay/shared"
-              element={
-                <Suspense fallback={<main className={styles.loading}>Loading shared replay…</main>}>
-                  <SharedReplayRoute />
-                </Suspense>
-              }
-            />
-            <Route
-              path="/replay/:matchId"
-              element={
-                <Suspense fallback={<main className={styles.loading}>Loading replay…</main>}>
-                  <ReplayRoute />
-                </Suspense>
-              }
-            />
-
-
-            <Route
-              path="/rules/*"
-              element={
-                <Suspense fallback={<main className={styles.loading}>Loading page…</main>}>
-                  <RulesRoute />
-                </Suspense>
-              }
-            />
-            <Route
-              path="/guide/*"
-              element={
-                <Suspense fallback={<main className={styles.loading}>Loading page…</main>}>
-                  <GuideRoute />
-                </Suspense>
-              }
-            />
-            <Route
-              path="/privacy/*"
-              element={
-                <Suspense fallback={<main className={styles.loading}>Loading page…</main>}>
-                  <PolicyRoute kind="privacy" />
-                </Suspense>
-              }
-            />
-            <Route
-              path="/terms/*"
-              element={
-                <Suspense fallback={<main className={styles.loading}>Loading page…</main>}>
-                  <PolicyRoute kind="terms" />
-                </Suspense>
-              }
-            />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </PageRecovery>
+        <Routes>
+          <Route path="/" element={<HomeRoute />} />
+          <Route
+            path="/match/local"
+            element={
+              <Suspense fallback={<PageLoading message="loadingMatch" />}>
+                <LocalMatchRoute />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/settings"
+            element={
+              <Suspense fallback={<PageLoading message="loadingSettings" />}>
+                <SettingsRoute />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/profile"
+            element={
+              <Suspense fallback={<PageLoading message="loadingProfile" />}>
+                <ProfileRoute />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/player"
+            element={
+              <Suspense fallback={<PageLoading message="loadingPublic" />}>
+                <PublicPlayerRoute />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/replay/shared"
+            element={
+              <Suspense fallback={<PageLoading message="loadingShared" />}>
+                <SharedReplayRoute />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/replay/:matchId"
+            element={
+              <Suspense fallback={<PageLoading message="loadingReplay" />}>
+                <ReplayRoute />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/rules/*"
+            element={
+              <Suspense fallback={<PageLoading message="loadingPage" />}>
+                <RulesRoute />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/guide/*"
+            element={
+              <Suspense fallback={<PageLoading message="loadingPage" />}>
+                <GuideRoute />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/privacy/*"
+            element={
+              <Suspense fallback={<PageLoading message="loadingPage" />}>
+                <PolicyRoute kind="privacy" />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/terms/*"
+            element={
+              <Suspense fallback={<PageLoading message="loadingPage" />}>
+                <PolicyRoute kind="terms" />
+              </Suspense>
+            }
+          />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
       </div>
     </div>
   );

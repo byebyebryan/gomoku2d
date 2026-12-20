@@ -29,6 +29,8 @@ export interface LibrarySyncUser {
   revision: number | null;
   status: "idle" | "loading" | "pending" | "syncing" | "synced" | "conflict" | "error";
   error: string | null;
+  /** The cloud write succeeded but local reconciliation still needs review. */
+  cloudCommitted?: boolean;
   hasIncoming: boolean;
   incoming: PrivateLibrarySnapshot | null;
   requiresBaseVerification: boolean;
@@ -92,7 +94,7 @@ export function createReplayLibrarySync(options: {
   const lifecycleVersion = (uid: string) => lifecycles.get(uid) ?? 0;
   const state = (uid: string) => store.getState().users[uid] ?? EMPTY_LIBRARY_SYNC;
   const patch = (uid: string, value: Partial<LibrarySyncUser>) => store.setState((current) => ({
-    users: { ...current.users, [uid]: { ...state(uid), ...value } },
+    users: { ...current.users, [uid]: { ...state(uid), cloudCommitted: false, ...value } },
   }));
   const captureAuthUser = (uid: string): CloudAuthUser | null => {
     const auth = cloudAuthStore.getState();
@@ -230,14 +232,14 @@ export function createReplayLibrarySync(options: {
         } catch (error) {
           if (!requestCurrent(uid, request, authUser)) return;
           patch(uid, { loaded: true, revision: saved.revision, status: "pending",
-            error: `Cloud save completed at revision ${saved.revision}, but this device could not record that base: ${message(error)}`,
+            cloudCommitted: true, error: `Cloud save completed at revision ${saved.revision}, but this device could not record that base: ${message(error)}`,
             hasIncoming: false, incoming: null, requiresBaseVerification: true });
         }
         return;
       }
 
       patch(uid, { loaded: true, revision: saved.revision, status: "conflict",
-        error: "Cloud save completed, but newer local edits arrived while it was pending. Review them against the saved cloud copy.",
+        cloudCommitted: true, error: "Cloud save completed, but newer local edits arrived while it was pending. Review them against the saved cloud copy.",
         hasIncoming: true, incoming: saved, requiresBaseVerification: false });
     } catch (error) {
       if (requestCurrent(uid, request, authUser)) {
@@ -322,7 +324,7 @@ export function createReplayLibrarySync(options: {
     } catch (error) {
       if (canContinue()) {
         patch(uid, { loaded: true, revision: saved.revision, status: "conflict",
-          error: `Cloud save completed. This device kept its own copies: ${message(error)}`,
+          cloudCommitted: true, error: `Cloud save completed. This device kept its own copies: ${message(error)}`,
           hasIncoming: true, incoming: saved, requiresBaseVerification: false });
       }
       return saved;

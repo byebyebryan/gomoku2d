@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type ComponentProps } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useStore } from "zustand";
 
+import { LanguagePicker, useMessages } from "../i18n/Language";
+import { listing } from "../i18n/listing";
 import { useDocumentTitle } from "../app/useDocumentTitle";
 import { cloudAuthStore, type CloudAuthUser } from "../cloud/auth_store";
 import {
@@ -37,9 +39,12 @@ interface LoadedPublication {
   openingPly: number;
 }
 
+type ListingIssue = "invalidLink" | "incompleteLink" | "profileOff" | "gamesChanged"
+  | "incompleteList" | "removed" | "mismatch" | "loadFailed";
+
 type EditRouteState =
   | { uid: string; sessionUser: CloudAuthUser; status: "loading" }
-  | { uid: string; sessionUser: CloudAuthUser; status: "error"; message: string }
+  | { uid: string; sessionUser: CloudAuthUser; status: "error"; issue: ListingIssue }
   | ({ status: "ready" } & LoadedPublication);
 
 function validPageId(search: string): number | null {
@@ -67,7 +72,7 @@ function publishedReplayEditReturnFromState(
 }
 
 export function PublishedReplayEditRoute({ fingerprint }: { fingerprint: string }) {
-  useDocumentTitle("Edit listing");
+  const t = useMessages(listing);
   const location = useLocation();
   const navigate = useNavigate();
   const auth = useStore(cloudAuthStore);
@@ -118,12 +123,15 @@ export function PublishedReplayEditRoute({ fingerprint }: { fingerprint: string 
       setRouteState(null);
       return () => { cancelled = true; };
     }
+    const fail = (issue: ListingIssue) => {
+      if (isCurrent()) setRouteState({ uid, sessionUser: sessionUser!, status: "error", issue });
+    };
     if (!/^[A-Za-z0-9_-]{43}$/.test(fingerprint)) {
-      setRouteState({ uid, sessionUser: sessionUser!, status: "error", message: "This edit link is invalid. Open the game from your public profile." });
+      fail("invalidLink");
       return () => { cancelled = true; };
     }
     if (pageId === null) {
-      setRouteState({ uid, sessionUser: sessionUser!, status: "error", message: "This edit link is incomplete. Open the game from your public profile." });
+      fail("incompleteLink");
       return () => { cancelled = true; };
     }
 
@@ -136,23 +144,23 @@ export function PublishedReplayEditRoute({ fingerprint }: { fingerprint: string 
         ]);
         if (!isCurrent()) return;
         if (!profile?.enabled || profile.uid !== uid) {
-          throw new SharingConflictError("This public profile is off or unavailable. Check your public profile before editing.");
+          return fail("profileOff");
         }
         if (!page || page.uid !== uid || page.pageId !== pageId || page.generation !== profile.generation) {
-          throw new SharingConflictError("Your published games have changed. Reload your public profile before editing.");
+          return fail("gamesChanged");
         }
         if (profile.catalogPageCounts !== null && page.entries.length !== profile.catalogPageCounts[pageId]) {
-          throw new SharingConflictError("Your list of published games is incomplete. Reload your public profile before editing.");
+          return fail("incompleteList");
         }
         const entry = page.entries.find((candidate) => candidate.fingerprint === fingerprint);
         if (!entry) {
-          throw new SharingConflictError("This listing was removed. To put it back, publish the replay again.");
+          return fail("removed");
         }
         const validated = decodePortableReplay(entry.payload);
         const actualFingerprint = await portableReplayFingerprint(validated);
         if (!isCurrent()) return;
         if (actualFingerprint !== fingerprint) {
-          throw new SharingConflictError("This replay doesn’t match the listing. Reopen it from your public profile.");
+          return fail("mismatch");
         }
         const openingPly = validated.replay.viewPly ?? validated.replay.moves.length;
         const match = portableReplaySavedMatch(validated, fingerprint, new Date().toISOString());
@@ -167,8 +175,8 @@ export function PublishedReplayEditRoute({ fingerprint }: { fingerprint: string 
           replay: validated.replay,
           openingPly,
         });
-      } catch (error) {
-        if (isCurrent()) setRouteState({ uid, sessionUser: sessionUser!, status: "error", message: error instanceof SharingConflictError ? error.message : "We couldn’t load this listing. Try again." });
+      } catch {
+        fail("loadFailed");
       }
     })();
 
@@ -176,10 +184,12 @@ export function PublishedReplayEditRoute({ fingerprint }: { fingerprint: string 
   }, [auth.user, fingerprint, pageId, reloadKey, sessionUser, uid]);
 
   const visible = routeState?.uid === uid && routeState.sessionUser === sessionUser ? routeState : null;
+  useDocumentTitle(visible?.status === "ready" ? t.analysis : t.edit);
   if (!uid) return <main className={styles.page}><section className={`${styles.notFound} uiPanel`}>
-    <h1>{auth.status === "loading" ? "Checking account" : "Sign in to edit this listing"}</h1>
-    <p>{auth.status === "loading" ? "Checking which account is signed in…" : "Use the account that published this game. Open Public profile and choose Edit."}</p>
-    <Link className="uiAction uiActionSecondary" to="/profile?tab=public">Public profile</Link>
+    <LanguagePicker />
+    <h1>{auth.status === "loading" ? t.checking : t.signInToEdit}</h1>
+    <p>{auth.status === "loading" ? t.loadingAccount : t.instructions}</p>
+    <Link className="uiAction uiActionSecondary" to="/profile?tab=public">{t.publicProfile}</Link>
   </section></main>;
 
   if (visible?.status === "ready") {
@@ -187,7 +197,7 @@ export function PublishedReplayEditRoute({ fingerprint }: { fingerprint: string 
     const details: NonNullable<ComponentProps<typeof ReplayViewer>["details"]> = {
       kind: "public",
       value: { title: publication.entry.title, note: "", opening_ply: publication.openingPly },
-      returnLabel: "Published games",
+      returnLabel: t.publishedGames,
       onCancel: returnToManager,
       onSave: async (draft: PrivateReplayMetadata) => {
         const current = cloudAuthStore.getState();
@@ -233,17 +243,18 @@ export function PublishedReplayEditRoute({ fingerprint }: { fingerprint: string 
       source={publication.replay}
       fingerprint={fingerprint}
       publishEligible={false}
-      contextLabel="Published game"
+      contextLabel={t.published}
       details={details} />;
   }
 
-  const error = visible?.status === "error" ? visible.message : null;
+  const error = visible?.status === "error" ? t[visible.issue] : null;
   return <main className={styles.page}><section className={`${styles.notFound} uiPanel`}>
-    <h1>{error ? "Listing unavailable" : "Loading listing"}</h1>
-    <p>{error ?? "Checking your account and published games."}</p>
+    <LanguagePicker />
+    <h1>{error ? t.unavailableListing : t.loading}</h1>
+    <p>{error ?? t.checkingGames}</p>
     <div>
-      {error && <button className="uiAction uiActionPrimary" type="button" onClick={() => setReloadKey((key) => key + 1)}>Try again</button>}
-      <button className="uiAction uiActionSecondary" type="button" onClick={returnToManager}>Public profile</button>
+      {error && <button className="uiAction uiActionPrimary" type="button" onClick={() => setReloadKey((key) => key + 1)}>{t.again}</button>}
+      <button className="uiAction uiActionSecondary" type="button" onClick={returnToManager}>{t.publicProfile}</button>
     </div>
   </section></main>;
 }

@@ -106,6 +106,12 @@
   -webkit-line-clamp: 2;
 }
 
+.playerName:not([title]) {
+  display: block;
+  overflow: visible;
+  font-size: 1.6rem;
+}
+
 .playerName:focus {
   outline: none;
 }

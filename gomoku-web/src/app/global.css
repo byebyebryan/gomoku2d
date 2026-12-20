@@ -52,6 +52,7 @@
   --scroll-track: #242620;
   --scroll-thumb: #6b6a6a;
   --scroll-thumb-hover: #a6a6a0;
+  --font-language: system-ui, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
   --font-body: "PixelOperator", "Trebuchet MS", sans-serif;
   --font-display: "PixelOperatorBold", "PixelOperator", "Trebuchet MS", sans-serif;
   --type-label: 1.08rem;
@@ -360,4 +361,40 @@ select:focus-visible {
   .uiIconDesktop {
     display: inline-flex;
   }
+}
+
+/* Keep the pixel wordmark and board sprites. Han text needs more leading
+   than the Latin bitmap face, particularly in the compact controls. */
+:root:lang(zh-Hans) {
+  --font-body: var(--font-language);
+  --font-display: var(--font-language);
+  --type-label: 1rem;
+  --type-body: 1.05rem;
+  --type-meta: 0.95rem;
+  --type-quiet: 0.91rem;
+  --type-value: 1.15rem;
+}
+
+:lang(zh-Hans):is(.uiAction, .uiActionLabel, .uiSegment, .uiSectionLabel, .uiPageEyebrow) {
+  font-weight: 600;
+  letter-spacing: normal;
+  line-height: 1.35;
+  text-transform: none;
+}
+
+:lang(zh-Hans):is(.uiAction, .uiSegment) {
+  padding-inline: 10px;
+}
+
+:lang(zh-Hans):is(h1, h2, h3, p, label, summary, dt, dd, button, span, li, input, textarea) {
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+:lang(zh-Hans):is(h1, h2, h3, p, li, dt, dd) {
+  line-height: 1.45;
+}
+
+:lang(zh-Hans):is(h1, h2, h3) {
+  line-height: 1.23;
 }

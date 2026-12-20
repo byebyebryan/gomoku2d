@@ -364,6 +364,20 @@ queried directly and should not be indexed. The repo-level
 `firestore.indexes.json` disables single-field indexes for those embedded
 profile history fields.
 
+## Interface language
+
+`gomoku2d.ui-language.v1` stores a browser-only language pack ID.
+Version 0.8.0 recognizes `en` and `zh-Hans`. A variant can have its own
+ID and share a base locale. A deliberate selection writes the ID.
+Choosing **Use browser language** removes only this key. Missing or unrecognized values fall back to browser detection
+without a write. A failed change applies in memory until reload. Other open
+tabs retain their current selection. Profile reset, sign-out and cloud
+deletion leave it alone. Clearing site data removes it.
+
+The preference is outside local and cloud profiles, saved games, libraries,
+share URLs and public records. Recorded names, portable aliases and typed
+text keep their original values.
+
 ## Local Profile History
 
 Current local history lives in browser `localStorage` under

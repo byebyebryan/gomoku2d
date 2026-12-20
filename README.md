@@ -131,6 +131,11 @@ and step back from the last stone. Replay Analysis shows when White can force
 a win and when White has won. The [release record](docs/archive/v0_7_2_release.md)
 covers the deployed build, browser checks and remaining acceptance limits.
 
+The [v0.8.0 candidate](docs/working/v0_8_0_internationalization_plan.md)
+adds English and 简体中文 to play, review, Rules, Guide and profile screens.
+In a local build choose a language on Home or in Settings. A shared replay
+uses the recipient's language and keeps the original moves and names.
+
 [Published releases](https://github.com/byebyebryan/gomoku2d/releases/latest) ·
 [v0.7.2 changelog](CHANGELOG.md#072---2026-12-18) ·
 [Roadmap](docs/reference/product/roadmap.md)

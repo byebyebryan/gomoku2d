@@ -3,6 +3,8 @@ import { doc, runTransaction, type Firestore } from "firebase/firestore";
 import type { CloudAuthUser } from "./auth_store";
 import { cloudProfileFromDocument, type CloudProfile, type CloudProfileDocument } from "./cloud_profile";
 
+export class CloudSnapshotConflict extends Error {}
+
 function snapshotState(profile: CloudProfile): string {
   // Server timestamps are not known exactly in a just-written client snapshot.
   // Compare every field a normal snapshot can replace, plus the reset barrier.
@@ -33,7 +35,7 @@ export async function writeCloudSnapshot(
     if (!current.exists() || snapshotState(cloudProfileFromDocument(
       user, expected.settings, current.data() as CloudProfileDocument,
     )) !== snapshotState(expected)) {
-      throw new Error("Cloud profile changed on another device. Reload this page before syncing again.");
+      throw new CloudSnapshotConflict("Cloud profile changed on another device. Reload this page before syncing again.");
     }
     transaction.set(ref, patch, { merge: true });
   });

@@ -7,6 +7,7 @@ export default defineConfig({
   outputDir: "test-results/browser",
   timeout: 30_000,
   use: {
+    locale: "en-US",
     baseURL,
     headless: true,
     screenshot: "only-on-failure",

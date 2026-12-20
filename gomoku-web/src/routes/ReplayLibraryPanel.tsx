@@ -2,11 +2,15 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useStore } from "zustand";
 
+import { useLanguageId, useLocale, useMessages } from "../i18n/Language";
+import { library } from "../i18n/library";
 import { cloudAuthStore } from "../cloud/auth_store";
-import { replayPositionLabel, replayRowTitles } from "../replay/local_replay";
+import { game } from "../i18n/game";
+import { SharingConflictError } from "../cloud/sharing_common";
+import { replayRowTitles } from "../replay/local_replay";
 import { decodePortableReplay } from "../replay/portable_replay_codec";
 import type { PortableReplayV1 } from "../replay/portable_replay";
-import { currentReplayLibraryOwner, replayLibraryStore } from "../replay/replay_library_store";
+import { currentReplayLibraryOwner, LibraryActionError, replayLibraryStore } from "../replay/replay_library_store";
 import {
   commitReplayLibraryMerge, EMPTY_LIBRARY_SYNC, planReplayLibraryMerge, replayLibrarySync,
   type LibrarySyncUser, type ReplayLibraryMergePlan,
@@ -23,6 +27,15 @@ import {
 } from "./saved_replay_navigation";
 import styles from "./ReplayLibraryPanel.module.css";
 
+type LibraryIssue = LibraryActionError["issue"] | "saveFailed" | "removeFailed" | "removeSyncFailed"
+  | "conflict" | "cloudFailed" | "reviewFailed";
+
+function useStorageIssue() {
+  return useStore(replayLibraryStore, (state) => !state.storageError ? null
+    : state.readOnly ? "readOnly" : state.quotaExceeded ? "quota"
+    : state.sessionOnly ? "deviceFailed" : "cleanupFailed");
+}
+
 function useOwner() {
   useStore(cloudAuthStore, (state) => state.status);
   useStore(cloudAuthStore, (state) => state.user?.uid);
@@ -34,66 +47,70 @@ export function SaveReplayButton({ replay, fingerprint, moveIndex }: {
   fingerprint: string;
   moveIndex?: number;
 }) {
+  const t = useMessages(library);
   const owner = useOwner();
   const authStatus = useStore(cloudAuthStore, (state) => state.status);
   const bucket = useStore(replayLibraryStore, (state) => state.owners[owner]);
-  const storageError = useStore(replayLibraryStore, (state) => state.storageError);
+  const storageError = useStorageIssue();
   const readOnly = useStore(replayLibraryStore, (state) => state.readOnly);
   const volatile = useStore(replayLibraryStore, (state) => state.sessionOnly);
   const sync = useStore(replayLibrarySync.store, (state) => owner === "guest" ? EMPTY_LIBRARY_SYNC : state.users[owner.slice(5)] ?? EMPTY_LIBRARY_SYNC);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<LibraryIssue | null>(null);
   const saved = bucket?.entries.some((entry) => entry.fingerprint === fingerprint);
   const cloudSaved = saved && owner !== "guest" && !bucket?.dirty && sync.loaded && sync.status === "synced";
   const sessionOnly = !cloudSaved && (saved ? bucket?.durable === false : volatile);
   const awayFromEnd = (moveIndex ?? replay.viewPly ?? replay.moves.length) < replay.moves.length;
   let saveMessage = "";
   if (cloudSaved) {
-    saveMessage = "Saved to your account.";
-    if (storageError) saveMessage += " This browser couldn’t save a copy.";
+    saveMessage = t.savedAccount;
+    if (storageError) saveMessage += t.missingLocal;
   } else if (sessionOnly) {
     saveMessage = saved
-      ? "Saved in this tab only. Keep the link before you reload or close the tab."
-      : "Storage is unavailable. A new copy will last only until you reload or close this tab. Keep the replay link.";
-    if (owner !== "guest") saveMessage += " Account sync hasn’t been confirmed. Check Saved replays in Profile.";
+      ? t.temporary
+      : t.noStorage;
+    if (owner !== "guest") saveMessage += t.unconfirmed;
   } else if (saved) {
-    if (owner === "guest") saveMessage = "Saved in this browser.";
+    if (owner === "guest") saveMessage = t.savedBrowser;
     else if (sync.hasIncoming || sync.status === "conflict") {
-      saveMessage = "Saved here. Your lists differ. Review Saved replays in Profile before syncing.";
+      saveMessage = t.different;
     } else if (sync.status === "error") {
-      saveMessage = "Saved here. We couldn’t sync this replay. Check Saved replays in Profile.";
+      saveMessage = t.syncFailed;
     } else if (bucket?.dirty) {
-      saveMessage = "Saved here. Account sync pending. Check Saved replays in Profile.";
+      saveMessage = t.syncPending;
     } else {
-      saveMessage = "Saved here. Check Saved replays in Profile to confirm your account copy.";
+      saveMessage = t.checkAccount;
     }
   }
-  return <section className={styles.panel} aria-label="Save replay">
+  return <section className={styles.panel} aria-label={t.saveReplay}>
     <button className="uiAction uiActionSecondary" type="button" disabled={saved || busy || readOnly || authStatus === "loading"}
       onClick={async () => {
-        setBusy(true); setError("");
-        try { await saveReplayCopy(replay); } catch (failure) { setError(String(failure instanceof Error ? failure.message : failure)); }
+        setBusy(true); setError(null);
+        try { await saveReplayCopy(replay); } catch (failure) { setError(failure instanceof LibraryActionError ? failure.issue : "saveFailed"); }
         finally { setBusy(false); }
-      }}><Icon name="save" /><span className="uiActionLabel">{saved ? sessionOnly ? "Saved for this session" : "Saved replay" : busy ? "Saving replay" : "Save replay"}</span></button>
+      }}><Icon name="save" /><span className="uiActionLabel">{saved ? sessionOnly ? t.session : t.saved : busy ? t.saving : t.saveReplay}</span></button>
     {!saved && !readOnly && !volatile && <div className={styles.saveScope}>
-      <span className="uiSectionLabel">Private copy</span>
-      <span className={styles.saveTarget}>{owner === "guest" ? "This browser" : "Your account"}</span>
+      <span className="uiSectionLabel">{t.privateCopy}</span>
+      <span className={styles.saveTarget}>{owner === "guest" ? t.browser : t.account}</span>
     </div>}
-    {!saved && !readOnly && awayFromEnd && <p className={styles.saveNotice}>New copies open on the final board.</p>}
+    {!saved && !readOnly && awayFromEnd && <p className={styles.saveNotice}>{t.defaultOpening}</p>}
     {saveMessage && <p role="status" className={storageError || (owner !== "guest" && !cloudSaved) ? styles.saveNotice : styles.saveStatus}>{saveMessage}</p>}
-    {(error || bucket?.error || storageError) && <p role="alert">{error || bucket?.error || storageError}</p>}
+    {(error || storageError || bucket?.error) && <p role="alert">{t[error ?? storageError ?? "deviceFailed"]}</p>}
   </section>;
 }
 
 function ReplayLibraryEntries({ canConfirmEmpty }: { canConfirmEmpty: boolean }) {
+  const t = useMessages(library);
   const owner = useOwner();
+  const locale = useLocale();
+  const g = useMessages(game);
   const location = useLocation();
   const navigate = useNavigate();
   const origin = useMemo(() => savedReplayReturnFromState(location.state, owner), [location.state, owner]);
   const returned = useRef("");
   const bucket = useStore(replayLibraryStore, (state) => state.owners[owner]);
   const [visible, setVisible] = useState(origin?.visible ?? SAVED_REPLAYS_VISIBLE_BATCH);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<LibraryIssue | null>(null);
   const entries = useMemo(() => (bucket?.entries ?? []).filter((entry) => entry.kind === "saved"), [bucket?.entries]);
   const rows = useMemo(() => entries.slice(0, visible).map((entry) => {
     try {
@@ -102,11 +119,11 @@ function ReplayLibraryEntries({ canConfirmEmpty }: { canConfirmEmpty: boolean })
       return {
         entry,
         title: entry.metadata.title || `${replay.black.name} · ${replay.white.name}`,
-        info: `${replay.ruleset === "renju" ? "Renju" : "Freestyle"} · ${replay.moves.length} moves`,
+        ruleset: replay.ruleset,
         position: { moves: replay.moves, opening },
       };
     } catch {
-      return { entry, title: "Replay unavailable", info: "", position: null };
+      return { entry, title: null, ruleset: null, position: null };
     }
   }), [entries, visible]);
 
@@ -124,23 +141,23 @@ function ReplayLibraryEntries({ canConfirmEmpty }: { canConfirmEmpty: boolean })
     return () => window.cancelAnimationFrame(request);
   }, [location.key, origin, rows.length]);
 
-  if (entries.length === 0) return canConfirmEmpty ? <p>No saved replays yet.</p> : null;
-  const rowTitles = replayRowTitles(rows.map(({ title }) => title));
+  if (entries.length === 0) return canConfirmEmpty ? <p>{t.noReplays}</p> : null;
+  const rowTitles = replayRowTitles(rows.map(({ title }) => title ?? t.unavailable), g.repeatedTitle);
   return <>
     <ul className={styles.entries}>
-      {rows.map(({ entry, title, info, position }, index) => (
+      {rows.map(({ entry, title, ruleset, position }, index) => (
         <li className={styles.entry} key={entry.fingerprint}>
           <div className={styles.thumbnail}><ReplayThumbnail position={position} /></div>
           <div className={styles.entryCopy}>
-            <h3>{title}</h3>
-            {info && <small>{info}</small>}
+            <h3>{title ?? t.unavailable}</h3>
+            {position && ruleset && <small>{g.variant(ruleset)} · {g.moveCount(position.moves.length)}</small>}
             <small>
-              {position && `${replayPositionLabel(position.opening, position.moves.length)} · `}
-              Saved {new Date(entry.saved_at).toLocaleDateString()}
+              {position && `${g.position(position.opening, position.moves.length)} · `}
+              {t.saveDate(new Date(entry.saved_at).toLocaleDateString(locale))}
             </small>
           </div>
           <div className={styles.actions}>
-            <Link aria-label={`Replay “${rowTitles[index]}”`} className="uiAction uiActionSecondary" id={savedReplayControlId(entry.fingerprint)}
+            <Link aria-label={t.open(rowTitles[index])} className="uiAction uiActionSecondary" id={savedReplayControlId(entry.fingerprint)}
               to={`/replay/portable-${entry.fingerprint}`}
               onClick={(event) => {
                 if (event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
@@ -152,65 +169,66 @@ function ReplayLibraryEntries({ canConfirmEmpty }: { canConfirmEmpty: boolean })
                 event.preventDefault();
                 navigate(`/replay/portable-${entry.fingerprint}`, { state: { savedReplayReturn } });
               }}>
-              <Icon name="replay" /><span className="uiActionLabel">Replay</span>
+              <Icon name="replay" /><span className="uiActionLabel">{t.replay}</span>
             </Link>
-            <button aria-label={`Remove replay “${rowTitles[index]}”`} className="uiAction uiActionNeutral uiActionIconOnly" type="button" onClick={async () => {
-              if (!window.confirm("Remove this saved replay and its private details?")) return;
-              setError("");
+            <button aria-label={t.remove(rowTitles[index])} className="uiAction uiActionNeutral uiActionIconOnly" type="button" onClick={async () => {
+              if (!window.confirm(t.confirmRemove)) return;
+              setError(null);
+              let removed = false;
               try {
                 await replayLibraryStore.getState().removeReplay(owner, entry.fingerprint);
+                removed = true;
                 if (owner !== "guest" && replayLibrarySync.store.getState().users[owner.slice(5)]?.loaded) {
                   await replayLibrarySync.sync(owner.slice(5));
                 }
-              } catch (failure) { setError(failure instanceof Error ? failure.message : "Removal could not sync."); }
+              } catch (failure) {
+                setError(failure instanceof LibraryActionError ? failure.issue : removed ? "removeSyncFailed" : "removeFailed");
+              }
             }}><Icon name="trash" /></button>
           </div>
         </li>
       ))}
     </ul>
     {visible < entries.length && <button className="uiAction uiActionNeutral" type="button"
-      onClick={() => setVisible(Math.min(64, visible + SAVED_REPLAYS_VISIBLE_BATCH))}>Show more replays</button>}
-    {error && <p role="alert">{error}</p>}
+      onClick={() => setVisible(Math.min(64, visible + SAVED_REPLAYS_VISIBLE_BATCH))}>{t.more}</button>}
+    {error && <p role="alert">{t[error]}</p>}
   </>;
 }
 
-function replayCount(count: number): string {
-  return `${count} ${count === 1 ? "replay" : "replays"}`;
-}
-
-function librarySyncMessage(sync: LibrarySyncUser, hasCopies: boolean, synced: boolean): string {
-  if (synced) return "Saved replays synced.";
+function librarySyncMessage(t: typeof library.en, sync: LibrarySyncUser, hasCopies: boolean, synced: boolean): string {
+  if (synced) return t.synced;
   switch (sync.status) {
     case "error":
-      return "We couldn’t confirm your account replays. Choose Reload cloud library to try again.";
+      return t.checkFailed;
     case "conflict":
-      if (!sync.hasIncoming) return "Reload the cloud library to compare your copies.";
+      if (!sync.hasIncoming) return t.reloadFirst;
       if (hasCopies && !sync.incoming?.entries.length) {
-        return "Your account list is empty. Review the replays on this device before removing or uploading them.";
+        return t.emptyCloud;
       }
-      return "Review the two lists before syncing.";
+      return t.reviewFirst;
     case "syncing":
-      return "Syncing saved replays…";
+      return t.syncing;
     case "pending":
     case "synced": // The on-device list can change after the last successful sync.
-      return "Saved replays are waiting to sync.";
+      return t.waiting;
     case "idle":
     case "loading":
-      return hasCopies ? "Showing replays on this device while we check your account." : "Loading saved replays…";
+      return hasCopies ? t.checking : t.loading;
   }
 }
 
 export function ReplayLibraryPanel() {
+  const t = useMessages(library);
   const owner = useOwner();
   const uid = owner === "guest" ? null : owner.slice(5);
   const checkingAccount = useStore(cloudAuthStore, (state) => state.status === "loading");
   const bucket = useStore(replayLibraryStore, (state) => state.owners[owner]);
-  const storageError = useStore(replayLibraryStore, (state) => state.storageError);
+  const storageError = useStorageIssue();
   const readOnly = useStore(replayLibraryStore, (state) => state.readOnly);
   const volatile = useStore(replayLibraryStore, (state) => state.sessionOnly);
   const guestCount = useStore(replayLibraryStore, (state) => state.owners.guest?.entries.length ?? 0);
   const sync = useStore(replayLibrarySync.store, (state) => uid ? state.users[uid] ?? EMPTY_LIBRARY_SYNC : EMPTY_LIBRARY_SYNC);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<LibraryIssue | null>(null);
   const [busy, setBusy] = useState(false);
   const [review, setReview] = useState<{
     kind: "merge"; plan: ReplayLibraryMergePlan;
@@ -218,34 +236,44 @@ export function ReplayLibraryPanel() {
     kind: "import"; plan: ReplayLibraryImportPlan;
   } | null>(null);
   const visibleReview = review && review.plan.uid === uid ? review : null;
-  const syncError = sync.hasIncoming && sync.status === "conflict" ? null : sync.error;
+  const syncError = sync.cloudCommitted ? "cloudOnly"
+    : !sync.error || (sync.hasIncoming && sync.status === "conflict") ? null
+    : sync.status === "conflict" ? "conflict" : "cloudFailed";
+  const problem = error ?? syncError ?? storageError ?? (bucket?.error ? "deviceFailed" : null);
+  const languageId = useLanguageId();
   const synced = sync.loaded && sync.status === "synced" && !bucket?.dirty;
   const hasCopies = bucket?.entries.some((entry) => entry.kind === "saved");
   const canConfirmEmpty = !checkingAccount && !readOnly && (!uid || synced);
-  const status = librarySyncMessage(sync, Boolean(hasCopies), synced);
+  const status = librarySyncMessage(t, sync, Boolean(hasCopies), synced);
   const reviewRows = useMemo<ReplayReviewRow[]>(() => !visibleReview ? [] : visibleReview.kind === "merge"
     ? visibleReview.plan.rows.map(({ fingerprint, status, local, cloud }) => ({
       fingerprint, conflict: status === "metadata-conflict", local, incoming: cloud,
-      title: replayReviewTitle((local ?? cloud)!),
+      title: replayReviewTitle((local ?? cloud)!, languageId),
     }))
     : visibleReview.plan.rows.map(({ fingerprint, status, account, guest }) => ({
       fingerprint, conflict: status === "metadata-conflict", local: account, incoming: guest,
-      title: replayReviewTitle(account ?? guest),
-    })), [visibleReview]);
+      title: replayReviewTitle(account ?? guest, languageId),
+    })), [visibleReview, languageId]);
   const run = async (operation: () => Promise<unknown>) => {
-    setBusy(true); setError("");
-    try { await operation(); } catch (failure) { setError(failure instanceof Error ? failure.message : "Library operation failed."); }
+    setBusy(true); setError(null);
+    try {
+      await operation();
+    } catch (failure) {
+      setError(failure instanceof LibraryActionError ? failure.issue
+        : failure instanceof SharingConflictError ? "conflict"
+        : uid && replayLibrarySync.store.getState().users[uid]?.status === "error" ? "cloudFailed" : "reviewFailed");
+    }
     finally { setBusy(false); }
   };
   useEffect(() => {
-    setError("");
+    setError(null);
     setReview(null);
     if (uid) void run(() => replayLibrarySync.reload(uid));
   }, [uid]);
-  return <section className={styles.panel} aria-label="Saved replays">
-    <h2>Saved replays</h2>
-    <p>Private copies for study. These do not count as games you played.</p>
-    {checkingAccount ? <p role="status">Loading saved replays…</p> : uid ? <>
+  return <section className={styles.panel} aria-label={t.savedReplays}>
+    <h2>{t.savedReplays}</h2>
+    <p>{t.description}</p>
+    {checkingAccount ? <p role="status">{t.loading}</p> : uid ? <>
       <p role="status">{status}</p>
       <div className={styles.actions}>
         <button className="uiAction uiActionSecondary" type="button" disabled={busy} onClick={() => {
@@ -254,29 +282,29 @@ export function ReplayLibraryPanel() {
             await replayLibraryStore.getState().refreshFromStorage();
             if (currentReplayLibraryOwner() === owner) await replayLibrarySync.reload(uid);
           });
-        }}><Icon name="reset" />Reload cloud library</button>
-        <button className="uiAction uiActionSecondary" type="button" disabled={busy || readOnly || !!visibleReview || sync.hasIncoming || sync.status === "conflict"} onClick={() => void run(() => replayLibrarySync.sync(uid))}><Icon name="sync" />Sync saved replays</button>
+        }}><Icon name="reset" />{t.reload}</button>
+        <button className="uiAction uiActionSecondary" type="button" disabled={busy || readOnly || !!visibleReview || sync.hasIncoming || sync.status === "conflict"} onClick={() => void run(() => replayLibrarySync.sync(uid))}><Icon name="sync" />{t.sync}</button>
         {guestCount > 0 && <button className="uiAction uiActionNeutral" type="button"
           disabled={busy || readOnly || !!visibleReview || sync.hasIncoming || sync.status === "conflict"}
           onClick={() => void run(async () => {
             const plan = await planGuestReplayImport(uid);
             if (currentReplayLibraryOwner() === owner) setReview({ kind: "import", plan });
-          })}><Icon name="copy" />Copy guest replays to account ({guestCount})</button>}
+          })}><Icon name="copy" />{t.copyGuest(guestCount)}</button>}
       </div>
       {sync.hasIncoming && !visibleReview && <div className={styles.conflict}>
-        <p>On this device · {replayCount(bucket?.entries.length ?? 0)}</p>
-        <p>In your account · {replayCount(sync.incoming?.entries.length ?? 0)}</p>
-        <p>Using the account list removes unsynced copies here. Merging keeps replays from both lists, including some you may have removed.</p>
+        <p>{t.deviceLabel} {t.count(bucket?.entries.length ?? 0)}</p>
+        <p>{t.accountLabel} {t.count(sync.incoming?.entries.length ?? 0)}</p>
+        <p>{t.loseCopies}</p>
         <div className={styles.actions}>
           <button className="uiAction uiActionSecondary" type="button" disabled={busy} onClick={() => {
-            if (window.confirm("Use the account list on this device? You’ll lose unsynced copies and changes here.")) {
+            if (window.confirm(t.confirmReplace)) {
               void run(() => replayLibrarySync.useCloud(uid, true));
             }
-          }}>Use account list</button>
+          }}>{t.useAccount}</button>
           <button className="uiAction uiActionSecondary" type="button" disabled={busy} onClick={() => void run(async () => {
             const plan = await planReplayLibraryMerge(uid);
             if (currentReplayLibraryOwner() === owner) setReview({ kind: "merge", plan });
-          })}>Review merge</button>
+          })}>{t.reviewMerge}</button>
         </div>
       </div>}
       {visibleReview && <ReplayLibraryReview kind={visibleReview.kind} rows={reviewRows} busy={busy}
@@ -292,11 +320,11 @@ export function ReplayLibraryPanel() {
           }
           if (currentReplayLibraryOwner() === owner) setReview(null);
         })} />}
-      {volatile && <p>This browser couldn’t save copies. Keep the links to any replays still waiting to sync before you reload or close the tab.</p>}
+      {volatile && <p>{t.volatileWarning}</p>}
     </> : !readOnly && <p>{volatile
-      ? "Guest copies last only until you reload or close this tab. Keep the replay links."
-      : "Guest replays stay in this browser."} After signing in, you can copy them to your account here.</p>}
-    {(error || syncError || bucket?.error || storageError) && <p role="alert">{error || syncError || bucket?.error || storageError}</p>}
+      ? t.guestTemporary
+      : t.guestBrowser}{t.guestImport}</p>}
+    {problem && <p role="alert">{t[problem]}</p>}
     {!checkingAccount && <ReplayLibraryEntries key={owner} canConfirmEmpty={canConfirmEmpty} />}
   </section>;
 }

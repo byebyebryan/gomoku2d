@@ -5,7 +5,7 @@ project showcase surfaces. Captures have different source versions:
 
 | Assets | Capture source and date |
 |---|---|
-| `readme-gameplay.gif`, `readme-analysis.gif` | Captured December 18, 2026 from a local guest build of `v0.7.2` using **Find White’s winning move** in the Guide. [Capture details](#gameplay-and-analysis) |
+| `readme-gameplay.gif`, `readme-analysis.gif` | Captured December 19, 2026 from a local guest build of `v0.8.0` using **Find White’s winning move** in the Guide. [Capture details](#gameplay-and-analysis) |
 | `readme-sharing.gif`, `readme-public-profile.png`, `readme-replay-analysis.png` | Prepared `0.6.2`, October 24, 2026; clean application/version inputs at `bbc652f31fc4a211a85d1e60f61905617136f5a6`. Captured from the local emulator-enabled preview. This is candidate evidence, not production acceptance. |
 | `readme-lab.gif`, `readme-visuals.gif`, public/source OG artwork | Prepared `0.5.5`, October 16, 2026; application/version inputs at `f300a30c7bda13738010637c700e67ec8aaa0670`. These unaffected assets were retained. |
 
@@ -44,7 +44,7 @@ Social preview when changing the artwork. See
 
 ## Gameplay and analysis
 
-The 0.7.2 clips use the same 28-move game as the
+The 0.8.0 clips use the same 28-move game as the
 [original 0.7 captures](../working/v0_7_ui_evidence/README.md). Replay
 Analysis shows **White can force a win** on moves 25–27 and **White wins**
 on move 28. The gameplay clip starts a local game at move 27 and plays F11.
@@ -60,15 +60,16 @@ GOMOKU_MEDIA_CANDIDATE_URL=http://127.0.0.1:8001 \
 
 Use `--analysis-only` instead to update just the analysis GIF. Both modes wait
 for the **4+3 combo** analysis and leave the archived comparison PNGs alone.
-The captures use Chromium 156.0.8078.4 with reduced motion at 1440×1080 so
+The captures use Chromium 156.0.8078.4 with English selected by the
+`en-US` browser preference and reduced motion at 1440×1080 so
 the full set of actions fits. FFmpeg 9.1 scales each loop to 960×720 at
 5 fps for six seconds. The local game clock can vary between captures.
 
-| 0.7.2 file | SHA-256 |
+| 0.8.0 file | SHA-256 |
 |---|---|
-| `readme-gameplay.gif` | `c620e60d5765355a8aa9a22c66eb337b9ca97f369356390e084f5ecea0481c08` |
-| `readme-analysis.gif` | `0140e3f99ccb15eb7ac1c50875a46afeee83f4840194df3045f7ecd6d4d82db3` |
-| Local `gomoku_wasm_bg.wasm` | `42349e8126aa199fb4397487eacddcd9721c15e4a59de2076085c18b5be770af` |
+| `readme-gameplay.gif` | `f330087cc1d6275c96d62cc33d6e08f6c2c788051c5a28d272554a6c8a80eca7` |
+| `readme-analysis.gif` | `35b0826da08d8f3ce6d2d7bc5fcca37798db50c166bbd642e302bd0a7a1d755a` |
+| Local `gomoku_wasm_bg.wasm` | `e3d55f3405a205eff30f8e771a18ad826ba0aee2514cf71fe6735cb799fdbe4d` |
 
 ## Historical captures
 

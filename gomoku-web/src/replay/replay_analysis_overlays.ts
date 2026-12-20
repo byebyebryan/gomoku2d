@@ -1,3 +1,5 @@
+import type { LanguageId } from "../i18n/locale";
+import { verdict } from "../i18n/verdict";
 import type { BoardAnalysisOverlay } from "../board/board_scene_logic";
 import type { CellPosition, MatchStatus } from "../game/types";
 import {
@@ -7,7 +9,6 @@ import {
 } from "../match/saved_match";
 
 import type {
-  ReplayAnalysisFailure,
   ReplayAnalysisLethalOnset,
   ReplayAnalysisSide,
   ReplayAnalysisStepResult,
@@ -154,12 +155,13 @@ function lethalOnsetPlyFromAnalysis(analysis: ReplayAnalysisSummary | null | und
   return typeof prefixPly === "number" && Number.isFinite(prefixPly) ? prefixPly : null;
 }
 
-function lethalOnsetDisplayLabel(onset: ReplayAnalysisLethalOnset | null | undefined): string | null {
+function lethalOnsetDisplayLabel(onset: ReplayAnalysisLethalOnset | null | undefined, languageId: LanguageId): string | null {
+  const t = verdict[languageId];
   const label = onset?.shape?.label?.trim();
   if (!label) {
     return null;
   }
-  const display = label === "4" ? "Four" : label === "3" ? "Three" : label.replace(/x/g, "+");
+  const display = label === "4" ? t.four : label === "3" ? t.three : t.shape(label);
   const mechanisms = onset?.shape?.mechanisms ?? [];
   if (
     label === "4" &&
@@ -167,74 +169,17 @@ function lethalOnsetDisplayLabel(onset: ReplayAnalysisLethalOnset | null | undef
     mechanisms.includes("multi_route") &&
     (onset.terminal_targets?.length ?? 0) >= 2
   ) {
-    return "Open four";
+    return t.openFour;
   }
   if (mechanisms.includes("forbidden_cover") && !mechanisms.includes("multi_route")) {
-    return `${display} · forbidden ${label === "4" ? "block" : "reply"}`;
+    return t.forbidden(display, label === "4");
   }
   return display;
 }
 
-function failureModeLabel(
-  failure: ReplayAnalysisFailure,
-  onset: ReplayAnalysisLethalOnset | null | undefined,
-): string {
-  if (failure.mode === "unclear" || failure.confidence === "unclear") return "Unconfirmed finding";
-  const prefix = failure.confidence === "possible" ? "Possible" : "Missed";
-  switch (failure.mode) {
-    case "missed_immediate_win":
-      return `${prefix} win`;
-    case "missed_immediate_response":
-      return `${prefix} block`;
-    case "missed_imminent_response":
-      return `${prefix} defense`;
-    case "missed_lethal_prevention": {
-      const shape = lethalOnsetDisplayLabel(onset);
-      return shape ? `${prefix} defense · ${shape}` : `${prefix} defense`;
-    }
-    case "missed_escape":
-      return `${prefix} escape`;
-  }
-}
-
-function failureCandidateLabel(failure: ReplayAnalysisFailure): string {
-  switch (failure.mode) {
-    case "missed_immediate_win":
-      return "Win";
-    case "missed_immediate_response":
-    case "missed_imminent_response":
-      return "Response";
-    case "missed_lethal_prevention":
-      return "Answer";
-    case "missed_escape":
-      return "Escape";
-    case "unclear":
-      return "Candidate";
-  }
-}
-
-function conciseNotationList(values: string[]): string {
-  if (values.length <= 2) {
-    return values.join(" or ");
-  }
-  return `${values.slice(0, 2).join(", ")} +${values.length - 2}`;
-}
-
-function failureDetail(failure: ReplayAnalysisFailure): string {
-  const actual = failure.actual_notation ? `Played ${failure.actual_notation}` : "Review the actual line";
-  const candidates = failure.missed_candidates
-    .map((candidate) => candidate.notation)
-    .filter((notation): notation is string => notation.length > 0);
-
-  if (candidates.length === 0) {
-    return actual;
-  }
-
-  return `${actual} · ${failureCandidateLabel(failure)}: ${conciseNotationList(candidates)}`;
-}
-
 export function replayFailureSummary(
   analysis: ReplayAnalysisSummary | null | undefined,
+  languageId: LanguageId = "en",
 ): ReplayFailureUiSummary | null {
   const failure = analysis?.failure ?? null;
   if (
@@ -251,14 +196,16 @@ export function replayFailureSummary(
       ? { row: failure.actual_move.row, col: failure.actual_move.col }
       : null,
     criticalPly: failure.prefix_ply,
-    detail: failureDetail(failure),
-    label: failureModeLabel(failure, analysis?.lethal_onset),
+    detail: verdict[languageId].line(failure, failure.missed_candidates.map((move) => move.notation).filter(Boolean)),
+    label: verdict[languageId].finding(failure, failure.mode === "missed_lethal_prevention"
+      ? lethalOnsetDisplayLabel(analysis?.lethal_onset, languageId) : null),
     side: failure.side,
   };
 }
 
 export function replayMistakePoint(
   analysis: ReplayAnalysisSummary | null | undefined,
+  languageId: LanguageId = "en",
 ): ReplayMistakePoint | null {
   if (analysis?.failure?.confidence !== "confirmed") return null;
   const mode = analysis.failure.mode;
@@ -270,7 +217,7 @@ export function replayMistakePoint(
     return null;
   }
 
-  const failure = replayFailureSummary(analysis);
+  const failure = replayFailureSummary(analysis, languageId);
   if (!failure?.actualMove) {
     return null;
   }
@@ -336,42 +283,40 @@ export function replayAnalysisStatusSummary(
   annotationsByPly: ReplayAnalysisAnnotationsByPly,
   match: Pick<SavedMatchV2, "move_count" | "status">,
   frame: ReplayAnalysisStatusFrame,
+  languageId: LanguageId = "en",
 ): ReplayAnalysisStatusSummary {
-  const turn = `${sideNameForPlayer(frame.currentPlayer)} to move`;
+  const t = verdict[languageId];
+  const turn = t.turn(sideNameForPlayer(frame.currentPlayer));
   if (match.status === "draw") {
     return {
-      label: frame.status === "draw" ? "Draw" : turn,
-      detail: "Only games with a winner get a tactical analysis.",
+      label: frame.status === "draw" ? t.draw : turn,
+      detail: t.drawDetail,
     };
   }
 
   const winner = winningSideName(match);
-  const result = frame.status !== "playing" && winner ? `${winner} wins` : null;
+  const result = frame.status !== "playing" && winner ? t.win(winner) : null;
   // The recorded result is known even while the search is running or if it fails.
   if (!step || step.status === "running") {
-    const progress = step?.current_ply == null ? "Looking for a turning point" : `Checking move ${step.current_ply}`;
+    const progress = step?.current_ply == null ? t.looking : t.checking(step.current_ply);
     return {
-      label: result ?? "Analyzing the finish…",
-      detail: result && step?.current_ply == null ? "Analyzing the finish…" : progress,
+      label: result ?? t.analyzing,
+      detail: result && step?.current_ply == null ? t.analyzing : progress,
     };
   }
   if (step.status !== "resolved") {
-    const label = {
-      unclear: "No clear answer",
-      unsupported: "Analysis unavailable",
-      error: "Analysis failed",
-    }[step.status];
+    const label = t[step.status];
     return {
       label: result ?? label,
       detail: step.status === "unclear"
-        ? "The search couldn’t pinpoint where the game turned."
-        : result ? label : "You can still replay the game.",
+        ? t.inconclusive
+        : result ? label : t.canReplay,
     };
   }
 
   const onset = step.analysis?.lethal_onset;
-  const shape = lethalOnsetDisplayLabel(onset);
-  const finish = shape?.includes("+") ? `${shape} combo` : shape ?? "Winning sequence";
+  const shape = lethalOnsetDisplayLabel(onset, languageId);
+  const finish = shape && /[x+]/.test(onset?.shape?.label ?? "") ? t.combo(shape) : shape ?? t.sequence;
   if (result) return { label: result, detail: finish };
 
   const timeline = replayTimelineAnalysis(annotationsByPly, match.move_count, step.analysis);
@@ -379,11 +324,11 @@ export function replayAnalysisStatusSummary(
   if (frame.moveIndex === timeline.escapePly && loser) {
     const confirmed = annotationsByPly[frame.moveIndex]?.markers.some((marker) => marker.role === "confirmed_escape");
     return confirmed
-      ? { label: `${loser} has an escape`, detail: "Breaks this forcing line." }
-      : { label: `${loser} may escape`, detail: "The search couldn’t rule out this defense." };
+      ? { label: t.escape(loser), detail: t.breaks }
+      : { label: t.possible(loser), detail: t.uncertain };
   }
 
-  const mistake = replayMistakePoint(step.analysis);
+  const mistake = replayMistakePoint(step.analysis, languageId);
   if (mistake && frame.moveIndex === mistake.criticalPly) {
     return { detail: mistake.detail, label: mistake.label };
   }
@@ -396,14 +341,14 @@ export function replayAnalysisStatusSummary(
     && frame.moveIndex >= setupStartPly && frame.moveIndex <= setupEndPly;
   if (winner && (afterOnset || (inSetup && timeline.escapePly !== null))) {
     return {
-      label: `${winner} can force a win`,
-      detail: afterOnset ? finish : "No escape found in this line.",
+      label: t.forced(winner),
+      detail: afterOnset ? finish : t.noEscape,
     };
   }
   if (inSetup) {
     return {
-      label: "Setup corridor",
-      detail: `Starts at move ${Math.min(match.move_count, setupStartPly + 1)}`,
+      label: t.setup,
+      detail: t.starts(Math.min(match.move_count, setupStartPly + 1)),
     };
   }
   return { label: turn, detail: "" };

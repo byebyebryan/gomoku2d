@@ -9,6 +9,7 @@ export default defineConfig({
   workers: 1,
   retries: 0,
   use: {
+    locale: "en-US",
     baseURL: cloudTestOrigins.preview,
     viewport: { width: 1280, height: 900 },
     screenshot: "only-on-failure", trace: "retain-on-failure",

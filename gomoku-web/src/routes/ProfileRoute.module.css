@@ -660,6 +660,7 @@
   .header {
     align-items: center;
     flex-direction: row;
+    flex-wrap: wrap;
     gap: 12px;
   }
 
@@ -674,7 +675,7 @@
 
   .headerActions {
     display: grid;
-    grid-auto-columns: 42px;
+    grid-auto-columns: max-content 42px 42px 42px;
     grid-auto-flow: column;
     gap: 6px;
     width: auto;
@@ -956,7 +957,7 @@
   .recordTabs {
     display: grid;
     width: 100%;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.8rem), 1fr));
     gap: 6px;
   }
 

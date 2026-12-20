@@ -99,6 +99,52 @@ clearing singleton stores or cancelling pending promises; returning re-evaluates
 normal synchronization. See [Developer area](developer_area.md) for route, source,
 media and export contracts.
 
+## Player language
+
+`App.tsx` wraps the lazy routes in `LanguageProvider`. A direct developer
+visit stays in English and skips the preference read. The provider keeps a
+temporary player choice across a developer visit. It updates the document
+language without changing route keys. The loading, failure and page views
+own their titles. The existing standalone routes keep their Auth-only entry.
+
+[The registry](../../../gomoku-web/src/i18n/languages.ts) defines the
+selectable packs. Version 0.8.0 includes `en` and `zh-Hans`. Use
+`useMessages(catalog)` for display and `useLanguageId()` for helpers
+that select text, including verdicts. Use `useLocale()` for dates,
+numbers and language attributes. Two packs can share a locale while
+displaying different text. The Home heading and browser titles use
+`shell.gameTitle`. Product references in policy and account copy retain
+the name Gomoku2D.
+
+Keep structured facts, status codes and IDs in stores. Preserve cache keys,
+draft identity and the original text of names, notes and titles. Only the rendered labels
+change. A language change must leave subscriptions, worker jobs, analysis,
+playback, board instances and navigation history alone.
+
+### Adding a language pack
+
+1. Give the pack a stable ID and its label as written in that language.
+   For a full translation, add a `baseLanguages` entry with a BCP 47
+   `locale` and a browser preference matcher. For each preferred tag,
+   the first matching base wins. English is the final fallback.
+2. Each feature owns a `catalog` or `playerCatalog` in `src/i18n/`. A new
+   base requires every key and formatter defined by `en`. Keep messages
+   together with their route so switching can reuse the loaded code.
+3. For a voice that shares an existing language, add a `variants` entry
+   with a `base` and `label`. Only an explicit selection can activate it.
+   It inherits the base locale and all omitted text. Add the ID only to
+   catalogs with changes. Nested records inherit by key. Lists and
+   formatter functions are replaced whole. Shared terms in `common.ts`
+   apply to each `playerCatalog` in the selected pack.
+4. Run `npm run typecheck` and `npm test -- src/i18n` in `gomoku-web`.
+   Exercise the picker on narrow screens, shared links, a paused replay
+   and an open draft. Check visible and accessible names together.
+
+For example, an entry `sample: { base: "zh-Hans", label: "测试语" }`
+in `variants` allows `sample: { gameTitle: "测试棋局" }` in `shell.ts`.
+The fixture in [variants.test.tsx](../../../gomoku-web/src/i18n/variants.test.tsx)
+exercises this contract in isolation.
+
 ## The DOM/Phaser boundary
 
 This is the load-bearing architectural decision for the FE rewrite.

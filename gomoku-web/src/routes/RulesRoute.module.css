@@ -21,6 +21,7 @@
 .headerRow {
   display: flex;
   align-items: start;
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: 22px;
 }
@@ -93,6 +94,7 @@
 
 .example h3 {
   color: var(--accent);
+  overflow-wrap: anywhere;
   font-size: 1.2rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -297,7 +299,7 @@
   }
 
   .links {
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     gap: 6px;
   }
 

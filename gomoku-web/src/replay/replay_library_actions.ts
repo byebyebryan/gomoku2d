@@ -93,12 +93,17 @@ export async function saveReplayCopy(replay: import("./portable_replay").Portabl
   return fingerprint;
 }
 
+export type DetailsOutcome =
+  | "guestVolatile" | "guestSaved" | "reviewVolatile" | "reviewSaved"
+  | "accountOnly" | "synced" | "pendingVolatile" | "pendingSaved"
+  | "failedVolatile" | "failedSaved";
+
 export async function updateReplayDetails(
   owner: ReplayLibraryOwner,
   fingerprint: string,
   metadata: PrivateReplayMetadata,
   expectedMetadata?: PrivateReplayMetadata,
-): Promise<string | void> {
+): Promise<DetailsOutcome> {
   const check = actionGuard(owner);
   const uid = owner === "guest" ? null : owner.slice(5);
   if (uid && !replayLibrarySync.store.getState().users[uid]?.loaded) {
@@ -110,13 +115,13 @@ export async function updateReplayDetails(
   const local = replayLibraryStore.getState();
   const volatile = local.sessionOnly || local.owners[owner]?.durable === false;
   if (!uid) return volatile
-    ? "Details changed for this session only. Device storage is unavailable."
-    : "Details saved on this device.";
+    ? "guestVolatile"
+    : "guestSaved";
   const syncState = replayLibrarySync.store.getState().users[uid];
   if (!syncState?.loaded || syncState.hasIncoming || syncState.status === "conflict") {
     return volatile
-      ? "Details changed for this session only. Review the cloud library before syncing."
-      : "Details saved on this device. Review the cloud library before syncing.";
+      ? "reviewVolatile"
+      : "reviewSaved";
   }
   try {
     await replayLibrarySync.sync(uid);
@@ -124,15 +129,15 @@ export async function updateReplayDetails(
     const latest = replayLibrarySync.store.getState().users[uid];
     if (latest?.status === "synced" && !replayLibraryStore.getState().owners[owner]?.dirty) {
       return volatile
-        ? "Details saved to your account. This device could not keep a durable local copy."
-        : "Details saved on this device and synced to cloud.";
+        ? "accountOnly"
+        : "synced";
     }
     return volatile
-      ? "Details are pending cloud sync and remain for this session only."
-      : "Details saved on this device and remain pending for cloud sync.";
-  } catch (error) {
+      ? "pendingVolatile"
+      : "pendingSaved";
+  } catch {
     check();
-    return `${volatile ? "Details remain for this session only" : "Details saved on this device"}. Cloud sync needs attention: ${error instanceof Error ? error.message : "retry sync"}`;
+    return volatile ? "failedVolatile" : "failedSaved";
   }
 }
 

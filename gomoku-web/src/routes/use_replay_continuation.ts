@@ -2,6 +2,8 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useStore } from "zustand";
 
+import { useMessages } from "../i18n/Language";
+import { replay } from "../i18n/replay";
 import { localMatchSessionStore, startReplayContinuation, type LocalMatchSessionState } from "../game/local_match_session";
 import type { LocalMatchResumeSeed } from "../game/local_match_store";
 import type { SavedMatchV2 } from "../match/saved_match";
@@ -20,11 +22,14 @@ export function useReplayContinuation({
   resumePath: string;
   returnState: Record<string, unknown>;
 }) {
+  const t = useMessages(replay);
+  const prompt = useRef(t.replace);
+  useLayoutEffect(() => { prompt.current = t.replace; }, [t]);
   const location = useLocation();
   const navigate = useNavigate();
   const requestRef = useRef<object | null>(null);
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState("");
+  const [failed, setFailed] = useState(false);
   const sourcePath = `${location.pathname}${location.search}${location.hash}`;
   const visitedToken = sourceReplayToken(location.state);
   const visitedMove = sourceReplayMove(location.state, match);
@@ -48,7 +53,7 @@ export function useReplayContinuation({
 
   useLayoutEffect(() => {
     setPending(false);
-    setError("");
+    setFailed(false);
     return () => { requestRef.current = null; };
   }, [location, match.id, moveIndex]);
 
@@ -57,13 +62,13 @@ export function useReplayContinuation({
     const request = {};
     requestRef.current = request;
     setPending(true);
-    setError("");
+    setFailed(false);
     let launched = false;
     try {
       const portable = source ?? portableReplayFromSavedMatch(match).replay;
       const sourceFingerprint = fingerprint ?? await portableReplayFingerprint(validatePortableReplay(portable));
       if (requestRef.current !== request) return;
-      if (!confirmLocalMatchReplacement("Discard your unfinished game and play from this position?")) return;
+      if (!confirmLocalMatchReplacement(prompt.current)) return;
       if (requestRef.current !== request) return;
 
       const inheritedPly = seed.moves.length;
@@ -78,9 +83,9 @@ export function useReplayContinuation({
       });
       navigate(resumePath);
       launched = true;
-    } catch (failure) {
+    } catch {
       if (requestRef.current === request) {
-        setError(failure instanceof Error ? failure.message : "The game could not start.");
+        setFailed(true);
       }
     } finally {
       if (!launched && requestRef.current === request) {
@@ -96,5 +101,5 @@ export function useReplayContinuation({
     }
   } : undefined;
 
-  return { cancel, error, pending, resumeCurrent, start };
+  return { cancel, error: failed ? t.startFailed : "", pending, resumeCurrent, start };
 }

@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 
+import { LanguagePicker, useMessages } from "../i18n/Language";
+import { replay } from "../i18n/replay";
 import { portableReplayToSavedMatch, type PortableReplaySavedMatchProjection } from "../replay/portable_replay_adapters";
 import { decodePortableReplayFragment } from "../replay/portable_replay_codec";
 import { useDocumentTitle } from "../app/useDocumentTitle";
@@ -9,12 +11,13 @@ import styles from "./ReplayRoute.module.css";
 import { publicProfilePath, publicReplayReturnWithLocationState } from "./public_player_navigation";
 
 export function SharedReplayRoute() {
-  useDocumentTitle("Shared Replay");
+  const t = useMessages(replay);
+
   const location = useLocation();
   const { hash, search, state } = location;
   const publicReplayReturn = publicReplayReturnWithLocationState(search, state);
   const [loaded, setLoaded] = useState<{ hash: string; value: PortableReplaySavedMatchProjection } | null>(null);
-  const [failure, setFailure] = useState<{ hash: string; message: string } | null>(null);
+  const [failure, setFailure] = useState<{ hash: string; message: "missingGame" | "newFormat" | "badLink" } | null>(null);
   useEffect(() => {
     let cancelled = false;
     void (async () => {
@@ -24,13 +27,14 @@ export function SharedReplayRoute() {
         if (!cancelled) setLoaded({ hash, value });
       } catch {
         const message = !hash || hash === "#g2r1="
-          ? "This link is missing the game. Ask the sender to copy the full replay link again."
-          : "We couldn’t read this replay. Ask the sender for a new link.";
+          ? "missingGame"
+          : /^#g2r(?!1=)\d+=/.test(hash) ? "newFormat" : "badLink";
         if (!cancelled) setFailure({ hash, message });
       }
     })();
     return () => { cancelled = true; };
   }, [hash]);
+  useDocumentTitle(failure?.hash === hash ? t.unavailable : loaded?.hash === hash ? t.analysis : t.sharedTitle);
   if (loaded?.hash === hash) return <ReplayViewer key={hash} match={loaded.value.match}
     localDisplayName="" preserveNames source={loaded.value.replay}
     fingerprint={loaded.value.fingerprint}
@@ -42,13 +46,14 @@ export function SharedReplayRoute() {
       state={{ publicReplayReturn }}
       to={publicProfilePath(publicReplayReturn.uid, publicReplayReturn.page - 1)}
     >
-      Return to public profile
+      {t.backToPublic}
     </Link>
   ) : null;
   return <main className={styles.page}><section className={`${styles.notFound} uiPanel`}>
-    <h1>{failure?.hash === hash ? "Replay unavailable" : "Loading shared replay"}</h1>
-    <p>{failure?.hash === hash ? failure.message : "Checking the game with the board rules."}</p>
+    <h1>{failure?.hash === hash ? t.unavailable : t.loadingShared}</h1>
+    <p>{failure?.hash === hash ? t[failure.message] : t.checkRules}</p>
+    <LanguagePicker />
     {returnLink}
-    <Link className="uiAction uiActionSecondary" to="/">Home</Link>
+    <Link className="uiAction uiActionSecondary" to="/">{t.home}</Link>
   </section></main>;
 }

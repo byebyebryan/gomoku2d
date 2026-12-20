@@ -1,3 +1,4 @@
+import { CloudSnapshotConflict } from "./cloud_snapshot_write";
 import { createStore, type StoreApi } from "zustand/vanilla";
 
 import {
@@ -10,6 +11,7 @@ import {
 export type CloudPromotionStatus = "idle" | "promoting" | "complete" | "error";
 
 export interface CloudPromotionState {
+  snapshotConflict?: boolean;
   errorMessage: string | null;
   promote: (input: LocalProfilePromotionInput) => Promise<LocalProfilePromotionResult | null>;
   reset: () => void;
@@ -76,6 +78,7 @@ export function createCloudPromotionStore(
 
           set({
             errorMessage: errorMessageFor(error),
+            snapshotConflict: error instanceof CloudSnapshotConflict,
             result: null,
             status: "error",
           });

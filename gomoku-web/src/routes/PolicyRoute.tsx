@@ -1,5 +1,7 @@
 import { Link } from "react-router-dom";
 
+import { useLocale, useMessages } from "../i18n/Language";
+import { common } from "../i18n/common";
 import { PROJECT_SOURCE_URL } from "../app/links";
 import { useDocumentTitle } from "../app/useDocumentTitle";
 import styles from "./PolicyRoute.module.css";
@@ -11,18 +13,20 @@ interface PolicyRouteProps {
 }
 
 const UPDATED: Record<PolicyPageKind, string> = {
-  privacy: "December 18, 2026",
+  privacy: "December 19, 2026",
   terms: "December 18, 2026",
 };
 
 export function PolicyRoute({ kind }: PolicyRouteProps) {
+  const locale = useLocale();
+  const t = useMessages(common);
   const isPrivacy = kind === "privacy";
   const title = isPrivacy ? "Privacy" : "Terms";
 
   useDocumentTitle(isPrivacy ? "Privacy Policy" : "Terms of Service");
 
   return (
-    <main className={styles.page}>
+    <main className={styles.page} lang="en">
       <div className={styles.shell}>
         <header className={styles.hero}>
           <div className={styles.headerRow}>
@@ -33,7 +37,7 @@ export function PolicyRoute({ kind }: PolicyRouteProps) {
             </div>
             <nav className={styles.links} aria-label={`${title} links`}>
               <Link className="uiAction uiActionNeutral" to="/">
-                <span className="uiActionLabel">Home</span>
+                <span className="uiActionLabel" lang={locale}>{t.home}</span>
               </Link>
               <a
                 className="uiAction uiActionNeutral"
@@ -80,6 +84,12 @@ function PrivacyContent() {
             your browser’s local storage. When you sign in, this browser also keeps
             a copy of your account history and queues pending updates. See Data deletion
             below for what each Profile action clears.
+          </p>
+          <p>
+            If you choose an interface language, it stays in this browser and
+            does not sync to your account. Signing out, resetting a profile or
+            deleting cloud data leaves this preference in place. Choose Use
+            browser language in Settings to remove it.
           </p>
         </section>
 

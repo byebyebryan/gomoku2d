@@ -1,9 +1,11 @@
 import { useEffect } from "react";
 
-const HOME_TITLE = "Gomoku2D — An old favorite, built properly.";
+import { useMessages } from "../i18n/Language";
+import { shell } from "../i18n/shell";
 
-export function useDocumentTitle(page?: string): void {
+export function useDocumentTitle(...[page, summary]: [string] | [undefined, string]): void {
+  const { gameTitle } = useMessages(shell);
   useEffect(() => {
-    document.title = page ? `${page} | Gomoku2D` : HOME_TITLE;
-  }, [page]);
+    document.title = page ? `${page} | ${gameTitle}` : `${gameTitle} — ${summary}`;
+  }, [page, summary, gameTitle]);
 }

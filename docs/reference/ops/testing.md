@@ -43,6 +43,23 @@ Engine automation is distinct from physical mobile-browser acceptance. Real
 OAuth, physical-device continuity, and a real screen reader still require their
 own acceptance evidence.
 
+Run `npm run typecheck` and `npm test -- src/i18n` for the
+[language pack contract](../app/architecture.md#adding-a-language-pack).
+A test-only third pack shares the Chinese locale. Check nested overrides,
+formatter signatures, Home and tab titles, storage and browser reset,
+and switching without replacing an input element. The production selectors
+in 0.8.0 expose English and Simplified Chinese.
+
+Player and cloud fixtures default to `en-US`. The bilingual cases set a
+browser locale or use the visible switch. Run
+`npm run playtest:engines -- playtests/language.spec.ts playtests/accessibility.spec.ts`
+from `gomoku-web` for a focused pass. Check both Guide positions, the
+keyboard and touch continuation, private drafts, storage failures, lazy
+loading and recovery. The Chinese scans include 320 and 390 px widths
+at 200% root text size. Include `playtests/shared_replay.spec.ts` to
+exercise the extra return control on a public replay at 320 px. Synthetic composition events and automated scans
+still need native input and screen-reader review.
+
 The cloud command owns a demo-only Auth/Firestore emulator pair, disposable
 accounts, the actual repository rules, and a separate `dist-cloud` preview on
 port 8013. It refuses occupied ports, stops its own process groups, and blocks
@@ -50,7 +67,7 @@ non-loopback identity/database requests. The SDK still loads Google's static
 GAPI library; cosmetic widget assets and generic telemetry/connectivity probes
 are fulfilled locally. All account and data writes stay in the emulators. The
 default run uses Chromium, Firefox, and WebKit for the continuity and sharing
-scenarios C1–C23, developer boundary cases D01–D02, mobile layout case M01,
+scenarios C1–C24, developer boundary cases D01–D02, mobile layout case M01,
 and supported embedded redirect. CI also repeats the conflict, account-switch,
 and reset cases five times with fresh state. The
 [unattended evidence ledger](../../archive/reconciliation_2026_10/v0_5_unattended_evidence.md) records

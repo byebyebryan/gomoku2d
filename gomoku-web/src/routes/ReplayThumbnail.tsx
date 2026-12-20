@@ -1,8 +1,11 @@
 import { memo, useEffect, useRef, useState } from "react";
 import { drawReplayThumbnail, loadThumbnailStones, type ReplayThumbnailPosition } from "../replay/replay_thumbnail";
+import { useMessages } from "../i18n/Language";
+import { game } from "../i18n/game";
 import styles from "./ReplayThumbnail.module.css";
 
 export const ReplayThumbnail = memo(function ReplayThumbnail({ position }: { position: ReplayThumbnailPosition | null }) {
+  const t = useMessages(game);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [ready, setReady] = useState<ReplayThumbnailPosition | null>(null);
   const [failed, setFailed] = useState<ReplayThumbnailPosition | null>(null);
@@ -47,6 +50,6 @@ export const ReplayThumbnail = memo(function ReplayThumbnail({ position }: { pos
   return <div className={styles.thumbnail} aria-hidden="true" data-testid="replay-thumbnail"
     data-opening={position?.opening}>
     <canvas ref={canvasRef} className={styles.canvas} hidden={unavailable} data-ready={ready === position && !unavailable} />
-    {unavailable && <span className={styles.fallback}>Board unavailable</span>}
+    {unavailable && <span className={styles.fallback}>{t.noBoard}</span>}
   </div>;
 });

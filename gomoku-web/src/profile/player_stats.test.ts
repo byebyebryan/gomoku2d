@@ -36,7 +36,7 @@ describe("player statistics", () => {
     const base = game("cross-device", "white_won");
     const cloudMatch = { ...base, player_black: { ...base.player_white },
       player_white: { ...base.player_black, local_profile_id: null, profile_uid: identity.profileUid } };
-    expect(playerResultForMatch(cloudMatch, identity)).toBe("Win");
+    expect(playerResultForMatch(cloudMatch, identity)).toBe("win");
     expect(playerStatsFromHistory({ identity, replayHistory: [cloudMatch], sourceHistory: null }))
       .toEqual({ matches: 1, wins: 1, losses: 0, draws: 0 });
   });

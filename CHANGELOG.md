@@ -12,6 +12,36 @@ their own section.
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-19
+
+**Theme: play and review games in English or Simplified Chinese.**
+
+在首页或设置里选「简体中文」。复盘时切换语言，进度和正在编辑的笔记都会保留。
+把链接发给朋友，对方也能用自己习惯的语言打开。
+
+### Web
+
+- Choose English or 简体中文 on Home or in Settings. The game follows
+  the browser until you choose a language. Return to the browser default
+  in Settings. Each browser keeps its own preference.
+- Read the rules, work through both Guide examples, play, review positions
+  and manage your games in either language. Switch during a replay and
+  keep the same move, analysis, playback and open drafts.
+- Share the same link across languages. The recipient reads the controls in
+  their language. Recorded names, moves and private notes stay as written.
+- Use Chinese keyboard input for names and replay details. Board navigation,
+  accessible move descriptions and recovery actions follow the interface.
+  Developer pages and policy text remain in English.
+
+### Repository
+
+- Register languages once for all pickers. Full translations share a typed
+  message contract. An opt-in variant can inherit a base language and
+  change individual messages, including the game title.
+- Check both languages across three browser engines and the account
+  emulators. Refresh the README clips with the new replay controls and
+  pin the existing English journeys to an explicit browser locale.
+
 ## [0.7.2] - 2026-12-18
 
 **Theme: clarify the game and its replays.**
@@ -1483,7 +1513,8 @@ together in one canvas-driven surface. That lesson drove the `v0.2.1` rewrite.
   concerns blurred together.
 - Expressive UI language, but not scalable beyond one canvas.
 
-[Unreleased]: https://github.com/byebyebryan/gomoku2d/compare/v0.7.2...HEAD
+[Unreleased]: https://github.com/byebyebryan/gomoku2d/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/byebyebryan/gomoku2d/compare/v0.7.2...v0.8.0
 [0.7.2]: https://github.com/byebyebryan/gomoku2d/compare/v0.7.1...v0.7.2
 [0.7.1]: https://github.com/byebyebryan/gomoku2d/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/byebyebryan/gomoku2d/compare/v0.6.5...v0.7.0

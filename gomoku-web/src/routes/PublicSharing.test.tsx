@@ -14,7 +14,6 @@ import { publishReplaySide } from "../replay/publish_replay_eligibility";
 import { PublicPlayerRoute } from "./PublicPlayerRoute";
 import { PublicProfileManager } from "./PublicProfileManager";
 import { PublishReplayPanel } from "./PublishReplayPanel";
-import { publicProfileDateLabel } from "./public_catalog";
 
 const sharing = vi.hoisted(() => ({
   loadCatalogPage: vi.fn(),
@@ -556,7 +555,8 @@ describe("public profile routes and controls", () => {
     );
     fireEvent.click(visibility.getByRole("button", { name: "On" }));
     await waitFor(() => expect(sharing.setPublicProfileStats).toHaveBeenCalledWith(signedInUser.uid, ownerStats, 4));
-    expect(await screen.findByText(`Published ${publicProfileDateLabel(publishedStatsAt)}`)).toBeInTheDocument();
+    const date = new Date(publishedStatsAt).toLocaleDateString("en", { month: "long", day: "numeric", year: "numeric" });
+    expect(await screen.findByText(`Published ${date}`)).toBeInTheDocument();
     expect(screen.getByText("100.0%")).toBeInTheDocument();
     expect(visibility.getByRole("button", { name: "On" })).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(visibility.getByRole("button", { name: "On" }));
@@ -581,7 +581,9 @@ describe("public profile routes and controls", () => {
     const enable = await screen.findByRole("button", { name: "Enable public profile" });
     fireEvent.click(enable);
     fireEvent.click(screen.getByRole("button", { name: "Confirm enable" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Connection interrupted");
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("The public profile could not be enabled.");
+    expect(alert).not.toHaveTextContent("Connection interrupted");
     expect(screen.getByRole("button", { name: "Confirm enable" })).toBeEnabled();
     expect(sharing.setPublicProfile).toHaveBeenCalledTimes(1);
     act(() => setSignedIn("other-owner"));

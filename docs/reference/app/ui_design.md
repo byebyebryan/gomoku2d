@@ -199,6 +199,9 @@ Typography should feel game-like, but still readable.
 
 - display/status/buttons: stronger pixel display face
 - body/meta/helper text: more readable pixel body face
+- Simplified Chinese uses system text fonts, normal spacing and more line
+  height. Keep the pixel wordmark, icons and board sprites. Allow buttons
+  and headings to wrap at larger text sizes.
 
 ### Hierarchy
 
@@ -224,6 +227,15 @@ Keep to four tiers max:
   and `last escape` when the UI demonstrates them
 - prefer player actions and concrete outcomes over implementation language
 - avoid marketing superlatives, generic encouragement, and tutorial chatter
+
+### Simplified Chinese
+
+Use concise, standard Chinese. Address the player as 你 in instructions.
+Describe a position with 黑棋 or 白棋. Count moves in 手 and games in 盘.
+Use 白棋有必胜走法 for a forced win and 白胜 for the finished game. Keep a
+possible escape conditional, as in 黑棋也许能挡住. Distinguish 分享链接
+(anyone with the link), 保存棋谱 (a private copy) and 发布棋谱 (a public
+listing). Use the same terms for icon names and keyboard directions.
 
 ## Spacing
 

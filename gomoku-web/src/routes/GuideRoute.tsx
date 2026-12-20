@@ -1,14 +1,15 @@
 import { useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
 
+import { LanguagePicker, useMessages } from "../i18n/Language";
+import { guide } from "../i18n/guide";
 import { useDocumentTitle } from "../app/useDocumentTitle";
 import type { BoardOverlay, BoardViewModel } from "../board/board_model";
 import { Board } from "../components/Board/Board";
 import type { CellStone } from "../game/types";
-import { replayPositionLabel } from "../replay/local_replay";
+import { game } from "../i18n/game";
 import { exampleReplayPath, REPLAY_EXAMPLES } from "../replay/replay_examples";
 import { Icon } from "../ui/Icon";
-
 import styles from "./GuideRoute.module.css";
 
 type GuideCell =
@@ -161,7 +162,9 @@ const GUIDE_SEQUENCE_REPLY_2_MOVES: GuidePoint[] = [
 ];
 
 export function GuideRoute() {
-  useDocumentTitle("Guide");
+  const t = useMessages(guide);
+  const g = useMessages(game);
+  useDocumentTitle(t.guide);
   const { hash, key } = useLocation();
   useEffect(() => {
     if (!["#tactics", "#replays", "#examples"].includes(hash)) return;
@@ -176,59 +179,59 @@ export function GuideRoute() {
         <header className={styles.hero}>
           <div className={styles.headerRow}>
             <div>
-              <p className="uiPageEyebrow">How to play better</p>
-              <h1 className={styles.title}>Guide</h1>
+              <p className="uiPageEyebrow">{t.lead}</p>
+              <h1 className={styles.title}>{t.guide}</h1>
             </div>
-            <nav className={styles.links} aria-label="Guide links">
+            <nav className={styles.links} aria-label={t.links}>
+              <LanguagePicker />
               <Link className="uiAction uiActionNeutral" to="/">
-                <span className="uiActionLabel">Home</span>
+                <span className="uiActionLabel">{t.home}</span>
               </Link>
               <Link className="uiAction uiActionNeutral" to="/rules/">
-                <span className="uiActionLabel">Rules</span>
+                <span className="uiActionLabel">{t.rules}</span>
               </Link>
               <Link className="uiAction uiActionPrimary" to="/match/local">
-                <span className="uiActionLabel">Play</span>
+                <span className="uiActionLabel">{t.play}</span>
               </Link>
             </nav>
           </div>
         </header>
 
-        <nav className={styles.sectionNav} aria-label="Guide sections">
-          <Link className="uiAction uiActionNeutral" to="/guide/#tactics"><Icon name="help" /><span className="uiActionLabel">Tactics</span></Link>
-          <Link className="uiAction uiActionNeutral" to="/guide/#replays"><Icon name="share" /><span className="uiActionLabel">Replays &amp; sharing</span></Link>
-          <Link className="uiAction uiActionSecondary" to="/guide/#examples"><Icon name="replay" /><span className="uiActionLabel">Examples</span></Link>
+        <nav className={styles.sectionNav} aria-label={t.sections}>
+          <Link className="uiAction uiActionNeutral" to="/guide/#tactics"><Icon name="help" /><span className="uiActionLabel">{t.tactics}</span></Link>
+          <Link className="uiAction uiActionNeutral" to="/guide/#replays"><Icon name="share" /><span className="uiActionLabel">{t.sharing}</span></Link>
+          <Link className="uiAction uiActionSecondary" to="/guide/#examples"><Icon name="replay" /><span className="uiActionLabel">{t.examples}</span></Link>
         </nav>
 
         <div className={styles.content}>
           <section className={`${styles.panel} ${styles.mistakePanel}`}>
             <div className={styles.sectionIntro}>
-              <p className="uiSectionLabel">Defense</p>
-              <h2 className={styles.sectionAnchor} id="tactics" tabIndex={-1}>Can your opponent win next move?</h2>
+              <p className="uiSectionLabel">{t.defense}</p>
+              <h2 className={styles.sectionAnchor} id="tactics" tabIndex={-1}>{t.threatQuestion}</h2>
               <p>
-                If so, win now or block. Against an open three, you may have time
-                to make a stronger threat of your own.
+                {t.threatIntro}
               </p>
             </div>
             <div className={styles.tileGrid}>
               <GuideTile
-                label="White blocks the left end of four black stones. The right end is open."
+                label={t.fourDiagram}
                 model={guideModelFromCells(IMMEDIATE_THREAT)}
-                title="Immediate threat"
-                caption="Black needs just one more stone. White must block on the right."
+                title={t.immediate}
+                caption={t.fourCaption}
                 tone="danger"
               />
               <GuideTile
-                label="Three black stones in a row with space at both ends."
+                label={t.threeDiagram}
                 model={guideModelFromCells(IMMINENT_THREAT)}
-                title="Imminent threat"
-                caption="Black can make an open four. White can block either end now."
+                title={t.imminent}
+                caption={t.threeCaption}
                 tone="imminent"
               />
               <GuideTile
-                label="White can extend a vertical three above Black’s horizontal three."
+                label={t.counterDiagram}
                 model={guideModelFromCells(COUNTER_THREAT)}
-                title="Counter threat"
-                caption="White can make a four instead, forcing Black to answer."
+                title={t.counter}
+                caption={t.counterCaption}
                 tone="counter"
               />
             </div>
@@ -236,33 +239,32 @@ export function GuideRoute() {
 
           <section className={`${styles.panel} ${styles.tacticsPanel}`}>
             <div className={styles.sectionIntro}>
-              <p className="uiSectionLabel">Tactics</p>
-              <h2>Two threats in one move</h2>
+              <p className="uiSectionLabel">{t.tactics}</p>
+              <h2>{t.doubleThreat}</h2>
               <p>
-                A combo creates threats that one reply can’t stop. The numbers tell
-                you the length of each line.
+                {t.comboIntro}
               </p>
             </div>
             <div className={styles.tileGrid}>
               <GuideTile
-                label="White has a horizontal four and a vertical four, each with one open end."
+                label={t.doubleFourDiagram}
                 model={guideModelFromCells(WHITE_FOUR_FOUR)}
-                title="4+4 combo"
-                caption="White can win at either marked point. Black can block only one."
+                title={t.doubleFour}
+                caption={t.doubleFourCaption}
                 tone="danger"
               />
               <GuideTile
-                label="Two open white threes cross at the center."
+                label={t.doubleThreeDiagram}
                 model={guideModelFromCells(THREE_THREE)}
-                title="3+3 combo"
-                caption="Stop one three and White can turn the other into an open four."
+                title={t.doubleThree}
+                caption={t.doubleThreeCaption}
                 tone="danger"
               />
               <GuideTile
-                label="Black has a horizontal four and a vertical open three. This is legal in Renju."
+                label={t.fourThreeDiagram}
                 model={guideModelFromCells(RENJU_FOUR_THREE)}
-                title="4+3 combo"
-                caption="White has to stop the four. Black can still extend the three."
+                title={t.fourThree}
+                caption={t.fourThreeCaption}
                 tone="danger"
               />
             </div>
@@ -270,23 +272,22 @@ export function GuideRoute() {
 
           <section className={`${styles.panel} ${styles.strategyPanel}`}>
             <div className={styles.sectionIntro}>
-              <p className="uiSectionLabel">Strategy</p>
-              <h2>Build a combo</h2>
+              <p className="uiSectionLabel">{t.strategy}</p>
+              <h2>{t.build}</h2>
               <p>
-                Force a reply. Then look for a move that creates two threats at once.
+                {t.buildIntro}
               </p>
               <p>
-                Here’s one way the game could go. The diagrams leave out other
-                stones and possible replies.
+                {t.buildNote}
               </p>
             </div>
             <GuideFramePanel
-              label="Building a 4+3 combo"
+              label={t.sequence}
               frames={[
                 {
-                  description:
-                    "Black plays I3 to make a four from I3 to I6. White already has I7, so White blocks at I2.",
-                  label: "1. Block the four",
+                  id: "block",
+                  description: t.blockText,
+                  label: t.blockTitle,
                   model: guideModelFromReplayFrame({
                     currentPlayer: "white",
                     extraStones: GUIDE_SEQUENCE_EXTRA_CONTEXT_STONES,
@@ -306,9 +307,9 @@ export function GuideRoute() {
                   }),
                 },
                 {
-                  description:
-                    "H3 gives Black a diagonal three through I4 and J5. White covers G2, leaving K6 open.",
-                  label: "2. Answer the three",
+                  id: "answer",
+                  description: t.answerText,
+                  label: t.answerTitle,
                   model: guideModelFromReplayFrame({
                     currentPlayer: "white",
                     extraStones: GUIDE_SEQUENCE_EXTRA_CONTEXT_STONES,
@@ -335,9 +336,9 @@ export function GuideRoute() {
                   }),
                 },
                 {
-                  description:
-                    "J3 completes a diagonal four from G6 to J3. White has F7 and must block K2. Black can still extend the three across H3–J3 at G3 or K3.",
-                  label: "3. Two threats at once",
+                  id: "combo",
+                  description: t.comboText,
+                  label: t.comboTitle,
                   model: guideModelFromReplayFrame({
                     currentPlayer: "white",
                     extraStones: GUIDE_SEQUENCE_EXTRA_CONTEXT_STONES,
@@ -371,27 +372,25 @@ export function GuideRoute() {
 
           <section className={`${styles.panel} ${styles.analysisPanel}`}>
             <div className={styles.sectionIntro}>
-              <p className="uiSectionLabel">Replay analysis</p>
-              <h2>Where did the game turn?</h2>
+              <p className="uiSectionLabel">{t.analysisIntro}</p>
+              <h2>{t.turningPoint}</h2>
               <p>
-                Step back through the ending one move at a time. If someone won,
-                Analyze looks for a forcing line and a way out. You can replay a draw, too.
+                {t.reviewIntro}
               </p>
             </div>
             <div className={styles.stepGrid}>
               <div>
-                <h3>Combo onset</h3>
-                <p>The point where the search finds a winning attack against every legal reply.</p>
+                <h3>{t.onset}</h3>
+                <p>{t.onsetText}</p>
               </div>
               <div>
-                <h3>Setup corridor</h3>
-                <p>The sequence of threats and replies leading up to that attack.</p>
+                <h3>{t.setup}</h3>
+                <p>{t.setupText}</p>
               </div>
               <div>
-                <h3>Last escape</h3>
+                <h3>{t.escape}</h3>
                 <p>
-                  E marks a move that breaks this forcing line. P marks a possible
-                  escape that the search couldn’t rule out. Either move could still lose the game.
+                  {t.escapeText}
                 </p>
               </div>
             </div>
@@ -399,42 +398,42 @@ export function GuideRoute() {
 
           <section className={`${styles.panel} ${styles.sharingPanel}`} aria-labelledby="replays">
             <div className={styles.sectionIntro}>
-              <p className="uiSectionLabel">Keep and share</p>
-              <h2 className={styles.sectionAnchor} id="replays" tabIndex={-1}>Replays &amp; sharing</h2>
+              <p className="uiSectionLabel">{t.shareIntro}</p>
+              <h2 className={styles.sectionAnchor} id="replays" tabIndex={-1}>{t.sharing}</h2>
             </div>
             <dl className={styles.actionGuide}>
-              <div><dt><Icon name="share" />Share replay</dt><dd>Anyone with the link can replay the whole game. Check the names and profile links before you copy it.</dd></div>
-              <div><dt><Icon name="save" />Save replay</dt><dd>Keep a private copy in Saved replays. A new copy opens on the final board. Choose Edit details to change where it opens or add a title and note.</dd></div>
-              <div><dt><Icon name="publish" />Publish replay</dt><dd>List a game on your public profile. Sign in, open My games and choose Publish on an eligible game. Check the names, title and starting position first.</dd></div>
-              <div><dt><Icon name="plus" />Play from here</dt><dd>Take the next move against your selected bot. Finish the game to add it to My games.</dd></div>
+              <div><dt><Icon name="share" />{t.shareReplay}</dt><dd>{t.shareHelp}</dd></div>
+              <div><dt><Icon name="save" />{t.saveReplay}</dt><dd>{t.saveHelp}</dd></div>
+              <div><dt><Icon name="publish" />{t.publishReplay}</dt><dd>{t.publishHelp}</dd></div>
+              <div><dt><Icon name="plus" />{t.playFromHere}</dt><dd>{t.playHelp}</dd></div>
             </dl>
             <details className={styles.sharingDetails}>
-              <summary><Icon name="help" /><span>What stays private?</span></summary>
+              <summary><Icon name="help" /><span>{t.privacy}</span></summary>
               <dl className={styles.stateGuide}>
-                <div><dt>My games</dt><dd>Games you finished, including games started from a replay.</dd></div>
-                <div><dt>Saved replays</dt><dd>Private copies you chose to keep. Guest copies stay in this browser. Signed-in copies can sync to your account.</dd></div>
-                <div><dt>Public profile</dt><dd>Anyone with your profile link can see your public name. You choose which games to publish and whether to share a dated summary of My games. You decide when to update it.</dd></div>
+                <div><dt>{t.myGames}</dt><dd>{t.myGamesText}</dd></div>
+                <div><dt>{t.savedReplays}</dt><dd>{t.savedText}</dd></div>
+                <div><dt>{t.publicProfile}</dt><dd>{t.publicText}</dd></div>
               </dl>
-              <p>Opening a replay won’t add it to Saved replays or publish it. If you unpublish a game, existing replay links and copies still work.</p>
+              <p>{t.existingLinks}</p>
             </details>
           </section>
 
           <section className={`${styles.panel} ${styles.examplesPanel}`} aria-labelledby="examples">
             <div className={styles.sectionIntro}>
-              <p className="uiSectionLabel">Try it without signing in</p>
-              <h2 className={styles.sectionAnchor} id="examples" tabIndex={-1}>Example replays</h2>
-              <p>Both games were played by bots. Opening one won’t add it to My games or Saved replays.</p>
+              <p className="uiSectionLabel">{t.guestExamples}</p>
+              <h2 className={styles.sectionAnchor} id="examples" tabIndex={-1}>{t.exampleHeading}</h2>
+              <p>{t.examplesText}</p>
             </div>
-            <ul className={styles.replayExamples} aria-label="Example replays">
+            <ul className={styles.replayExamples} aria-label={t.exampleHeading}>
               {REPLAY_EXAMPLES.map((example) => (
                 <li className={styles.replayExample} key={example.id}>
                   <div className={styles.exampleCopy}>
-                    <h3>{example.title}</h3>
-                    <p>{example.description}</p>
-                    <span className={styles.exampleMeta}>Freestyle · {example.replay.moves.length} moves · {replayPositionLabel(example.replay.viewPly, example.replay.moves.length)}</span>
+                    <h3>{t.prompts[example.id].title}</h3>
+                    <p>{t.prompts[example.id].description}</p>
+                    <span className={styles.exampleMeta}>{g.variant(example.replay.ruleset)} · {g.moveCount(example.replay.moves.length)} · {g.position(example.replay.viewPly, example.replay.moves.length)}</span>
                   </div>
-                  <Link aria-label={`Open replay · ${example.title}`} className="uiAction uiActionSecondary" to={exampleReplayPath(example)}>
-                    <Icon name="replay" /><span className="uiActionLabel">Open replay</span>
+                  <Link aria-label={t.openLabel(t.prompts[example.id].title)} className="uiAction uiActionSecondary" to={exampleReplayPath(example)}>
+                    <Icon name="replay" /><span className="uiActionLabel">{t.open}</span>
                   </Link>
                 </li>
               ))}
@@ -465,7 +464,7 @@ function GuideFramePanel({
   frames,
   label,
 }: {
-  frames: Array<{ description: string; label: string; model: BoardViewModel }>;
+  frames: Array<{ id: string; description: string; label: string; model: BoardViewModel }>;
   label: string;
 }) {
   const frameLayout = frameGridClassName(frames.length);
@@ -474,7 +473,7 @@ function GuideFramePanel({
     <article className={`${styles.example} ${styles.frameOnlyExample}`}>
       <div className={`${styles.frameGrid} ${frameLayout}`} aria-label={label} role="group">
         {frames.map((frame) => (
-          <figure key={frame.label} className={styles.frame}>
+          <figure key={frame.id} className={styles.frame}>
             <GuideDiagram model={frame.model} />
             <figcaption className={styles.frameCopy}>
               <h3 className={styles.frameLabel}>{frame.label}</h3>

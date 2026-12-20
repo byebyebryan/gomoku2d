@@ -4,6 +4,7 @@
   padding: 28px;
   overflow: auto;
   -webkit-overflow-scrolling: touch;
+  overflow-wrap: anywhere;
 }
 
 .shell {
@@ -120,6 +121,7 @@
 
   .headerRow {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .links {

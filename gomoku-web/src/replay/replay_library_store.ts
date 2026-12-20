@@ -56,6 +56,7 @@ export interface ReplayLibraryState {
   sessionOnly: boolean;
   readOnly: boolean;
   storageError: string | null;
+  quotaExceeded: boolean;
   refreshFromStorage: () => Promise<boolean>;
   clearOwner: (owner: ReplayLibraryOwner) => Promise<void>;
   markDirty: (owner: ReplayLibraryOwner) => Promise<void>;
@@ -351,10 +352,22 @@ function wrapMutationError(error: unknown): Error {
   return error instanceof Error ? error : new Error(messageFor(error));
 }
 
+export class LibraryActionError extends Error {
+  constructor(readonly issue: "changedTab" | "libraryFull" | "changedDetails" | "removed", message: string) {
+    super(message);
+  }
+}
+
+function isQuotaError(error: unknown): boolean {
+  return typeof error === "object" && error !== null && "name" in error && error.name === "QuotaExceededError";
+}
+
 class StorageUnavailableError extends Error {
+  readonly quotaExceeded: boolean;
   constructor(error: unknown) {
     super(messageFor(error));
     this.name = "StorageUnavailableError";
+    this.quotaExceeded = isQuotaError(error);
   }
 }
 
@@ -376,6 +389,7 @@ export function createReplayLibraryStore(
   let initialLegacyRaw: string | null = null;
   let readOnly = false;
   let storageError: string | null = null;
+  let quotaExceeded = false;
   let sessionOnly = false;
   const lockManager = options.lockManager === undefined ? getBrowserLockManager() : options.lockManager;
   const ownerEpochs = new Map<ReplayLibraryOwner, number>();
@@ -385,6 +399,8 @@ export function createReplayLibraryStore(
   const backing = (): BrowserStorage => options.storage ?? localStorage;
   const unavailable = (error?: unknown): void => {
     storageError = messageFor(error);
+    quotaExceeded = error instanceof StorageUnavailableError ? error.quotaExceeded
+      : isQuotaError(error);
     sessionOnly = true;
     options.onPersistenceUnavailable?.(error);
   };
@@ -475,7 +491,7 @@ export function createReplayLibraryStore(
       if (!preflightOnly) {
         storageError = "Cross-tab locking is unavailable. New replay-library changes will be session-only.";
         sessionOnly = true;
-        set({ sessionOnly: true, storageError });
+        set({ sessionOnly: true, storageError, quotaExceeded });
       }
       checkGuards();
       return applyInMemory();
@@ -498,17 +514,17 @@ export function createReplayLibraryStore(
             throw new StorageUnavailableError(error);
           }
           if (rawV2 !== initialV2Raw) {
-            throw new Error("Replay library changed in another tab. Refresh this library and review again.");
+            throw new LibraryActionError("changedTab", "Replay library changed in another tab. Refresh this library and review again.");
           }
           if (rawV2 === null && rawLegacy !== initialLegacyRaw) {
-            throw new Error("Legacy replay-library data changed in another tab. Refresh before saving.");
+            throw new LibraryActionError("changedTab", "Legacy replay-library data changed in another tab. Refresh before saving.");
           }
           let persisted: PersistedReplayLibrary;
           let ownersForMutation: Record<string, ReplayLibraryOwnerState> | null = null;
           if (rawV2 !== null) {
             persisted = parseV2(rawV2);
             if (persisted.revision !== current.revision) {
-              throw new Error("Replay library revision changed in another tab. Refresh this library and review again.");
+              throw new LibraryActionError("changedTab", "Replay library revision changed in another tab. Refresh this library and review again.");
             }
           } else {
             const legacyOwners = parseLegacy(rawLegacy);
@@ -575,7 +591,7 @@ export function createReplayLibraryStore(
       // this edit in memory and label it session-only instead.
       if (!preflightOnly) {
         unavailable(callbackError instanceof StorageUnavailableError ? callbackError : error);
-        set({ sessionOnly: true, storageError });
+        set({ sessionOnly: true, storageError, quotaExceeded });
       }
       checkGuards();
       return applyInMemory();
@@ -588,6 +604,7 @@ export function createReplayLibraryStore(
     sessionOnly,
     readOnly,
     storageError,
+    quotaExceeded,
     refreshFromStorage: async () => {
       if (!lockManager) return false;
       const expectedRevision = get().revision;
@@ -620,13 +637,14 @@ export function createReplayLibraryStore(
           sessionOnly = false;
           readOnly = false;
           storageError = null;
-          set({ owners, revision, sessionOnly: false, readOnly: false, storageError: null });
+          quotaExceeded = false;
+          set({ owners, revision, sessionOnly: false, readOnly: false, storageError: null, quotaExceeded });
           return true;
         });
       } catch (error) {
         if (invalidSnapshot) throw error;
         unavailable(error);
-        set({ sessionOnly: true, storageError });
+        set({ sessionOnly: true, storageError, quotaExceeded });
         return false;
       }
     },
@@ -743,7 +761,7 @@ export function createReplayLibraryStore(
             return { owners, changed: false, result: fingerprint };
           }
           if (current.entries.length >= REPLAY_LIBRARY_LIMIT) {
-            throw new Error(`Replay library is full (${REPLAY_LIBRARY_LIMIT} entries); remove a replay before saving another.`);
+            throw new LibraryActionError("libraryFull", `Replay library is full (${REPLAY_LIBRARY_LIMIT} entries); remove a replay before saving another.`);
           }
           return {
             owners: { ...owners, [owner]: { ...current, dirty: true, entries: [entry, ...current.entries], error: null } },
@@ -763,7 +781,7 @@ export function createReplayLibraryStore(
       if (!FINGERPRINT_PATTERN.test(fingerprint)) throw new Error("Replay fingerprint is invalid.");
       try {
         const before = get().owners[owner]?.entries.find((entry) => entry.fingerprint === fingerprint);
-        if (!before) throw new Error("This saved replay is no longer in the library.");
+        if (!before) throw new LibraryActionError("removed", "This saved replay is no longer in the library.");
         const moveCount = decodePortableReplay(before.payload).replay.moves.length;
         const metadata = validatePrivateReplayMetadata(value, moveCount);
         const expected = expectedMetadata === undefined ? undefined : validatePrivateReplayMetadata(expectedMetadata, moveCount);
@@ -771,10 +789,10 @@ export function createReplayLibraryStore(
         await commitMutation(set, get, owner, (owners) => {
           const current = owners[owner] ?? EMPTY_OWNER_STATE;
           const index = current.entries.findIndex((entry) => entry.fingerprint === fingerprint);
-          if (index < 0) throw new Error("This saved replay is no longer in the library.");
+          if (index < 0) throw new LibraryActionError("removed", "This saved replay is no longer in the library.");
           const original = current.entries[index]!;
           if (expected && JSON.stringify(original.metadata) !== JSON.stringify(expected)) {
-            throw new Error("Replay details changed since this editor opened. Reopen the details and review the current copy.");
+            throw new LibraryActionError("changedDetails", "Replay details changed since this editor opened. Reopen the details and review the current copy.");
           }
           if (JSON.stringify(original.metadata) === JSON.stringify(metadata)) {
             return { owners, changed: false, result: undefined };

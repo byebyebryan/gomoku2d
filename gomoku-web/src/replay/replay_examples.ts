@@ -3,9 +3,7 @@ import type { PortableReplayParticipantV1, PortableReplayV1 } from "./portable_r
 import { encodePortableReplayFragment } from "./portable_replay_codec";
 
 export interface ReplayExample {
-  id: string;
-  title: string;
-  description: string;
+  id: "finished-game" | "another-line";
   source: string;
   replay: PortableReplayV1;
 }
@@ -26,8 +24,6 @@ export const REPLAY_EXAMPLE_CORPUS_VERSION = 1;
 export const REPLAY_EXAMPLES: readonly ReplayExample[] = [
   {
     id: "finished-game",
-    title: "Find White’s winning move",
-    description: "Go back one move. Where can White make five?",
     source: "match_0095__search-d1__vs__search-d3_pattern-eval",
     replay: {
       version: 1, ruleset: "freestyle", black: exampleBot("easy"), white: exampleBot("normal"),
@@ -36,8 +32,6 @@ export const REPLAY_EXAMPLES: readonly ReplayExample[] = [
   },
   {
     id: "another-line",
-    title: "Try another line",
-    description: "Choose Play from here to play move 27 as Black.",
     source: "match_1129__search-d3_pattern-eval__vs__search-d7_tactical-cap-8_pattern-eval_corridor-proof-c16-d8-w4",
     replay: {
       version: 1, ruleset: "freestyle", black: exampleBot("normal"), white: exampleBot("hard"), viewPly: 26,

@@ -1,3 +1,4 @@
+import { CloudSnapshotConflict } from "./cloud_snapshot_write";
 import { createJSONStorage, persist, type StateStorage } from "zustand/middleware";
 import { createStore, type StoreApi } from "zustand/vanilla";
 
@@ -38,6 +39,7 @@ export interface CloudHistoryUserCache {
 }
 
 export interface CloudHistoryState {
+  snapshotConflict?: boolean;
   clearForUser: (user: CloudAuthUser) => Promise<void>;
   errorMessage: string | null;
   loadForUser: (user: CloudAuthUser, historyResetAt?: string | null) => Promise<void>;
@@ -375,9 +377,10 @@ export function createCloudHistoryStore(
             const message = errorMessageFor(error);
             set({
               errorMessage: message,
+              snapshotConflict: error instanceof CloudSnapshotConflict,
               syncStatus: "error",
             });
-            throw new Error(message);
+            throw error;
           } finally {
             resettingUids.delete(user.uid);
           }
@@ -411,6 +414,7 @@ export function createCloudHistoryStore(
           } catch (error) {
             set({
               errorMessage: errorMessageFor(error),
+              snapshotConflict: false,
               loadStatus: "error",
             });
           }
@@ -615,6 +619,7 @@ export function createCloudHistoryStore(
 
             set((state) => ({
               errorMessage: message,
+              snapshotConflict: error instanceof CloudSnapshotConflict,
               syncStatus: "error",
               users: updateUserCache(state.users, user.uid, (currentCache) => ({
                 ...currentCache,

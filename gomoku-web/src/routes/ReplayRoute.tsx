@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type ComponentProps } from "react";
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useStore } from "zustand";
 
+import { LanguagePicker, useLanguageId, useMessages } from "../i18n/Language";
+import { replay } from "../i18n/replay";
 import { useDocumentTitle } from "../app/useDocumentTitle";
 import { buildReplayBoardModel } from "../board/board_model";
 import { localProfileStore } from "../profile/local_profile_store";
@@ -31,13 +33,13 @@ import { PublishReplayPanel } from "./PublishReplayPanel";
 import { PublishedReplayEditRoute } from "./PublishedReplayEditRoute";
 import { ReplayDetailsPanel, type ReplayDetailsBinding, type ReplayDraftState } from "./ReplayDetailsPanel";
 import { protectReplayDraftNavigation } from "./replay_draft_navigation";
-import { botLabel } from "../core/bot_config";
+import { game } from "../i18n/game";
+import type { DetailsOutcome } from "../replay/replay_library_actions";
 import { publicProfilePath, type PublicReplayReturn } from "./public_player_navigation";
 import { myGamesPublishIntentFromState, myGamesReturnFromState } from "./my_games_navigation";
 import type { SavedReplayReturn } from "./saved_replay_navigation";
 import { sourceReplayMove } from "./source_replay_navigation";
 import { useReplayContinuation } from "./use_replay_continuation";
-
 import styles from "./ReplayRoute.module.css";
 import {
   ReplayBoardPanel,
@@ -63,7 +65,9 @@ export function ReplayViewer({ match, localDisplayName, preserveNames = false, i
   details?: ReplayDetailsBinding;
   privateReplayReturn?: { to: string; state?: { savedReplayReturn: SavedReplayReturn } };
 }) {
-  useDocumentTitle("Replay Analysis");
+  const languageId = useLanguageId();
+  const t = replay[languageId];
+  useDocumentTitle(t.analysis);
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
@@ -93,7 +97,7 @@ export function ReplayViewer({ match, localDisplayName, preserveNames = false, i
   const [publishEntry, setPublishEntry] = useState<{ uid: string; move: number; fromRow: boolean } | null>(
     launchAllowed ? { uid: launch.uid, move: startMove, fromRow: launch.inspectMove === undefined } : null,
   );
-  const [detailsNotice, setDetailsNotice] = useState("");
+  const [detailsNotice, setDetailsNotice] = useState<DetailsOutcome | "detailsSaved" | null>(null);
   const publishOpen = sidebar === "publish" && canPublish && publishEntry?.uid === signedInUid;
   const sidebarOpen = sidebar !== "replay";
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -162,7 +166,7 @@ export function ReplayViewer({ match, localDisplayName, preserveNames = false, i
 
   function canLeaveDetails(): boolean {
     if (draftState.current?.saving) return false;
-    return !draftState.current?.dirty || window.confirm("Discard unsaved replay details?");
+    return !draftState.current?.dirty || window.confirm(t.discard);
   }
 
   useEffect(() => {
@@ -178,7 +182,7 @@ export function ReplayViewer({ match, localDisplayName, preserveNames = false, i
       unprotect();
       window.removeEventListener("beforeunload", beforeUnload);
     };
-  }, [sidebar]);
+  }, [sidebar, t]);
 
   const openSidebar = (panel: "share" | "publish" | "details") => {
     if (panel === "publish" && (!canPublish || !signedInUid)) return;
@@ -188,7 +192,7 @@ export function ReplayViewer({ match, localDisplayName, preserveNames = false, i
     }
     deckScrollRef.current = deckRef.current?.scrollTop ?? 0;
     setAutoplaying(false);
-    setDetailsNotice("");
+    setDetailsNotice(null);
     setSidebar(panel);
   };
 
@@ -225,7 +229,7 @@ export function ReplayViewer({ match, localDisplayName, preserveNames = false, i
     analysisSummary,
     settings.boardHints.evidence === "on",
   );
-  const analysisStatus = replayAnalysisStatusSummary(analysisStep, analysisAnnotations, match, frame);
+  const analysisStatus = replayAnalysisStatusSummary(analysisStep, analysisAnnotations, match, frame, languageId);
   const announceVerdict = !autoplaying && frame.status === "playing"
     && match.status !== "draw" && analysisStatus.detail !== "";
   const timelineAnalysis = replayTimelineAnalysis(analysisAnnotations, match.move_count, analysisSummary);
@@ -267,7 +271,7 @@ export function ReplayViewer({ match, localDisplayName, preserveNames = false, i
   });
   const playbackProps: ComponentProps<typeof ReplayPlaybackPanel> = {
     autoplaying,
-    resumeBotLabel: botLabel(settings.botConfig),
+    resumeBotLabel: game[languageId].difficulty(settings.botConfig),
     frame,
     match,
     onResume: (resumeSeed) => {
@@ -287,7 +291,7 @@ export function ReplayViewer({ match, localDisplayName, preserveNames = false, i
 
   return (
     <main className={styles.page} onKeyDown={(event) => {
-      if (event.key !== "Escape" || sidebar !== "replay" || !historyReturn) return;
+      if (event.nativeEvent.isComposing || event.keyCode === 229 || event.key !== "Escape" || sidebar !== "replay" || !historyReturn) return;
       event.preventDefault();
       navigate("/profile", { replace: true, state: { myGamesReplayReturn: historyReturn } });
     }} onClickCapture={(event) => {
@@ -300,13 +304,14 @@ export function ReplayViewer({ match, localDisplayName, preserveNames = false, i
     }}>
       <header className={`${styles.header} ${publicReplayReturn ? styles.headerWithReturn : ""}`}>
         <div className={styles.headerCopy}>
-          <p className="uiPageEyebrow">{contextLabel ?? (preserveNames ? "Shared replay" : "My game")}</p>
-          <h1 className={styles.title} ref={headingRef} tabIndex={-1}>Replay Analysis</h1>
+          <p className="uiPageEyebrow">{contextLabel ?? (preserveNames ? t.shared : t.myGame)}</p>
+          <h1 className={styles.title} ref={headingRef} tabIndex={-1}>{t.analysis}</h1>
         </div>
-        {!publishOpen && <div className={`${styles.headerActions} ${publicReplayReturn ? styles.headerActionsWithReturn : ""}`}>
+        {publishOpen ? <LanguagePicker /> : <div className={`${styles.headerActions} ${publicReplayReturn ? styles.headerActionsWithReturn : ""}`}>
+          <LanguagePicker />
           {publicReplayReturn ? (
             <button
-              aria-label="Return to public profile"
+              aria-label={t.backToPublic}
               className={`uiAction uiActionSecondary ${styles.returnAction}`}
               onClick={() => navigate(
                 publicProfilePath(publicReplayReturn.uid, publicReplayReturn.page - 1),
@@ -315,11 +320,11 @@ export function ReplayViewer({ match, localDisplayName, preserveNames = false, i
               type="button"
             >
               <Icon className="uiIconDesktop" name="back" />
-              <span className={`uiActionLabel ${styles.returnActionFull}`}>Return to public profile</span>
-              <span className={`uiActionLabel ${styles.returnActionCompact}`} aria-hidden="true">Return</span>
+              <span className={`uiActionLabel ${styles.returnActionFull}`}>{t.backToPublic}</span>
+              <span className={`uiActionLabel ${styles.returnActionCompact}`} aria-hidden="true">{t.returnShort}</span>
             </button>
           ) : null}
-          <Link aria-label={privateReplayReturn ? "Saved replays" : publicReplayReturn ? "My profile" : historyReturn ? "My games" : "Profile"}
+          <Link aria-label={privateReplayReturn ? t.savedReplays : publicReplayReturn ? t.myProfile : historyReturn ? t.myGames : t.profile}
             className="uiAction uiActionSecondary" to={privateReplayReturn?.to ?? "/profile"}
             state={privateReplayReturn?.state ?? (historyReturn && { myGamesReplayReturn: historyReturn })}
             onClick={(event) => {
@@ -329,11 +334,11 @@ export function ReplayViewer({ match, localDisplayName, preserveNames = false, i
               details.onCancel();
             }}>
             <Icon className="uiIconDesktop" name={historyReturn ? "back" : "profile"} />
-            <span className="uiActionLabel">{privateReplayReturn ? "Saved replays" : publicReplayReturn ? "My profile" : historyReturn ? "My games" : "Profile"}</span>
+            <span className="uiActionLabel">{privateReplayReturn ? t.savedReplays : publicReplayReturn ? t.myProfile : historyReturn ? t.myGames : t.profile}</span>
           </Link>
-          <Link aria-label="Home" className="uiAction uiActionNeutral" to="/">
+          <Link aria-label={t.home} className="uiAction uiActionNeutral" to="/">
             <Icon className="uiIconDesktop" name="home" />
-            <span className="uiActionLabel">Home</span>
+            <span className="uiActionLabel">{t.home}</span>
           </Link>
         </div>}
       </header>
@@ -357,12 +362,12 @@ export function ReplayViewer({ match, localDisplayName, preserveNames = false, i
             </section>}
             <section className={`${styles.deckSection} ${styles.sharingSection}`}>
               {details?.kind === "private" && <button className="uiAction uiActionSecondary" type="button" ref={detailsTriggerRef}
-                onClick={() => openSidebar("details")}><Icon name="settings" /><span className="uiActionLabel">Edit details</span></button>}
+                onClick={() => openSidebar("details")}><Icon name="settings" /><span className="uiActionLabel">{t.editDetails}</span></button>}
               <button className="uiAction uiActionSecondary" type="button" ref={shareTriggerRef}
-                onClick={() => openSidebar("share")}><Icon name="share" /><span className="uiActionLabel">Share replay</span></button>
+                onClick={() => openSidebar("share")}><Icon name="share" /><span className="uiActionLabel">{t.shareReplay}</span></button>
               {canPublish && <button className="uiAction uiActionSecondary" type="button" ref={publishTriggerRef}
-                onClick={() => openSidebar("publish")}><Icon name="publish" /><span className="uiActionLabel">Publish replay</span></button>}
-              {detailsNotice && <p className={styles.detailsNotice} role="status">{detailsNotice}</p>}
+                onClick={() => openSidebar("publish")}><Icon name="publish" /><span className="uiActionLabel">{t.publishReplay}</span></button>}
+              {detailsNotice && <p className={styles.detailsNotice} role="status">{t[detailsNotice]}</p>}
             </section>
             {source && fingerprint && <SaveReplayButton replay={source} fingerprint={fingerprint} moveIndex={frame.moveIndex} />}
           </div>
@@ -378,7 +383,7 @@ export function ReplayViewer({ match, localDisplayName, preserveNames = false, i
             onSaved={(message) => {
               setAutoplaying(false);
               if (details.kind === "private") {
-                setDetailsNotice(message ?? "Replay details saved.");
+                setDetailsNotice(message ?? "detailsSaved");
                 setSidebar("replay");
               }
             }} />}
@@ -424,12 +429,15 @@ function PrivateReplayRoute({ matchId }: { matchId?: string }) {
 }
 
 function ReplayUnavailable({ loading }: { loading: boolean }) {
+  const t = useMessages(replay);
+  useDocumentTitle(loading ? t.loading : t.unavailable);
   return (
     <main className={styles.page}>
       <section className={`${styles.notFound} uiPanel`}>
-        <h1 className={styles.title}>{loading ? "Loading replay" : "Replay unavailable"}</h1>
-        <p className={styles.notFoundText}>{loading ? "Checking your games…" : "We couldn’t find this game. Check My games in Profile."}</p>
-        <Link className="uiAction uiActionSecondary" to="/profile">Back to Profile</Link>
+        <h1 className={styles.title}>{loading ? t.loading : t.unavailable}</h1>
+        <p className={styles.notFoundText}>{loading ? t.checking : t.notFound}</p>
+        <LanguagePicker />
+        <Link className="uiAction uiActionSecondary" to="/profile">{t.profileBack}</Link>
       </section>
     </main>
   );

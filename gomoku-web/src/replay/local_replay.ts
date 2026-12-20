@@ -45,10 +45,13 @@ export function replayPositionLabel(move: number | null | undefined, total: numb
 }
 
 /** Disambiguate identical names within the visible list without exposing storage IDs. */
-export function replayRowTitles(titles: readonly string[]): string[] {
+export function replayRowTitles(
+  titles: readonly string[],
+  repeatedTitle = (title: string, row: number) => `${title} (row ${row})`,
+): string[] {
   return titles.map((title, index) => titles.indexOf(title) === titles.lastIndexOf(title)
     ? title
-    : `${title} (row ${index + 1})`);
+    : repeatedTitle(title, index + 1));
 }
 
 export function previousReplayTurnMoveIndex(moveIndex: number): number {

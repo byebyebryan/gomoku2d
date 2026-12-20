@@ -27,6 +27,7 @@ threat, bot, or replay-analysis semantics.
 | Area | Files | Contract |
 |---|---|---|
 | App shell | `src/main.tsx`, `src/app/App.tsx`, `src/app/PlayerApp.tsx`, `src/app/global.css` | Lazy developer/player selection, player lifecycle and global tokens |
+| Interface language | `src/i18n/languages.ts`, `src/i18n/locale.ts`, `src/i18n/Language.tsx`, feature catalogs in `src/i18n/` | [Language packs](architecture.md#adding-a-language-pack), browser choice, typed messages and in-place switching |
 | Developer references | `src/developer/*`, `src/routes/AssetPreviewRoute.tsx` | Public frame, tool overview, canonical inspectors and typed UI review references/comparisons; no private or engine initialization |
 | Routes | `src/routes/*Route.tsx` | Product screens: Home, Match, Replay, Profile, Settings |
 | Board component | `src/components/Board/Board.tsx` | React wrapper around the Phaser board scene |

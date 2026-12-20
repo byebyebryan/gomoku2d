@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useStore } from "zustand";
 
+import { LanguagePicker, useMessages } from "../i18n/Language";
+import { setup } from "../i18n/setup";
 import { useDocumentTitle } from "../app/useDocumentTitle";
 import {
   BOT_DEPTHS,
@@ -9,9 +11,6 @@ import {
   BOT_WIDTHS,
   customConfigForBot,
   isBotWidthAllowed,
-  botConfigSummary,
-  botLabel,
-  botPlayerName,
   type BotConfig,
 } from "../core/bot_config";
 import {
@@ -24,19 +23,14 @@ import {
   type ImmediateHintMode,
   type ImminentHintMode,
 } from "../profile/profile_settings";
-import { variantLabel } from "../replay/local_replay";
+import { game } from "../i18n/game";
 import { Icon } from "../ui/Icon";
 import { confirmLocalMatchReplacement } from "./confirm_local_match_replacement";
-
 import styles from "./SettingsRoute.module.css";
 
 const COMPACT_SETTINGS_QUERY = "(max-width: 760px)";
 const MOBILE_TOUCH_QUERY =
   "(max-width: 720px) and (orientation: portrait) and (hover: none) and (pointer: coarse)";
-
-function setupSummary(config: BotConfig): string {
-  return botConfigSummary(config);
-}
 
 function settingsEqual(left: BotConfig, right: BotConfig): boolean {
   return JSON.stringify(left) === JSON.stringify(right);
@@ -57,6 +51,7 @@ function HintModeRow<TMode extends string>({
   options: HintOption<TMode>[];
   selected: TMode;
 }) {
+  const t = useMessages(setup);
   return (
     <div className={styles.labRow}>
       <div className={styles.labCopy}>
@@ -64,7 +59,7 @@ function HintModeRow<TMode extends string>({
         <p className={styles.labHint}>{hint}</p>
       </div>
       <div
-        aria-label={`${label} hints`}
+        aria-label={t.hintLabel(label)}
         className={options.length === 2 ? styles.segmentGrid : styles.hintOptions}
         role="group"
       >
@@ -85,31 +80,27 @@ function HintModeRow<TMode extends string>({
   );
 }
 
-const IMMEDIATE_HINT_OPTIONS: HintOption<ImmediateHintMode>[] = [
-  { label: "Off", value: "off" },
-  { label: "Win", value: "win" },
-  { label: "+ Block", name: "Win + Block", value: "win_threat" },
-];
-
-const IMMINENT_HINT_OPTIONS: HintOption<ImminentHintMode>[] = [
-  { label: "Off", value: "off" },
-  { label: "Threat", value: "threat" },
-  { label: "+ Counter", name: "Threat + Counter threat", value: "threat_counter" },
-];
-
-const EVIDENCE_HINT_OPTIONS: HintOption<EvidenceHintMode>[] = [
-  { label: "Off", value: "off" },
-  { label: "On", value: "on" },
-];
-
-const PRESET_DESCRIPTION = {
-  easy: "Searches one move ahead.",
-  normal: "Searches three moves ahead with pattern scoring.",
-  hard: "Searches seven moves ahead. May take longer.",
-};
-
 export function SettingsRoute() {
-  useDocumentTitle("Settings");
+  const t = useMessages(setup);
+  const g = useMessages(game);
+  useDocumentTitle(t.settings);
+
+  const immediateOptions: HintOption<ImmediateHintMode>[] = [
+    { label: t.off, value: "off" },
+    { label: t.win, value: "win" },
+    { label: t.block, name: t.winBlock, value: "win_threat" },
+  ];
+
+  const imminentOptions: HintOption<ImminentHintMode>[] = [
+    { label: t.off, value: "off" },
+    { label: t.threat, value: "threat" },
+    { label: t.counter, name: t.threatCounter, value: "threat_counter" },
+  ];
+
+  const evidenceOptions: HintOption<EvidenceHintMode>[] = [
+    { label: t.off, value: "off" },
+    { label: t.on, value: "on" },
+  ];
 
   const navigate = useNavigate();
   const [compactSettingsLayout, setCompactSettingsLayout] = useState(false);
@@ -118,10 +109,10 @@ export function SettingsRoute() {
   const [advancedOpen, setAdvancedOpen] = useState(() => settings.botConfig.mode === "custom");
   const matchStore = useStore(localMatchSessionStore, (state) => state.matchStore);
   const activeMatch = matchStore?.getState() ?? null;
-  const playLabel = activeMatch ? "Back to game" : "Play";
+  const playLabel = activeMatch ? t.backToGame : t.play;
   const custom = customConfigForBot(settings.botConfig);
-  const currentBotLabel = botPlayerName(settings.botConfig);
-  const currentVariantLabel = variantLabel(settings.gameConfig.ruleset);
+  const currentBotLabel = g.opponent(settings.botConfig);
+  const currentVariantLabel = g.variant(settings.gameConfig.ruleset);
   const activeSetupDiffers = Boolean(
     activeMatch
       && (
@@ -183,21 +174,21 @@ export function SettingsRoute() {
     <main className={styles.page}>
       <header className={styles.header}>
         <div className={styles.headerCopy}>
-          <p className="uiPageEyebrow">Play setup</p>
-          <h1 className={styles.title}>Settings</h1>
+          <p className="uiPageEyebrow">{t.setup}</p>
+          <h1 className={styles.title}>{t.settings}</h1>
         </div>
         <div className={styles.headerActions}>
           <Link aria-label={playLabel} className="uiAction uiActionPrimary" to="/match/local">
             <Icon className="uiIconDesktop" name="play" />
             <span className="uiActionLabel">{playLabel}</span>
           </Link>
-          <Link aria-label="Profile" className="uiAction uiActionSecondary" to="/profile">
+          <Link aria-label={t.profile} className="uiAction uiActionSecondary" to="/profile">
             <Icon className="uiIconDesktop" name="profile" />
-            <span className="uiActionLabel">Profile</span>
+            <span className="uiActionLabel">{t.profile}</span>
           </Link>
-          <Link aria-label="Home" className="uiAction uiActionNeutral" to="/">
+          <Link aria-label={t.home} className="uiAction uiActionNeutral" to="/">
             <Icon className="uiIconDesktop" name="home" />
-            <span className="uiActionLabel">Home</span>
+            <span className="uiActionLabel">{t.home}</span>
           </Link>
         </div>
       </header>
@@ -207,16 +198,16 @@ export function SettingsRoute() {
           <aside className={styles.summaryPanel}>
             {showCurrentSummary ? (
               <div className={styles.summaryCurrent}>
-                <p className="uiSectionLabel">{activeSetupDiffers ? "Next game" : "Game settings"}</p>
+                <p className="uiSectionLabel">{activeSetupDiffers ? t.nextGame : t.gameSettings}</p>
                 <div className={styles.summaryStack} aria-label={`${currentVariantLabel} ${currentBotLabel}`} role="group">
                   <section className={styles.summaryGroup}>
-                    <p className={styles.summaryKicker}>Game</p>
+                    <p className={styles.summaryKicker}>{t.game}</p>
                     <h2 className={styles.summaryTitle}>{currentVariantLabel}</h2>
                   </section>
                   <section className={styles.summaryGroup}>
-                    <p className={styles.summaryKicker}>Bot</p>
+                    <p className={styles.summaryKicker}>{t.bot}</p>
                     <h2 className={styles.summaryTitle}>{currentBotLabel}</h2>
-                    <p className={styles.summaryText}>{setupSummary(settings.botConfig)}</p>
+                    <p className={styles.summaryText}>{g.summary(settings.botConfig)}</p>
                   </section>
                 </div>
               </div>
@@ -224,9 +215,9 @@ export function SettingsRoute() {
 
             {activeSetupDiffers ? (
               <div className={styles.applyPanel}>
-                <p className={styles.applyTitle}>Changes for the next game</p>
+                <p className={styles.applyTitle}>{t.changes}</p>
                 <p className={styles.applyText}>
-                  The current game keeps its rules and bot. Start a new game to use these settings.
+                  {t.applies}
                 </p>
                 <div className={styles.applyActions}>
                   <Link className="uiAction uiActionPrimary" to="/match/local">
@@ -235,13 +226,13 @@ export function SettingsRoute() {
                   <button
                     className="uiAction uiActionAccent"
                     onClick={() => {
-                      if (!confirmLocalMatchReplacement()) return;
+                      if (!confirmLocalMatchReplacement(t.replaceGame)) return;
                       startLocalMatchWithSavedSetup();
                       navigate("/match/local");
                     }}
                     type="button"
                   >
-                    <span className="uiActionLabel">New game</span>
+                    <span className="uiActionLabel">{t.newGame}</span>
                   </button>
                 </div>
               </div>
@@ -250,14 +241,15 @@ export function SettingsRoute() {
         ) : null}
 
         <section className={styles.controlsPanel}>
+          <LanguagePicker variant="settings" />
           <section className={styles.controlSection}>
             <div className={styles.sectionHeader}>
-              <p className="uiSectionLabel">Game</p>
+              <p className="uiSectionLabel">{t.game}</p>
             </div>
             <div className={styles.labRow}>
               <div className={styles.labCopy}>
-                <p className={styles.labLabel}>Rule</p>
-                <p className={styles.labHint}>{activeMatch?.moves.length ? "Applies to your next game." : "Choose how to win."}</p>
+                <p className={styles.labLabel}>{t.rule}</p>
+                <p className={styles.labHint}>{activeMatch?.moves.length ? t.nextOnly : t.choose}</p>
               </div>
               <div className={styles.segmentGrid}>
                 {(["freestyle", "renju"] as const).map((variant) => (
@@ -268,7 +260,7 @@ export function SettingsRoute() {
                     onClick={() => updateGameRuleset(variant)}
                     type="button"
                   >
-                    {variantLabel(variant)}
+                    {g.variant(variant)}
                   </button>
                 ))}
               </div>
@@ -281,14 +273,14 @@ export function SettingsRoute() {
             <>
               <section className={styles.controlSection}>
                 <div className={styles.sectionHeader}>
-                  <p className="uiSectionLabel">Controls</p>
+                  <p className="uiSectionLabel">{t.controls}</p>
                 </div>
                 <div className={styles.labRow}>
                   <div className={styles.labCopy}>
-                    <p className={styles.labLabel}>Touch control</p>
+                    <p className={styles.labLabel}>{t.touch}</p>
                     <p className={styles.labHint}>{settings.touchControl === "pointer"
-                      ? "Tap or drag to aim. Tap Place to play."
-                      : "Drag anywhere on the board to move the cursor. Tap Place to play."}</p>
+                      ? t.pointerHint
+                      : t.touchpadHint}</p>
                   </div>
                   <div className={styles.segmentGrid}>
                     <button
@@ -297,7 +289,7 @@ export function SettingsRoute() {
                       onClick={() => updateSetup({ touchControl: "pointer" })}
                       type="button"
                     >
-                      Pointer
+                      {t.pointer}
                     </button>
                     <button
                       aria-pressed={settings.touchControl === "touchpad"}
@@ -305,7 +297,7 @@ export function SettingsRoute() {
                       onClick={() => updateSetup({ touchControl: "touchpad" })}
                       type="button"
                     >
-                      Touchpad
+                      {t.touchpad}
                     </button>
                   </div>
                 </div>
@@ -317,28 +309,28 @@ export function SettingsRoute() {
 
           <section className={styles.controlSection}>
             <div className={styles.sectionHeader}>
-              <p className="uiSectionLabel">Hints</p>
+              <p className="uiSectionLabel">{t.hints}</p>
             </div>
             <div className={styles.labRows}>
               <HintModeRow
-                hint="One-move wins and must-block threats."
-                label="Immediate"
+                hint={t.immediateHint}
+                label={t.immediate}
                 onSelect={(immediate) => updateBoardHints({ immediate })}
-                options={IMMEDIATE_HINT_OPTIONS}
+                options={immediateOptions}
                 selected={settings.boardHints.immediate}
               />
               <HintModeRow
-                hint="Forcing threes and their counter threats."
-                label="Imminent"
+                hint={t.imminentHint}
+                label={t.imminent}
                 onSelect={(imminent) => updateBoardHints({ imminent })}
-                options={IMMINENT_HINT_OPTIONS}
+                options={imminentOptions}
                 selected={settings.boardHints.imminent}
               />
               <HintModeRow
-                hint="Highlight the stones behind each hint."
-                label="Evidence"
+                hint={t.evidenceHint}
+                label={t.evidence}
                 onSelect={(evidence) => updateBoardHints({ evidence })}
-                options={EVIDENCE_HINT_OPTIONS}
+                options={evidenceOptions}
                 selected={settings.boardHints.evidence}
               />
             </div>
@@ -348,7 +340,7 @@ export function SettingsRoute() {
 
           <section className={styles.controlSection}>
             <div className={styles.sectionHeader}>
-              <p className="uiSectionLabel">Bot</p>
+              <p className="uiSectionLabel">{t.bot}</p>
             </div>
             <div className={styles.presetGrid}>
               {BOT_PRESET_IDS.map((preset) => {
@@ -365,8 +357,8 @@ export function SettingsRoute() {
                     onClick={() => updateBot(config)}
                     type="button"
                   >
-                    <span className={styles.presetName}>{botLabel(config)}</span>
-                    <span className={styles.presetDetails}>{PRESET_DESCRIPTION[preset]}</span>
+                    <span className={styles.presetName}>{g.difficulty(config)}</span>
+                    <span className={styles.presetDetails}>{t.preset[preset]}</span>
                   </button>
                 );
               })}
@@ -387,8 +379,8 @@ export function SettingsRoute() {
                 }}
                 type="button"
               >
-                <span className={styles.presetName}>Custom</span>
-                <span className={styles.presetDetails}>Choose your own search settings.</span>
+                <span className={styles.presetName}>{t.custom}</span>
+                <span className={styles.presetDetails}>{t.customHint}</span>
               </button>
             </div>
           </section>
@@ -398,13 +390,13 @@ export function SettingsRoute() {
             onToggle={(event) => setAdvancedOpen(event.currentTarget.open)}
             open={advancedOpen}
           >
-            <summary className={styles.advancedSummary}>Advanced controls</summary>
+            <summary className={styles.advancedSummary}>{t.advanced}</summary>
 
             <div className={styles.labRows}>
               <div className={styles.labRow}>
                 <div className={styles.labCopy}>
-                  <p className={styles.labLabel}>Depth</p>
-                  <p className={styles.labHint}>How far the bot searches before scoring a position.</p>
+                  <p className={styles.labLabel}>{t.depth}</p>
+                  <p className={styles.labHint}>{t.depthHint}</p>
                 </div>
                 <div className={styles.segmentGridFour}>
                   {BOT_DEPTHS.map((depth) => (
@@ -423,9 +415,9 @@ export function SettingsRoute() {
 
               <div className={styles.labRow}>
                 <div className={styles.labCopy}>
-                  <p className={styles.labLabel}>Width</p>
-                  <p className={styles.labHint}>Limits the moves searched at each step.
-                    {custom.depth === 7 ? " D7 uses W8." : custom.depth === 5 ? " D5 allows W8 or W16." : ""}</p>
+                  <p className={styles.labLabel}>{t.width}</p>
+                  <p className={styles.labHint}>{t.widthHint}
+                    {custom.depth === 7 ? t.depth7 : custom.depth === 5 ? t.depth5 : ""}</p>
                 </div>
                 <div className={styles.segmentGridThree}>
                   {BOT_WIDTHS.map((width) => (
@@ -437,7 +429,7 @@ export function SettingsRoute() {
                       onClick={() => updateCustomBot({ width })}
                       type="button"
                     >
-                      {width === "full" ? "full" : `W${width}`}
+                      {width === "full" ? t.full : `W${width}`}
                     </button>
                   ))}
                 </div>
@@ -445,8 +437,8 @@ export function SettingsRoute() {
 
               <div className={styles.labRow}>
                 <div className={styles.labCopy}>
-                  <p className={styles.labLabel}>Scoring</p>
-                  <p className={styles.labHint}>How the bot judges a position at the search limit.</p>
+                  <p className={styles.labLabel}>{t.scoring}</p>
+                  <p className={styles.labHint}>{t.scoringHint}</p>
                 </div>
                 <div className={styles.segmentGrid}>
                   <button
@@ -455,7 +447,7 @@ export function SettingsRoute() {
                     onClick={() => updateCustomBot({ scoring: "simple" })}
                     type="button"
                   >
-                    Simple
+                    {t.simple}
                   </button>
                   <button
                     aria-pressed={custom.scoring === "pattern"}
@@ -463,15 +455,15 @@ export function SettingsRoute() {
                     onClick={() => updateCustomBot({ scoring: "pattern" })}
                     type="button"
                   >
-                    Pattern
+                    {t.pattern}
                   </button>
                 </div>
               </div>
 
               <div className={styles.labRow}>
                 <div className={styles.labCopy}>
-                  <p className={styles.labLabel}>Extra pass</p>
-                  <p className={styles.labHint}>Optional forced-line proof after the main search.</p>
+                  <p className={styles.labLabel}>{t.extra}</p>
+                  <p className={styles.labHint}>{t.extraHint}</p>
                 </div>
                 <div className={styles.segmentGrid}>
                   <button
@@ -480,7 +472,7 @@ export function SettingsRoute() {
                     onClick={() => updateCustomBot({ extraPass: "none" })}
                     type="button"
                   >
-                    None
+                    {t.none}
                   </button>
                   <button
                     aria-pressed={custom.extraPass === "corridor_proof"}
@@ -488,7 +480,7 @@ export function SettingsRoute() {
                     onClick={() => updateCustomBot({ extraPass: "corridor_proof" })}
                     type="button"
                   >
-                    Corridor proof
+                    {t.proof}
                   </button>
                 </div>
               </div>

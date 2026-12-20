@@ -36,15 +36,22 @@ function hasLoneSurrogate(value: string): boolean {
   return false;
 }
 
+export class ReplayTextError extends Error {
+  constructor(readonly issue: "invalidTitle" | "invalidNote" | "titleLimit" | "noteLimit", message: string) {
+    super(message);
+  }
+}
+
 function assertPlainText(value: string, label: string, allowLineFeed: boolean): void {
-  if (hasLoneSurrogate(value)) throw new Error(`${label} cannot contain lone Unicode surrogates.`);
+  const issue = allowLineFeed ? "invalidNote" : "invalidTitle";
+  if (hasLoneSurrogate(value)) throw new ReplayTextError(issue, `${label} cannot contain lone Unicode surrogates.`);
   for (const character of value) {
     const code = character.codePointAt(0)!;
     if ((code <= 0x1f && !(allowLineFeed && code === 0x0a))
       || (code >= 0x7f && code <= 0x9f)
       || code === 0x2028
       || code === 0x2029) {
-      throw new Error(`${label} contains a control character that cannot be saved.`);
+      throw new ReplayTextError(issue, `${label} contains a control character that cannot be saved.`);
     }
   }
 }
@@ -73,10 +80,10 @@ export function validatePrivateReplayMetadata(
   assertPlainText(title, "Replay title", false);
   assertPlainText(note, "Replay note", true);
   if (privateMetadataCodePointCount(title) > 80 || new TextEncoder().encode(title).byteLength > 320) {
-    throw new Error("Replay title must be at most 80 Unicode characters and 320 UTF-8 bytes.");
+    throw new ReplayTextError("titleLimit", "Replay title must be at most 80 Unicode characters and 320 UTF-8 bytes.");
   }
   if (privateMetadataCodePointCount(note) > 280 || new TextEncoder().encode(note).byteLength > 1_120) {
-    throw new Error("Replay note must be at most 280 Unicode characters and 1,120 UTF-8 bytes.");
+    throw new ReplayTextError("noteLimit", "Replay note must be at most 280 Unicode characters and 1,120 UTF-8 bytes.");
   }
   const maximumPly = moveCount === undefined ? 225 : moveCount;
   if (moveCount !== undefined && (!Number.isInteger(moveCount) || moveCount < 0 || moveCount > 225)) {

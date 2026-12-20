@@ -78,7 +78,7 @@ describe("public logical catalog paging", () => {
     ["white", "Loss"],
   ] as const)("attributes a %s-side publisher's %s from the portable replay", (side, result) => {
     const details = publicGameDetails(attributedGame(side, result), "publisher-1");
-    expect(details).toMatchObject({ canReplay: true, opponent: "Normal Bot", result, rule: "Freestyle" });
+    expect(details).toMatchObject({ canReplay: true, opponent: "Normal Bot", result: result.toLowerCase(), rule: "freestyle" });
     expect(details.moves).toBe(result === "Win" && side === "black" || result === "Loss" && side === "white" ? 9 : 10);
   });
 

@@ -1,0 +1,76 @@
+.home,
+.settings,
+.options {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.settings {
+  justify-content: space-between;
+  padding: 8px 16px 12px;
+  gap: 4px 12px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: var(--type-label);
+}
+
+.options {
+  gap: 2px;
+}
+
+.options button,
+.switch {
+  border: 0;
+  padding: 6px 8px;
+  color: var(--text);
+  background: none;
+  min-height: 40px;
+  font: 600 0.875rem/1.4 var(--font-language);
+}
+
+.options button[aria-pressed="true"] {
+  color: var(--accent);
+}
+
+.options button:hover,
+.switch:hover {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.switch {
+  flex-shrink: 0;
+  min-width: 42px;
+  white-space: nowrap;
+  min-height: 42px;
+  padding-inline: 4px;
+  background: var(--surface-strong);
+  border: 2px solid var(--border-strong);
+  box-shadow: var(--shadow-button);
+}
+
+select.switch {
+  max-width: min(9rem, 44vw);
+  text-overflow: ellipsis;
+}
+
+.notice {
+  flex-shrink: 0;
+  margin: 0;
+  padding: 8px 12px;
+  background: var(--bg-strong);
+  color: var(--accent);
+  font-size: var(--type-meta);
+  text-align: center;
+}
+
+@media (max-width: 760px) {
+  .settings {
+    padding-inline: 0;
+    padding-block: 0 8px;
+  }
+}
