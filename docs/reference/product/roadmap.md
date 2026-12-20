@@ -6,19 +6,18 @@ behavior live in the reference contracts; completed work lives in
 
 ## Current Status
 
-`v0.7.2` was published on December 18, 2026. It clarifies replay verdicts,
-game instructions, sharing and account actions across the game and site.
-Public guest checks passed in Chromium, Firefox and WebKit. The
-[release record](../../archive/v0_7_2_release.md) covers production checks
-and the remaining account, device and accessibility limits.
+`v0.8.0` was published on December 19, 2026. It brings English and standard
+Simplified Chinese to the player experience. The
+[release record](../../archive/v0_8_0_release.md) covers the live browser
+checks and the remaining account, device and accessibility limits.
 
 ## `0.8` Languages
 
-The [0.8.0 candidate](../../working/v0_8_0_internationalization_plan.md)
-covers play and review in English and standard Simplified Chinese. The
-player can change language during a replay, keep an unfinished draft and
-send the same link to someone using a different language. Developer pages
-and policy bodies stay in English. The last published version remains 0.7.2.
+Players can switch during a replay, keep an unfinished draft and send
+the same link to someone who uses a different language. Developer pages
+and policy text stay in English. The
+[internationalization plan](../../working/v0_8_0_internationalization_plan.md)
+records the scope, compatibility checks and loading cost.
 
 The [language registry](../app/architecture.md#adding-a-language-pack)
 supports full translations and opt-in variants. The proposed 0.8.1 pack

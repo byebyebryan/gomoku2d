@@ -7,10 +7,12 @@ records, and evidence used by the Dev site.
 
 ## Current Status
 
-`v0.7.2` clarifies replay verdicts, sharing and account actions. It also
-revises the Guide, Rules, Dev, Visuals and Bot lab. The
-[release record](archive/v0_7_2_release.md) documents deployment and public
-verification. The [README capture recipe](assets/README.md#gameplay-and-analysis)
+`v0.8.0` brings English and Simplified Chinese to play, replay analysis,
+Rules, Guide and profiles. See the [release record](archive/v0_8_0_release.md)
+for production checks and the [language pack guide](reference/app/architecture.md#adding-a-language-pack)
+for extending the two built-in options.
+
+The [README capture recipe](assets/README.md#gameplay-and-analysis)
 recreates the current clips. The
 [0.7.0 UI evidence](working/v0_7_ui_evidence/README.md) covers replay
 continuation and the finished-round journey.

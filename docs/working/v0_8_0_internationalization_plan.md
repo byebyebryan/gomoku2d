@@ -1,8 +1,9 @@
 # Gomoku2D 0.8.0 internationalization plan
 
-**Release preparation, December 19, 2026 (Pacific).** The bilingual player
-is ready for the 0.8.0 release process. See the
-[candidate checks](#candidate-checks) for results and release limits.
+**Published December 19, 2026 (Pacific).** The
+[release record](../archive/v0_8_0_release.md) covers the tagged commit,
+deployment and live checks. The [candidate checks](#candidate-checks)
+below describe the local builds before publication.
 
 The December 18 plan below includes the December 19 scope update for
 language packs. The original planning measurements are preserved.
@@ -16,7 +17,7 @@ on the existing board. Someone opening a shared game can read it in Chinese,
 switch to English at the same move, play a different line, and return to the
 same replay. The sender and recipient can choose independently.
 
-Use **Gomoku2D** in both languages. A possible release title is
+Use **Gomoku2D** in both languages. The release title is
 *v0.8.0 — play and review games in English or Simplified Chinese*.
 Shipping real Chinese alongside the infrastructure forces the design to handle
 word order, short labels, input methods, diagrams and error recovery. An
@@ -25,7 +26,7 @@ English-only extraction is a useful internal milestone.
 The tags for 0.3, 0.4, 0.5 and 0.7 started at `.0`. The 0.2 and 0.6 lines
 started at `.1`. Use 0.8.0 for the first bilingual release. A descriptive
 subtitle fits the [release history](../archive/release_history.md).
-The 0.8.0 candidate offers English and standard Simplified Chinese. The
+Version 0.8.0 offers English and standard Simplified Chinese. The
 [language pack contract](../reference/app/architecture.md#adding-a-language-pack)
 also supports full translations and optional variants. An authored Chinese
 edition (《老程的五子棋》, proposed ID `chengyu`, label 程语) can reuse
@@ -496,5 +497,4 @@ comparison excludes Wasm.
 Review the Chinese copy in sequence on a physical phone. Exercise native
 Chinese input methods, browser zoom and screen-reader speech. Real Google
 sign-in and production account behavior remain unverified for this build.
-Check CI on the intended release commit and use the release runbook before
-publishing. An authored voice and board themes remain separate proposals.
+An authored voice and board themes remain separate proposals.

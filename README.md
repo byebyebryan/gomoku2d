@@ -7,6 +7,8 @@ point and try a different move.
 
 **[Play in your browser](https://gomoku2d.byebyebryan.com/)** · No account required
 
+想用中文下棋？在首页选「简体中文」，也可以在设置里切回「跟随浏览器」。
+
 [Rules](https://gomoku2d.byebyebryan.com/rules/) ·
 [Guide](https://gomoku2d.byebyebryan.com/guide/) ·
 [Docs](docs/README.md)
@@ -22,6 +24,7 @@ clip and [project status](#project-status) for the current release.
 
 ## Play
 
+- Play in English or 简体中文. Choose on Home or in Settings.
 - Choose an Easy, Normal or Hard bot.
 - Play Freestyle or Renju. In Renju, the game checks for forbidden moves.
 - Tune bot depth, width, scoring, and proof options through advanced settings.
@@ -126,18 +129,17 @@ lists checks by area.
 
 ## Project status
 
-`v0.7.2` is live. Try [Find White’s winning move](https://gomoku2d.byebyebryan.com/guide/#examples)
-and step back from the last stone. Replay Analysis shows when White can force
-a win and when White has won. The [release record](docs/archive/v0_7_2_release.md)
-covers the deployed build, browser checks and remaining acceptance limits.
+`v0.8.0` is live. Open [Find White’s winning move](https://gomoku2d.byebyebryan.com/guide/#examples),
+step back to move 27 and switch languages. You can still play from that
+position. Share the replay and your friend can use their own language.
 
-The [v0.8.0 candidate](docs/working/v0_8_0_internationalization_plan.md)
-adds English and 简体中文 to play, review, Rules, Guide and profile screens.
-In a local build choose a language on Home or in Settings. A shared replay
-uses the recipient's language and keeps the original moves and names.
+打开[例局](https://gomoku2d.byebyebryan.com/guide/#examples)里的「白棋怎么赢？」，退回第 27 手，换个语言试试。轮到白棋了，你会下在哪儿？
+
+The [release record](docs/archive/v0_8_0_release.md) covers deployment,
+browser checks and remaining acceptance limits.
 
 [Published releases](https://github.com/byebyebryan/gomoku2d/releases/latest) ·
-[v0.7.2 changelog](CHANGELOG.md#072---2026-12-18) ·
+[v0.8.0 changelog](CHANGELOG.md#080---2026-12-19) ·
 [Roadmap](docs/reference/product/roadmap.md)
 
 ## Project references

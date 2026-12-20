@@ -18,6 +18,9 @@ records the later integration matrix, sync repair and fixed desktop workloads.
 
 ## Release Records
 
+The [0.8.0 release record](v0_8_0_release.md) covers the bilingual player,
+language switching during a replay, layout checks and production verification.
+
 The [0.7.2 release record](v0_7_2_release.md) covers the English copy pass,
 the deployed files and routes, live replay checks and Firestore recovery.
 

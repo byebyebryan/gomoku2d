@@ -160,3 +160,11 @@ corrected the Renju overline example, and clarified what sharing, saving,
 publishing and deleting data do. It updated the Guide, Dev, Visuals and Bot
 lab and refreshed the README gameplay and analysis clips.
 [Release record](v0_7_2_release.md)
+
+## `v0.8` Languages
+
+`v0.8.0` added Simplified Chinese alongside English. The game follows the
+browser until the player chooses a language. Switching preserves the
+current move, analysis and drafts. Players can open the same replay link
+in different languages. A shared registry supports new languages and
+optional variants. [Release record](v0_8_0_release.md)

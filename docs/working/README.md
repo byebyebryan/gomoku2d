@@ -8,7 +8,7 @@ Active design drafts and maintained procedures. Current contracts live in the
 
 | Note | Owner and next review |
 |---|---|
-| [0.8.0 bilingual candidate](v0_8_0_internationalization_plan.md) | Bryan and the web maintainer. Review the Chinese journey, local checks and outstanding release decisions. |
+| [0.8.0 internationalization](v0_8_0_internationalization_plan.md) | Bryan and the web maintainer. Check Chinese input and speech on physical devices. The [release record](../archive/v0_8_0_release.md) covers production. |
 | [0.7 refinement plan](v0_7_refinement_plan.md) | Local candidate source, integration receipts, open release gates and later refinement work. |
 | [0.7 UI evidence](v0_7_ui_evidence/README.md) | Local v0.6.5-to-candidate comparison and capture provenance for the candidate Dev route. |
 | [v0.6 follow-up research](v0_6_followup_plan.md) | Planning snapshot with research for later curated learning. The roadmap tracks current scope. |
