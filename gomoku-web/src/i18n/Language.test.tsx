@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { LanguageNotice, LanguagePicker, LanguageProvider, useLocale } from "./Language";
-import { browserLanguage, LANGUAGE_KEY, readLanguage } from "./locale";
+import { browserLanguage, LANGUAGE_KEY, readLanguage, takeLanguageFromUrl } from "./locale";
 
 function Fixture({ player = true }: { player?: boolean }) {
   return (
@@ -21,11 +21,46 @@ function Probe() {
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  history.replaceState(null, "", "/");
   localStorage.removeItem(LANGUAGE_KEY);
   localStorage.removeItem("other");
 });
 
 describe("player language", () => {
+  it.each([["zh", "zh-Hans"], ["zh-Hans", "zh-Hans"], ["en", "en"]])(
+    "consumes %s once without touching storage, the return state or the replay",
+    (value, id) => {
+      const state = { idx: 2, usr: { page: 3 } };
+      history.replaceState(state, "", `/play/replay/shared/?fromUid=abc&lang=${value}&fromPage=3#g2r1=ABC_-1`);
+      const length = history.length;
+      const read = vi.spyOn(localStorage, "getItem");
+      const write = vi.spyOn(localStorage, "setItem");
+      const remove = vi.spyOn(localStorage, "removeItem");
+      render(<LanguageProvider player initialLanguage={takeLanguageFromUrl()}><LanguageNotice /></LanguageProvider>);
+      expect(document.documentElement.lang).toBe(id);
+      expect(screen.queryByRole("status")).toBeNull();
+      expect(read).not.toHaveBeenCalled();
+      expect(write).not.toHaveBeenCalled();
+      expect(remove).not.toHaveBeenCalled();
+      expect(location.pathname + location.search + location.hash).toBe("/play/replay/shared/?fromUid=abc&fromPage=3#g2r1=ABC_-1");
+      expect(history.state).toEqual(state);
+      expect(history.length).toBe(length);
+      expect(takeLanguageFromUrl()).toBeNull();
+    },
+  );
+
+  it.each(["", "lang", "lang=fr", "lang=zh-Hant", "lang=__proto__", "lang=constructor", "lang=zh&lang=en", "lang=en&lang=en"])(
+    "ignores missing, unknown or ambiguous language hints in %s",
+    (query) => {
+      localStorage.setItem(LANGUAGE_KEY, "zh-Hans");
+      history.replaceState(null, "", `/guide/?${query}#examples`);
+      const original = location.href;
+      expect(takeLanguageFromUrl()).toBeNull();
+      expect(location.href).toBe(original);
+      expect(readLanguage().id).toBe("zh-Hans");
+    },
+  );
+
   it.each([
     [["zh"], "zh-Hans"],
     [["zh-cn", "en-US"], "zh-Hans"],
@@ -62,7 +97,7 @@ describe("player language", () => {
     expect(localStorage.getItem(LANGUAGE_KEY)).toBe("old");
     const input = screen.getByLabelText("zh-Hans");
     fireEvent.change(input, { target: { value: "棋谱 🎯" } });
-    fireEvent.click(screen.getByText("简体中文"));
+    fireEvent.click(screen.getByText("中文"));
     expect(localStorage.getItem(LANGUAGE_KEY)).toBe("zh-Hans");
     fireEvent.click(screen.getByText("English"));
     expect(screen.getByLabelText("en")).toBe(input);
@@ -80,7 +115,7 @@ describe("player language", () => {
     const { rerender } = render(<Fixture player={false} />);
     expect(read).not.toHaveBeenCalled();
     rerender(<Fixture />);
-    fireEvent.click(screen.getByText("简体中文"));
+    fireEvent.click(screen.getByText("中文"));
     expect(screen.getByRole("status")).toHaveTextContent("未能保存");
     rerender(<Fixture player={false} />);
     expect(document.documentElement.lang).toBe("en");

@@ -1,4 +1,4 @@
-import { baseLanguages, variants, type BaseId, type LanguageId, type Variant, type VariantId } from "./languages";
+import { baseLanguages, urlAliases, variants, type BaseId, type LanguageId, type Variant, type VariantId } from "./languages";
 
 export type { LanguageId, Locale } from "./languages";
 export type Catalog<T> = Readonly<Record<LanguageId, T>>;
@@ -88,11 +88,27 @@ function choice(override: LanguageId | null, temporary = false): LanguageChoice 
   };
 }
 
+function registeredId(value: string | null) {
+  return languages.find(({ id }) => id === value)?.id;
+}
+
+// Consume the hint before BrowserRouter reads the entry. Back and reload
+// then use the clean URL, without another navigation or a preference write.
+export function takeLanguageFromUrl(): LanguageChoice | null {
+  const url = new URL(window.location.href);
+  const values = url.searchParams.getAll("lang");
+  if (values.length !== 1) return null;
+  const id = registeredId(values[0]) ?? urlAliases.get(values[0]);
+  if (!id) return null;
+  url.searchParams.delete("lang");
+  window.history.replaceState(window.history.state, "", url);
+  return choice(id);
+}
+
 export function readLanguage(): LanguageChoice {
   try {
-    const saved = window.localStorage.getItem(LANGUAGE_KEY);
-    const match = languages.find(({ id }) => id === saved);
-    if (match) return choice(match.id);
+    const saved = registeredId(window.localStorage.getItem(LANGUAGE_KEY));
+    if (saved) return choice(saved);
   } catch {
     // No game or profile storage is needed to choose a language.
   }

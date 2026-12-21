@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { HomeRoute } from "../routes/HomeRoute";
 import { LanguagePicker, LanguageProvider, useLocale, useMessages } from "./Language";
 import { playerCatalog } from "./common";
-import { browserLanguage, LANGUAGE_KEY, readLanguage, type Messages } from "./locale";
+import { browserLanguage, LANGUAGE_KEY, readLanguage, takeLanguageFromUrl, type Messages } from "./locale";
 
 // Install a third pack only in this test module. Its ID deliberately isn't
 // a locale. Production has no test flag or special route for extra packs.
@@ -56,6 +56,16 @@ afterEach(() => {
 });
 
 describe("opt-in language packs", () => {
+  it("can open a registered variant by URL without saving its ID or its base", () => {
+    localStorage.setItem(LANGUAGE_KEY, "en");
+    history.replaceState(null, "", "/?lang=test_copy");
+    render(<LanguageProvider player initialLanguage={takeLanguageFromUrl()}><Probe /></LanguageProvider>);
+    expect(screen.getByRole("combobox")).toHaveValue("test_copy");
+    expect(screen.getByRole("status")).toHaveTextContent("试读");
+    expect(document.documentElement.lang).toBe("zh-Hans");
+    expect(localStorage.getItem(LANGUAGE_KEY)).toBe("en");
+  });
+
   it("uses a base pack for browser preferences, including a tag that resembles a pack ID", () => {
     expect(browserLanguage(["test_copy", "zh-CN"])).toBe("zh-Hans");
     expect(browserLanguage(["zh-Hans-x-test", "en"])).toBe("zh-Hans");
@@ -88,7 +98,8 @@ describe("opt-in language packs", () => {
   it("uses one title for Home and the tab, restores the pack by ID and clears only the explicit preference", () => {
     vi.spyOn(navigator, "languages", "get").mockReturnValue(["zh-CN"]);
     const home = render(<MemoryRouter><LanguageProvider player><HomeRoute /></LanguageProvider></MemoryRouter>);
-    expect(document.title).toMatch(/^Gomoku2D — /);
+    expect(screen.getByRole("heading", { name: "五子棋" })).toBeInTheDocument();
+    expect(document.title).toMatch(/^五子棋 — /);
     fireEvent.click(screen.getByRole("button", { name: "测试语" }));
     expect(screen.getByRole("heading", { name: "测试棋局" })).toBeInTheDocument();
     expect(document.title).toMatch(/^测试棋局 — /);

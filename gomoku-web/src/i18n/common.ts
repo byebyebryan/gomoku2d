@@ -80,8 +80,8 @@ export const common = catalog({
     privateCopy: "私密副本",
     editDetails: "编辑详情",
     linkAudience: "拿到链接的人都能回放整盘棋。",
-    botNames: "链接保留电脑原名。",
-    replaceGame: "放弃这盘还没下完的棋，重新开一盘吗？",
+    botNames: "链接会保留电脑对手的原名。",
+    replaceGame: "放弃当前对局，另开一盘吗？",
   },
 });
 

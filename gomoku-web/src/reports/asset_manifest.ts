@@ -59,6 +59,7 @@ export interface AssetGuideFontRole {
   role: string;
   file: string;
   family: string;
+  lang?: string;
   sample: string;
   note: string;
 }

@@ -12,6 +12,32 @@ their own section.
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-21
+
+**Theme: 五子棋 · 还是小时候那盘棋。**
+
+点开[中文例局](https://gomoku2d.byebyebryan.com/guide/?lang=zh#examples)，
+试试「白棋怎么赢？」。退一手，看看哪儿能连五。
+这次用中文打开，不会改掉你平常用的语言。
+
+### Web
+
+- Choose 中文 for the new 五子棋 Home heading and Chinese browser titles.
+  Original pixel lettering and a local Fusion Pixel subset sit alongside
+  PixelOperator. Updated instructions explain what you can share, where
+  guest notes live and what a reset clears.
+- Open a game or the Guide in a chosen language with `?lang=en`,
+  `?lang=zh-Hans` or `?lang=zh`. The game removes the hint from the address.
+  Reload to return to your usual preference. Copied links stay unchanged.
+- Clicks and taps land on the visible intersection even if a
+  font or a player name moves the board. The canvas and keyboard grid
+  stay aligned when resizing a replay or rotating the screen. Switching
+  languages at normal text size keeps the board in place.
+- On small phones in landscape, you can scroll to every setting.
+- With enlarged text in a short desktop window, scroll through My games
+  to open a replay. Returning brings the same game back into view.
+  Public names cut off after two lines no longer show part of the next emoji.
+
 ## [0.8.0] - 2026-12-19
 
 **Theme: play and review games in English or Simplified Chinese.**
@@ -1513,7 +1539,8 @@ together in one canvas-driven surface. That lesson drove the `v0.2.1` rewrite.
   concerns blurred together.
 - Expressive UI language, but not scalable beyond one canvas.
 
-[Unreleased]: https://github.com/byebyebryan/gomoku2d/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/byebyebryan/gomoku2d/compare/v0.8.1...HEAD
+[0.8.1]: https://github.com/byebyebryan/gomoku2d/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/byebyebryan/gomoku2d/compare/v0.7.2...v0.8.0
 [0.7.2]: https://github.com/byebyebryan/gomoku2d/compare/v0.7.1...v0.7.2
 [0.7.1]: https://github.com/byebyebryan/gomoku2d/compare/v0.7.0...v0.7.1

@@ -30,10 +30,14 @@ import styles from "./ReplayLibraryPanel.module.css";
 type LibraryIssue = LibraryActionError["issue"] | "saveFailed" | "removeFailed" | "removeSyncFailed"
   | "conflict" | "cloudFailed" | "reviewFailed";
 
-function useStorageIssue() {
-  return useStore(replayLibraryStore, (state) => !state.storageError ? null
-    : state.readOnly ? "readOnly" : state.quotaExceeded ? "quota"
-    : state.sessionOnly ? "deviceFailed" : "cleanupFailed");
+function useStorageIssue(hasLinkReminder: boolean) {
+  return useStore(replayLibraryStore, (state) => {
+    if (!state.storageError) return null;
+    if (state.readOnly) return "readOnly";
+    if (state.quotaExceeded) return hasLinkReminder ? "quotaShort" : "quota";
+    if (state.sessionOnly) return hasLinkReminder ? "deviceFailedShort" : "deviceFailed";
+    return "cleanupFailed";
+  });
 }
 
 function useOwner() {
@@ -51,7 +55,6 @@ export function SaveReplayButton({ replay, fingerprint, moveIndex }: {
   const owner = useOwner();
   const authStatus = useStore(cloudAuthStore, (state) => state.status);
   const bucket = useStore(replayLibraryStore, (state) => state.owners[owner]);
-  const storageError = useStorageIssue();
   const readOnly = useStore(replayLibraryStore, (state) => state.readOnly);
   const volatile = useStore(replayLibraryStore, (state) => state.sessionOnly);
   const sync = useStore(replayLibrarySync.store, (state) => owner === "guest" ? EMPTY_LIBRARY_SYNC : state.users[owner.slice(5)] ?? EMPTY_LIBRARY_SYNC);
@@ -60,6 +63,7 @@ export function SaveReplayButton({ replay, fingerprint, moveIndex }: {
   const saved = bucket?.entries.some((entry) => entry.fingerprint === fingerprint);
   const cloudSaved = saved && owner !== "guest" && !bucket?.dirty && sync.loaded && sync.status === "synced";
   const sessionOnly = !cloudSaved && (saved ? bucket?.durable === false : volatile);
+  const storageError = useStorageIssue(sessionOnly);
   const awayFromEnd = (moveIndex ?? replay.viewPly ?? replay.moves.length) < replay.moves.length;
   let saveMessage = "";
   if (cloudSaved) {
@@ -223,9 +227,9 @@ export function ReplayLibraryPanel() {
   const uid = owner === "guest" ? null : owner.slice(5);
   const checkingAccount = useStore(cloudAuthStore, (state) => state.status === "loading");
   const bucket = useStore(replayLibraryStore, (state) => state.owners[owner]);
-  const storageError = useStorageIssue();
   const readOnly = useStore(replayLibraryStore, (state) => state.readOnly);
   const volatile = useStore(replayLibraryStore, (state) => state.sessionOnly);
+  const storageError = useStorageIssue(volatile && !checkingAccount);
   const guestCount = useStore(replayLibraryStore, (state) => state.owners.guest?.entries.length ?? 0);
   const sync = useStore(replayLibrarySync.store, (state) => uid ? state.users[uid] ?? EMPTY_LIBRARY_SYNC : EMPTY_LIBRARY_SYNC);
   const [error, setError] = useState<LibraryIssue | null>(null);

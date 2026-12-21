@@ -96,6 +96,30 @@
         "family": "PixelOperator8Bold",
         "sample": "1 2 3 13 42",
         "note": "Board sequence numbers in result and replay views."
+      },
+      {
+        "role": "Simplified Chinese",
+        "file": "fonts/GomokuHan.woff2",
+        "family": "Gomoku Han",
+        "lang": "zh-Hans",
+        "sample": "白棋有必胜走法",
+        "note": "A subset of Fusion Pixel 12px, proportional Simplified Chinese. Latin letters and numbers keep the PixelOperator faces."
+      },
+      {
+        "role": "Language picker",
+        "file": "fonts/GomokuPicker.woff2",
+        "family": "Gomoku Picker",
+        "lang": "zh-Hans",
+        "sample": "中文",
+        "note": "A small inline subset keeps the picker in pixel type before the Chinese interface loads."
+      },
+      {
+        "role": "Chinese title",
+        "file": "fonts/GomokuTitle.woff2",
+        "family": "Gomoku Title",
+        "lang": "zh-Hans",
+        "sample": "五子棋",
+        "note": "Three characters drawn on a 16 × 16 grid for the Home heading."
       }
     ],
     "principles": [

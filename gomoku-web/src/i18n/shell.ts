@@ -17,7 +17,7 @@ export const shell = catalog({
     home: "Home",
   },
   "zh-Hans": {
-    gameTitle: "Gomoku2D",
+    gameTitle: "五子棋",
     loading: "正在加载…",
     loadingMatch: "正在加载对局…",
     loadingSettings: "正在加载设置…",

@@ -111,7 +111,8 @@ function DeveloperFrame({ standalone }: { standalone: boolean }) {
                 <Link to={to}>{label}</Link> ·{" "}
               </Fragment>
             ))}
-            <a href={`${import.meta.env.BASE_URL}assets/fonts/LICENSE.txt`}>Font license</a>
+            <a href={`${import.meta.env.BASE_URL}assets/fonts/LICENSE.txt`}>PixelOperator license</a> ·{" "}
+            <a href={`${import.meta.env.BASE_URL}assets/fonts/GomokuHan-OFL.txt`}>Gomoku Han and Picker licenses</a>
           </span>
         </footer>
       </div>

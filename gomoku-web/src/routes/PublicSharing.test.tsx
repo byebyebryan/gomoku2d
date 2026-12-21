@@ -208,6 +208,7 @@ describe("public profile routes and controls", () => {
     expect(screen.getByText("Win rate").parentElement).toHaveTextContent("—");
     expect(screen.getByText(/Updated /)).toBeInTheDocument();
     expect(screen.getByText("No games have been published.")).toBeInTheDocument();
+    expect(screen.getByRole("complementary", { name: "Public player details" })).toHaveTextContent("0 Published games");
     expect(screen.queryByText(/Page 1 of/)).not.toBeInTheDocument();
     expect(sharing.loadCatalogPage).not.toHaveBeenCalled();
   });
@@ -384,7 +385,7 @@ describe("public profile routes and controls", () => {
     </MemoryRouter>);
     expect(await screen.findByText("Public game 1")).toBeInTheDocument();
     const identity = screen.getByRole("complementary", { name: "Public player details" });
-    expect(within(identity).getByText("Published game").parentElement).toHaveTextContent("1");
+    expect(identity).toHaveTextContent(/1 Published game\b/);
     expect(screen.getByText("Games").parentElement).toHaveTextContent("100");
     expect(screen.getByText("Win rate").parentElement).toHaveTextContent("70.0%");
     expect(sharing.loadPublicProfile).toHaveBeenCalledTimes(1);

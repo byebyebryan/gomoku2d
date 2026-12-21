@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+import { boardRect } from "./helpers/board_geometry.js";
+
 const WIN_MOVES = [110, 0, 111, 1, 112, 2, 113, 3, 114];
 
 function sharedLink(overrides: Record<string, unknown> = {}) {
@@ -11,6 +13,42 @@ function sharedLink(overrides: Record<string, unknown> = {}) {
   };
   return `/replay/shared/#g2r1=${Buffer.from(JSON.stringify(wire)).toString("base64url")}`;
 }
+
+test("a language hint preserves the public return and opening, and stays out of the shared link", async ({ page }) => {
+  const replay = sharedLink({ b: { k: "h", n: "Alice" } });
+  const withReturn = replay.replace("/#", "/?fromUid=alice-public&fromPage=2#");
+  await page.goto(withReturn.replace("&fromPage", "&lang=zh&fromPage"));
+  await expect(page.getByTestId("replay-move-count")).toHaveText("手数 4 / 9");
+  await expect(page).toHaveURL(withReturn);
+  await page.getByRole("button", { name: "分享链接", exact: true }).click();
+  const copied = await page.getByLabel("棋谱链接", { exact: true }).inputValue();
+  expect(copied).toBe(new URL(replay, page.url()).href);
+  await page.getByRole("button", { name: "返回复盘", exact: true }).click();
+  await page.getByRole("button", { name: "返回公开主页" }).click();
+  await expect(page).toHaveURL(/\/player\/\?id=alice-public&page=2$/);
+  await expect(page.locator("html")).toHaveAttribute("lang", "zh-Hans");
+  await page.goto(copied);
+  await expect(page.getByTestId("replay-move-count")).toHaveText("Move 4 / 9");
+});
+
+test("public replay keeps the canvas, names and keyboard grid in place across language changes", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const name = "下完这盘再下一盘";
+  const replay = sharedLink({ b: { k: "h", n: name, u: "alice-public" } });
+  await page.goto(replay.replace("/#", "/?fromUid=alice-public&fromPage=2#"));
+  const header = page.locator("main > header");
+  await expect(header.getByRole("button", { name: "Return to public profile" })).toBeVisible();
+  for (const [width, height] of [[320, 800], [390, 844], [768, 1024], [1024, 768]]) {
+    await page.setViewportSize({ width, height });
+    const initial = await boardRect(page);
+    for (const language of ["中文", "English"]) {
+      await header.getByRole("button", { name: language, exact: true }).click();
+      await expect(page.getByTestId("replay-move-count")).toContainText("4 / 9");
+      await expect(page.getByTestId("replay-player-row-black")).toContainText(name);
+      expect(await boardRect(page), `${width} × ${height}, ${language}`).toEqual(initial);
+    }
+  }
+});
 
 test("shared replay loads directly, preserves names and position, and never imports on open", async ({ page }) => {
   const databaseRequests: string[] = [];
@@ -47,7 +85,7 @@ test("public replay controls fit with enlarged text in either language", async (
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   };
   await checkRow("Return to public profile", "My profile", "Home");
-  await header.getByRole("button", { name: "简体中文" }).click();
+  await header.getByRole("button", { name: "中文" }).click();
   await checkRow("返回公开主页", "我的", "首页");
   await header.getByRole("button", { name: "返回公开主页" }).click();
   await expect(page).toHaveURL(/\/player\/\?id=alice-public&page=2$/);
@@ -84,7 +122,7 @@ test("share preview controls exported names and has a usable clipboard fallback"
   }));
   await page.getByRole("button", { name: "Copy link", exact: true }).click();
   await expect(sharing.getByRole("status"))
-    .toContainText("Copy the selected link below.");
+    .toContainText("Copy the selected replay link.");
   await expect(input).toBeFocused();
 });
 
@@ -154,7 +192,7 @@ test("the link preview preserves literal names and the original aliases in eithe
     await page.goto(sharedLink({ b: { k: "h", n: black, u: "alice-public" }, w: { k: "h", n: white } }));
     await page.getByRole("button", { name: "Share replay", exact: true }).click();
     const original = await page.getByLabel("Replay link", { exact: true }).inputValue();
-    await page.getByRole("button", { name: "简体中文" }).click();
+    await page.getByRole("button", { name: "中文" }).click();
     const preview = page.getByRole("group", { name: "链接预览" });
     await expect(preview).toContainText(black);
     await expect(preview).toContainText(white);

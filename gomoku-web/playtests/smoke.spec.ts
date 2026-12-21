@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { boardRect } from "./helpers/board_geometry.js";
 import { seedLocalSavedMatch } from "./helpers/local_history.js";
 
 const DEFAULT_BASE_URL = "http://127.0.0.1:8001";
@@ -111,6 +112,9 @@ test("published visual design route renders manifest-driven assets", async ({ pa
   await expect(page.getByRole("heading", { name: "Colors and their roles" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Primary" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Type for labels and moves" })).toBeVisible();
+  await expect(page.getByText("五子棋", { exact: true })).toHaveAttribute("lang", "zh-Hans");
+  await expect(page.getByText("中文", { exact: true })).toHaveAttribute("lang", "zh-Hans");
+  await expect(page.getByText("白棋有必胜走法", { exact: true })).toHaveAttribute("lang", "zh-Hans");
 
   await page.getByRole("link", { name: "sprites", exact:true }).click();
   await expect(page.getByRole("button", { name: "pointer-idle-blocked", exact:true })).toBeVisible();
@@ -516,6 +520,19 @@ test("portrait local match keeps the board frame tight while allowing page scrol
   }
 });
 
+// Move the board one intersection without changing its dimensions, as a
+// wrapping header might. Input must use the new origin on the very next event.
+async function moveBoardBelowHeader(page: Page) {
+  return page.locator("canvas").first().evaluate((canvas) => {
+    const before = canvas.getBoundingClientRect();
+    const header = document.querySelector<HTMLElement>("main > header")!;
+    header.style.marginBottom = `${before.height / 15}px`;
+    const { x, y, width, height } = canvas.getBoundingClientRect();
+    if (Math.abs(y - before.y - height / 15) > 1) throw new Error("Board did not move one row");
+    return { x, y, width, height };
+  });
+}
+
 test("portrait touch input uses Place instead of auto-placing on release", async ({ browser }) => {
   const context = await browser.newContext({
     baseURL: process.env.PLAYWRIGHT_BASE_URL ?? DEFAULT_BASE_URL,
@@ -532,15 +549,8 @@ test("portrait touch input uses Place instead of auto-placing on release", async
     const placeButton = page.getByRole("button", { name: "Place" });
     await expect(placeButton).toBeDisabled();
 
-    const canvas = page.locator("canvas").first();
-    await expect(canvas).toBeVisible();
-
-    const box = await canvas.boundingBox();
-    if (!box) {
-      throw new Error("board canvas did not report a bounding box");
-    }
-
-    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+    const [x, y, width, height] = await boardRect(page);
+    await page.touchscreen.tap(x + width / 2, y + height / 2);
     await page.waitForTimeout(150);
 
     await expect(page.getByTestId("match-move-count")).toHaveText("Move 0");
@@ -550,12 +560,13 @@ test("portrait touch input uses Place instead of auto-placing on release", async
     await expect(page.getByTestId("match-move-count")).toHaveText("Move 0");
     await expect(placeButton).toBeDisabled();
 
+    const box = await moveBoardBelowHeader(page);
     await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
-    await page.waitForTimeout(150);
     await expect(placeButton).toBeEnabled();
 
     await placeButton.click();
     await waitForBotReply(page);
+    await expect(page.getByRole("gridcell", { name: /^H8: Black stone/ })).toHaveCount(1);
     await expect(placeButton).toBeDisabled();
 
     await page.touchscreen.tap(box.x + box.width * 0.1, box.y + box.height * 0.1);
@@ -578,49 +589,45 @@ test("narrow non-touch portrait keeps direct click placement without Place mode"
   await expect(page.getByRole("heading", { name: "Local game" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Place" })).toHaveCount(0);
 
-  const canvas = page.locator("canvas").first();
-  await expect(canvas).toBeVisible();
-
-  const box = await canvas.boundingBox();
-  if (!box) {
-    throw new Error("board canvas did not report a bounding box");
-  }
-
-  await canvas.click({
-    position: {
-      x: box.width / 2,
-      y: box.height / 2,
-    },
-  });
-
+  const box = await moveBoardBelowHeader(page);
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   await waitForBotReply(page);
+  await expect(page.getByRole("gridcell", { name: /^H8: Black stone/ })).toHaveCount(1);
 });
 
-test("canvas stays matched to the board viewport after resizing into portrait", async ({ page }) => {
+test("the canvas and keyboard follow the viewport through portrait and landscape", async ({ page }) => {
   await page.setViewportSize({ width: 1200, height: 800 });
   await page.goto("/match/local");
   await expect(page.getByRole("heading", { name: "Local game" })).toBeVisible();
 
-  await page.setViewportSize({ width: 430, height: 932 });
-
-  await expect
-    .poll(async () => {
-      return page.evaluate(() => {
-        const viewport = document.querySelector('[class*="viewport"]');
-        const canvas = document.querySelector("canvas");
-
-        if (!viewport || !canvas) {
-          return 0;
-        }
-
-        const viewportBox = viewport.getBoundingClientRect();
-        const canvasBox = canvas.getBoundingClientRect();
-
-        return Math.min(
-          canvasBox.width / viewportBox.width,
-          canvasBox.height / viewportBox.height,
-        );
-      });
-    })
-    .toBeGreaterThan(0.98);
+  const initial = await boardRect(page);
+  for (const [width, height] of [[430, 932], [932, 430], [1200, 800]]) {
+    await page.setViewportSize({ width, height });
+    const rect = await boardRect(page);
+    if (width === 1200) expect(rect).toEqual(initial);
+    else expect(rect[2]).toBeLessThan(initial[2]);
+  }
 });
+
+for (const [width, height, language, zoom] of [
+  [568, 320, "en", 100], [667, 375, "zh-Hans", 100],
+  [812, 375, "en", 200], [844, 390, "zh-Hans", 200],
+] as const) {
+  test(`landscape phone settings scroll to the last preset in ${language} at ${zoom}%`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("/settings/");
+    if (language === "zh-Hans") await page.getByRole("button", { name: "中文" }).click();
+    if (zoom !== 100) await page.evaluate((size) => { document.documentElement.style.fontSize = `${size}%`; }, zoom);
+    const preset = page.getByRole("button", { name: language === "zh-Hans" ? /^自定义/ : /^Custom/ });
+    await expect(preset).toBeVisible();
+    await expect(preset).not.toBeInViewport();
+    // Clicking a locator would scroll even an overflow-hidden ancestor.
+    await page.mouse.move(width / 2, height - 48);
+    await expect(async () => {
+      await page.mouse.wheel(0, height);
+      await expect(preset).toBeInViewport({ ratio: 1, timeout: 250 });
+    }).toPass({ intervals: [50], timeout: 5000 });
+    await preset.click();
+    await expect(preset).toHaveAttribute("aria-pressed", "true");
+  });
+}

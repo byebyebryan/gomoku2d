@@ -1,0 +1,65 @@
+/* Fit Fusion Pixel's 12px grid to the PixelOperator line box. A 20px
+   control uses 16px Han cells. The Home actions use a 2x grid (24px). */
+@font-face {
+  font-family: "Gomoku Han";
+  src: url("../../assets/fonts/GomokuHan.woff2") format("woff2");
+  font-display: swap;
+  size-adjust: 80%;
+  ascent-override: 100%;
+  descent-override: 25%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Gomoku Picker";
+  src: url("../../assets/fonts/GomokuPicker.woff2") format("woff2");
+  font-display: swap;
+  size-adjust: 80%;
+  ascent-override: 100%;
+  descent-override: 25%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Gomoku Title";
+  src: url("../../assets/fonts/GomokuTitle.woff2") format("woff2");
+  font-display: swap;
+}
+
+:root:lang(zh-Hans) {
+  --font-body: "PixelOperator", "Gomoku Han", var(--font-language);
+  --font-display: "PixelOperatorBold", "Gomoku Han", var(--font-language);
+  --type-body: 1.25rem;
+  --type-label: 1.25rem;
+  --type-meta: 1.125rem;
+  --type-value: 1.5rem;
+}
+
+/* Preserve the board's heading and player-row metrics on a switch. */
+:lang(zh-Hans):is(h1, h2, h3) {
+  font-family: var(--font-display);
+}
+
+/* Player names are h2s. Keep their original spacing even in a shared game. */
+h1:lang(zh-Hans) {
+  letter-spacing: 0.06em;
+}
+
+:lang(zh-Hans):is(.uiAction, .uiActionLabel, .uiSegment) {
+  font-weight: 400;
+  letter-spacing: 0.045em;
+  line-height: 1.2;
+  text-transform: none;
+}
+
+:lang(zh-Hans):is(.uiAction, .uiSegment) {
+  padding-inline: 10px;
+}
+
+:lang(zh-Hans):is(.uiSectionLabel, .uiPageEyebrow) {
+  letter-spacing: 0.04em;
+}
+
+:lang(zh-Hans):is(input, textarea) {
+  font-family: var(--font-language);
+}

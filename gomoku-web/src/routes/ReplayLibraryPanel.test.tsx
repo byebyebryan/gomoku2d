@@ -71,7 +71,7 @@ describe("replay save persistence messages", () => {
     expect(await screen.findByRole("button", { name: "Saved for this session" })).toBeDisabled();
     expect(screen.getByText(/reload or close (?:this|the) tab/i)).toBeInTheDocument();
     expect(screen.getByText(/keep the link/i)).toBeInTheDocument();
-    expect(screen.getByRole("alert")).toHaveTextContent("Storage full");
+    expect(screen.getByRole("alert")).toHaveTextContent(/^Storage full\.$/);
     expect(screen.queryByText(/saved in this browser/i)).not.toBeInTheDocument();
     expect(replayLibraryStore.getState().owners.guest?.entries[0]?.fingerprint).toBe(fingerprint);
     expect(createReplayLibraryStore().getState().owners.guest).toBeUndefined();
@@ -96,6 +96,7 @@ describe("replay save persistence messages", () => {
     render(<MemoryRouter><ReplayLibraryPanel /></MemoryRouter>);
 
     expect(screen.getByText(/guest copies last only/i)).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(/^Unable to save changes on this device\.$/);
     expect(screen.getByText(/reload or close (?:this|the) tab/i)).toBeInTheDocument();
     expect(screen.queryByText(/guest replays stay in this browser/i)).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: /^Replay “/ })).toBeInTheDocument();
@@ -125,6 +126,7 @@ describe("replay save persistence messages", () => {
 
     expect(await screen.findByText(/saved to your account/i)).toBeInTheDocument();
     expect(screen.getByText(/browser couldn’t save a copy/i)).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("Keep the replay link.");
     expect(screen.getByRole("button", { name: "Saved replay" })).toBeDisabled();
     expect(screen.queryByText(/saved in this tab only/i)).not.toBeInTheDocument();
     expect(sharing.savePrivateLibrary).toHaveBeenCalledOnce();

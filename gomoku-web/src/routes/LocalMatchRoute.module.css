@@ -70,6 +70,10 @@
   white-space: nowrap;
 }
 
+.statusText:lang(zh-Hans) {
+  font-weight: 600;
+}
+
 .metaRows {
   display: grid;
   gap: 8px;
@@ -155,9 +159,16 @@
 }
 
 .playerName {
+  display: -webkit-box;
+  min-width: 0;
   margin: 0;
   font-family: var(--font-display);
   font-size: 1.55rem;
+  line-height: 1.2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .playerClock {
@@ -226,6 +237,30 @@
 }
 
 @media (max-width: 980px) {
+  .page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .header {
+    flex-wrap: wrap;
+    column-gap: 12px;
+  }
+
+  .title {
+    font-size: 2.25rem;
+  }
+
+  .headerActions {
+    gap: 6px;
+  }
+
+  .headerActions :global(.uiAction) {
+    min-width: 0;
+    padding-inline: 8px;
+    gap: 6px;
+    font-size: var(--type-label);
+  }
+
   .layout {
     display: flex;
     flex-direction: column;
@@ -234,7 +269,8 @@
 
   .boardPanel {
     flex: none;
-    min-height: min(66dvh, 820px);
+    /* A minimum alone lets the previous portrait canvas set the height. */
+    height: min(66dvh, 820px);
   }
 
   .hud {
@@ -258,52 +294,27 @@
   }
 
   .boardPanel {
-    min-height: 0;
+    height: auto;
     aspect-ratio: 1;
     width: 100%;
   }
 }
 
 @media (max-width: 720px) {
-  .page {
-    padding: 18px;
-  }
-
-  .header {
-    flex-direction: column;
-  }
-
-  .headerActions {
-    width: 100%;
-    justify-content: stretch;
-  }
-
-  .headerActions :global(.uiAction) {
-    flex: 1 1 0;
-  }
-
   .statusText {
     font-size: 1.6rem;
   }
-
 }
 
-@media (max-width: 720px) and (orientation: portrait) {
+@media (max-width: 720px), (max-width: 980px) and (max-height: 500px) {
   .page {
-    height: auto;
-    min-height: 100dvh;
-    align-content: start;
-    grid-template-columns: minmax(0, 1fr);
     padding: 10px 12px 12px;
     gap: 10px;
-    overflow: visible;
   }
 
   .header {
     align-items: center;
-    flex-direction: row;
-    flex-wrap: wrap;
-    gap: 12px;
+    row-gap: 12px;
   }
 
   .headerCopy {
@@ -323,9 +334,7 @@
     display: grid;
     grid-auto-columns: 42px;
     grid-auto-flow: column;
-    gap: 6px;
     margin-inline-start: auto;
-    width: auto;
   }
 
   .headerActions :global(.uiAction) {
@@ -341,6 +350,12 @@
 
   .headerActions :global(.uiIconDesktop) {
     display: inline-flex;
+  }
+}
+
+@media (max-width: 720px) and (orientation: portrait) {
+  .page {
+    align-content: start;
   }
 
   .layout {
@@ -475,23 +490,59 @@
   }
 
   .playerRow {
-    padding: 10px 12px;
+    padding: 4px 12px 6px;
+  }
+
+  /* Names can change line count as fonts arrive. Reserve their two lines
+     above the board, keeping the clock on the same baseline for both players. */
+  .playerHead {
+    font-size: 1.2rem;
+    line-height: 1.2;
+    min-block-size: 2lh;
   }
 
   .playerName {
-    font-size: 1.2rem;
-    overflow-wrap: anywhere;
+    font-size: inherit;
+  }
+
+  .playerName:lang(zh-Hans) {
+    text-wrap: balance;
   }
 
   .playerClock {
     flex-wrap: wrap;
+    margin-top: 0;
     gap: 2px 8px;
     font-size: 0.82rem;
+    line-height: 1rem;
     justify-content: space-between;
+  }
+
+  .playerClock:lang(zh-Hans) {
+    font-size: 0.95rem;
+    letter-spacing: normal;
   }
 
   .playerKindIcon {
     width: 22px;
     height: 22px;
+  }
+}
+
+@media (max-width: 375px) and (orientation: portrait) {
+  .header {
+    column-gap: 4px;
+  }
+
+  .title:lang(en) {
+    font-size: clamp(1.25rem, 10vw - 0.75rem, 1.6rem);
+  }
+
+  .playerRow {
+    padding-inline: 8px;
+  }
+
+  .playerHead {
+    gap: 6px;
   }
 }

@@ -199,9 +199,16 @@ Typography should feel game-like, but still readable.
 
 - display/status/buttons: stronger pixel display face
 - body/meta/helper text: more readable pixel body face
-- Simplified Chinese uses system text fonts, normal spacing and more line
-  height. Keep the pixel wordmark, icons and board sprites. Allow buttons
-  and headings to wrap at larger text sizes.
+- Simplified Chinese uses [Gomoku Han](../../../gomoku-web/assets/fonts/README.md),
+  a subset of Fusion Pixel's proportional 12 px face. Default 20 px body
+  text gives each Han character 16 px. Home actions use 24 px, twice the
+  source grid. Keep controls at normal weight and Latin letters, clocks
+  and numbers in PixelOperator. Use the hand-drawn 五子棋 lettering only for
+  the Home heading. Text fields and characters outside the subset use system fonts.
+- Preserve the board position when switching languages at regular text size.
+  Reserve two lines for player names and keep the full names in the DOM.
+  On narrow phones the public replay return arrow keeps its accessible label.
+  Let headings and actions wrap when text is enlarged.
 
 ### Hierarchy
 
@@ -230,6 +237,8 @@ Keep to four tiers max:
 
 ### Simplified Chinese
 
+Label the language 中文 on Home and in Settings. Pair 五子棋 with
+“还是小时候那盘棋。” on Home. Keep instructions near the relevant action.
 Use concise, standard Chinese. Address the player as 你 in instructions.
 Describe a position with 黑棋 or 白棋. Count moves in 手 and games in 盘.
 Use 白棋有必胜走法 for a forced win and 白胜 for the finished game. Keep a

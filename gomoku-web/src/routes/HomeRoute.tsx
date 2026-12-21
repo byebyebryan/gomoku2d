@@ -14,6 +14,8 @@ export function HomeRoute() {
   const { gameTitle } = useMessages(shell);
   useDocumentTitle(undefined, t.summary);
 
+  const developer = <Link to="/dev/" aria-label={t.englishLink(t.dev)}>{t.dev}</Link>;
+
   return (
     <main className={styles.page}>
       <section className={styles.hero}>
@@ -46,17 +48,23 @@ export function HomeRoute() {
               <Link to="/guide/">{t.guide}</Link>
               <span aria-hidden="true">/</span>
               <Link to="/guide/#examples">{t.examples}</Link>
-              <span aria-hidden="true">/</span>
-              <Link to="/dev/">{t.dev}</Link>
+              {!t.englishGroup && <><span aria-hidden="true">/</span>{developer}</>}
             </span>
             <span className={styles.footerLinkGroup}>
-              <a href={PROJECT_SOURCE_URL} rel="noreferrer" target="_blank">
+              {t.englishGroup && (
+                <>
+                  <span aria-hidden="true" className={styles.groupLabel}>{t.englishGroup}</span>
+                  {developer}
+                  <span aria-hidden="true">/</span>
+                </>
+              )}
+              <a href={PROJECT_SOURCE_URL} rel="noreferrer" target="_blank" aria-label={t.englishLink(t.source)}>
                 {t.source}
               </a>
               <span aria-hidden="true">/</span>
-              <Link to="/privacy/">{t.privacy}</Link>
+              <Link to="/privacy/" aria-label={t.englishLink(t.privacy)}>{t.privacy}</Link>
               <span aria-hidden="true">/</span>
-              <Link to="/terms/">{t.terms}</Link>
+              <Link to="/terms/" aria-label={t.englishLink(t.terms)}>{t.terms}</Link>
             </span>
           </nav>
         </div>

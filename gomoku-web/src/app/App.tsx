@@ -2,6 +2,7 @@ import { Component, Suspense, lazy, type ReactNode } from "react";
 import { matchRoutes, useLocation } from "react-router-dom";
 
 import { LanguageNotice, LanguagePicker, LanguageProvider, useMessages } from "../i18n/Language";
+import type { LanguageChoice } from "../i18n/locale";
 import { shell } from "../i18n/shell";
 import { PageLoading } from "./PageLoading";
 import { useDocumentTitle } from "./useDocumentTitle";
@@ -12,6 +13,10 @@ const DeveloperApp = lazy(async () => ({
   default: (await import("../developer/DeveloperApp")).DeveloperApp,
 }));
 const publicRoutes = [{ path: "/dev/*" }, { path: "/lab/*" }, { path: "/visuals/*" }];
+
+export function isDeveloperPath(pathname: string, basename?: string) {
+  return matchRoutes(publicRoutes, { pathname }, basename) !== null;
+}
 
 function Recovery() {
   const t = useMessages(shell);
@@ -49,11 +54,11 @@ class PageRecovery extends Component<{ pathname: string; children: ReactNode }, 
 // Keep this entry free of game/cloud/profile imports. Unmounting the player UI
 // unsubscribes controllers; their singleton stores and in-flight promises survive.
 // Returning remounts the controllers, which re-evaluate pending synchronization.
-export function App() {
+export function App({ initialLanguage }: { initialLanguage?: LanguageChoice | null }) {
   const { pathname } = useLocation();
-  const developer = matchRoutes(publicRoutes, { pathname }) !== null;
+  const developer = isDeveloperPath(pathname);
   return (
-    <LanguageProvider player={!developer}>
+    <LanguageProvider player={!developer} initialLanguage={initialLanguage}>
       <Suspense fallback={<PageLoading />}>
         {developer ? <DeveloperApp /> : (
           <PageRecovery pathname={pathname}>

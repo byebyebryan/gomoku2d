@@ -16,7 +16,7 @@ export const baseLanguages = {
     matches: (tag) => tag.language === "en",
   },
   "zh-Hans": {
-    label: "简体中文",
+    label: "中文",
     locale: "zh-Hans",
     matches(tag, earlier) {
       if (tag.language !== "zh") return false;
@@ -41,3 +41,6 @@ export interface Variant {
 export const variants = {} satisfies Record<string, Variant>;
 export type VariantId = keyof typeof variants;
 export type LanguageId = BaseId | VariantId;
+
+// Short spellings are for incoming links only. Stored choices use pack IDs.
+export const urlAliases = new Map<string, LanguageId>([["zh", "zh-Hans"]]);

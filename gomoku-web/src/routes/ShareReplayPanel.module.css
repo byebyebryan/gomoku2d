@@ -208,10 +208,6 @@
   line-height: 1.2;
 }
 
-.playerName:lang(zh-Hans) {
-  line-height: 1.45;
-}
-
 .profileIcon {
   display: inline-flex;
   margin-left: auto;

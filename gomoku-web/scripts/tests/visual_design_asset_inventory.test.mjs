@@ -28,6 +28,7 @@ test("the declared inventory covers Visuals manifest references and retains lega
   assert(declaredPaths.has(GENERATED_VISUAL_DESIGN_MANIFEST_PATH));
   assert(declaredPaths.has("og_source.png"));
   assert(declaredPaths.has("fonts/LICENSE.txt"));
+  assert(referenced.has("fonts/GomokuHan-OFL.txt"));
   for (const role of assetManifest.guide.font_roles) assert(declaredPaths.has(role.file));
 });
 
@@ -44,6 +45,7 @@ test("a missing declared source referenced by the manifest fails validation", as
   const inventory = [
     "asset_manifest.json",
     "fonts/LICENSE.txt",
+    "fonts/GomokuHan-OFL.txt",
     "fonts/missing.ttf",
     "icons/manifest.json",
     "icons/icon_sheet.png",

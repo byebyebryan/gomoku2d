@@ -4,6 +4,8 @@ import { join } from "node:path";
 /** Generated from asset_manifest.json after runtime palette token hydration. */
 export const GENERATED_VISUAL_DESIGN_MANIFEST_PATH = "asset_manifest.json";
 
+const fontLicenses = ["fonts/LICENSE.txt", "fonts/GomokuHan-OFL.txt"];
+
 /** Explicit public Visual Design URLs; unrelated files are not published. */
 export const VISUAL_DESIGN_ASSET_INVENTORY = Object.freeze([
   "README.md",
@@ -11,9 +13,12 @@ export const VISUAL_DESIGN_ASSET_INVENTORY = Object.freeze([
   "favicon.png",
   // Legacy /assets/og_source.png URL; the social image is separate at /og.png.
   "og_source.png",
-  "fonts/LICENSE.txt",
+  ...fontLicenses,
   "fonts/README.md",
-  // The three font files linked by the Visual Design runtime manifest.
+  // The font files linked by the Visual Design runtime manifest.
+  "fonts/GomokuHan.woff2",
+  "fonts/GomokuPicker.woff2",
+  "fonts/GomokuTitle.woff2",
   "fonts/PixelOperator.ttf",
   "fonts/PixelOperator-Bold.ttf",
   "fonts/PixelOperator8-Bold.ttf",
@@ -117,7 +122,7 @@ function array(value, label) {
  * @returns {Set<string>}
  */
 export function referencedVisualDesignAssetPaths(assetManifest, iconManifest) {
-  const paths = new Set([GENERATED_VISUAL_DESIGN_MANIFEST_PATH, "fonts/LICENSE.txt"]);
+  const paths = new Set([GENERATED_VISUAL_DESIGN_MANIFEST_PATH, ...fontLicenses]);
   /** @param {unknown} value @param {string} label */
   const add = (value, label) => paths.add(validateRelativeVisualAssetPath(value, label));
 

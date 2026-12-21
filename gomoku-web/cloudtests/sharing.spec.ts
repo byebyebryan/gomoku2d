@@ -239,9 +239,16 @@ test("C10: fresh signed-in shared/public route variants do no private Firestore 
       if (body.includes("/documents/")) targets.push(body);
     });
     try {
-      await freshPage.goto(isPublic ? `${path}?id=${encodeURIComponent(uid)}` : `${path}${fragment}`);
+      const entry = isPublic ? `${path}?id=${encodeURIComponent(uid)}` : `${path}${fragment}`;
+      const withLanguage = path === "/player/";
+      await freshPage.goto(withLanguage ? `${entry}&lang=zh` : entry);
       if (isPublic) {
         await expect(freshPage.getByRole("heading", { name: "Network-isolated public player", exact: true })).toBeVisible();
+        if (withLanguage) {
+          await expect(freshPage).toHaveURL(entry);
+          await expect(freshPage.getByRole("complementary", { name: "玩家公开资料" })).toBeVisible();
+          expect(await freshPage.evaluate(() => localStorage.getItem("gomoku2d.ui-language.v1"))).toBeNull();
+        }
       } else {
         await expect(freshPage).toHaveTitle("Replay Analysis | Gomoku2D");
         await expect(freshPage.getByRole("grid", { name: "Gomoku board" })).toBeVisible();
@@ -1158,6 +1165,35 @@ test("C18: public empty and changed-catalog states recover with a usable clipboa
   await captureSharingEvidence(page, testInfo, "public-unavailable", "main");
 });
 
+async function expectClampedPublicName(page: Page, name: string) {
+  // The two-line clamp keeps the full accessible name. Only the rendered
+  // heading reveals whether the red target on the third line leaks through.
+  const viewport = page.viewportSize()!;
+  await page.setViewportSize({ width: 320, height: 900 });
+  await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+  await page.evaluate(() => document.fonts.ready);
+  const heading = page.getByRole("heading", { name, exact: true });
+  const pixels = await heading.screenshot();
+  const targetVisible = await page.evaluate(async (png) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${png}`;
+    await image.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const context = canvas.getContext("2d")!;
+    context.drawImage(image, 0, 0);
+    const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i] > 160 && data[i + 1] < 100 && data[i + 2] < 100) return true;
+    }
+    return false;
+  }, pixels.toString("base64"));
+  expect(targetVisible).toBe(false);
+  await page.evaluate(() => document.documentElement.style.removeProperty("font-size"));
+  await page.setViewportSize(viewport);
+}
+
 test("C24: switching language keeps public drafts, stored names and the owner's account unchanged", async ({ page }) => {
   const id = fixtureId("language");
   const name = "白棋 Guest 🎯";
@@ -1181,13 +1217,15 @@ test("C24: switching language keeps public drafts, stored names and the owner's 
       operations.push(url.pathname);
     }
   });
-  await button("简体中文").click();
+  await button("中文").click();
   await expect(page.getByLabel("选择公开使用的名字", { exact: true })).toHaveValue(name);
+  await expect(page.getByText(/主页链接里有你的账号 ID/)).toBeVisible();
   await expect(page.getByRole("group", { name: "确认开启公开主页" })).toContainText(name);
   expect(await readFirestoreDocument(`public_profiles/${uid}`)).toBeNull();
   expect(operations).toEqual([]);
   await button("确认开启").click();
   await expect(page.getByRole("status").filter({ hasText: "名字已公开" })).toBeVisible();
+  await expect(page.getByText(/未发布的对局也算在内，棋谱不会随统计公开/)).toBeVisible();
   const url = await page.getByLabel("公开主页链接", { exact: true }).inputValue();
   expect(new URL(url).search).toBe(`?id=${uid}`);
   expect(operations.length).toBeGreaterThan(0);
@@ -1206,7 +1244,7 @@ test("C24: switching language keeps public drafts, stored names and the owner's 
   await inEnglish.dispatchEvent("keydown", { key: "Escape", isComposing: true });
   await inEnglish.dispatchEvent("compositionend");
   await inEnglish.dispatchEvent("keydown", { key: "Escape", keyCode: 229 });
-  await button("简体中文").click();
+  await button("中文").click();
   await expect(field).toHaveValue(title);
   await expect(page.getByRole("group", { name: "发布预览" })).toContainText("Cloud fixture");
   expect(operations).toEqual([]);
@@ -1216,19 +1254,23 @@ test("C24: switching language keeps public drafts, stored names and the owner's 
   const row = page.getByRole("link", { name: `复盘《${title}》` });
   await expect(row).toBeVisible();
   await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
+  await expect(page.getByRole("complementary", { name: "玩家公开资料" })).toContainText("已发布 1 盘");
+  await expect(page.getByRole("heading", { name: "已发布的对局", exact: true })).toBeVisible();
   await expect(page.getByRole("listitem").filter({ hasText: title })).toContainText("胜");
+  await expectClampedPublicName(page, name);
   await page.evaluate(() => Object.defineProperty(navigator, "clipboard", { value: undefined }));
   await button("复制公开主页链接").click();
   await expect(page.getByLabel("公开主页链接", { exact: true })).toHaveValue(url);
   operations.length = 0;
   await button("English").click();
   await expect(page.getByLabel("Public profile link", { exact: true })).toHaveValue(url);
+  await expect(page.getByRole("complementary", { name: "Public player details" })).toContainText("1 Published game");
   await expect(page.getByRole("listitem").filter({ hasText: title })).toContainText("Win");
   expect(operations).toEqual([]);
   expect(await readProfile(uid)).toEqual(profile);
   await page.goto("/profile");
   await readyCloud(page);
-  await button("简体中文").click();
+  await button("中文").click();
   await button("退出登录").click();
   await expect(button("登录")).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("lang", "zh-Hans");

@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 import { seedLocalSavedMatch } from "./helpers/local_history.js";
 
@@ -346,9 +346,7 @@ test("public profile tab opens by deep link and supports three-tab keyboard navi
   expect(widths.document - widths.viewport).toBeLessThanOrEqual(2);
 });
 
-test("compact profile keeps account actions accessible across rotation and enlarged text", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/profile");
+async function seedProfileWin(page: Page) {
   await seedLocalSavedMatch(page, {
     displayName: "Guest",
     id: "compact-profile-landscape-history",
@@ -368,6 +366,34 @@ test("compact profile keeps account actions accessible across rotation and enlar
     status: "black_won",
     variant: "freestyle",
   });
+}
+
+for (const lang of ["en", "zh"]) {
+  test(`short desktop profile opens a game and restores focus at 200% text (${lang})`, async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 480 });
+    await page.goto("/");
+    await seedProfileWin(page);
+    await page.goto(`/profile/?lang=${lang}`);
+    await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+    const inspect = page.getByRole("button", { name: lang === "zh" ? /^复盘，/ : /^Inspect game / });
+    await expect(inspect).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    await inspect.scrollIntoViewIfNeeded();
+    await expect(inspect).toBeInViewport({ ratio: 0.99 });
+    await inspect.click();
+    await expect(page.getByTestId("replay-move-count")).toHaveText(/9 \/ 9$/);
+    await page.getByRole("link", { name: lang === "zh" ? "我的对局" : "My games", exact: true }).click();
+    await expect(inspect).toBeFocused();
+    await expect(inspect).toBeInViewport({ ratio: 0.99 });
+    await inspect.press("Enter");
+    await expect(page.getByTestId("replay-move-count")).toHaveText(/9 \/ 9$/);
+  });
+}
+
+test("compact profile keeps account actions accessible across rotation and enlarged text", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/profile");
+  await seedProfileWin(page);
   await page.reload();
   await expect(page.getByRole("textbox", { name: "Name", exact: true })).toBeVisible();
   const authAction = page.locator(

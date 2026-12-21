@@ -1,10 +1,12 @@
 import ReactDOM from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 
-import { App } from "./app/App";
+import { App, isDeveloperPath } from "./app/App";
 import { loadBoardFonts } from "./board/sequence_font";
+import { takeLanguageFromUrl } from "./i18n/locale";
 import { installReplayDraftNavigation } from "./routes/replay_draft_navigation";
 import "./app/global.css";
+import "./i18n/chinese.css";
 
 function routerBasename(baseUrl: string): string | undefined {
   if (baseUrl === "/") {
@@ -22,9 +24,12 @@ if (!root) {
   throw new Error("missing #root mount");
 }
 
+const basename = routerBasename(import.meta.env.BASE_URL);
+const initialLanguage = isDeveloperPath(window.location.pathname, basename) ? null : takeLanguageFromUrl();
+
 installReplayDraftNavigation();
 ReactDOM.createRoot(root).render(
-  <BrowserRouter basename={routerBasename(import.meta.env.BASE_URL)}>
-    <App />
+  <BrowserRouter basename={basename}>
+    <App initialLanguage={initialLanguage} />
   </BrowserRouter>,
 );

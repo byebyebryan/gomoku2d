@@ -41,8 +41,12 @@ const labels = catalog({
 
 // Keep the in-memory choice across a trip to Dev. A fresh Dev entry never
 // accesses player storage. Language changes do not remount the router.
-export function LanguageProvider({ player, children }: { player: boolean; children: ReactNode }) {
-  const [choice, setChoice] = useState<LanguageChoice | null>(() => player ? readLanguage() : null);
+export function LanguageProvider({ player, initialLanguage, children }: {
+  player: boolean;
+  initialLanguage?: LanguageChoice | null;
+  children: ReactNode;
+}) {
+  const [choice, setChoice] = useState(() => player ? initialLanguage ?? readLanguage() : null);
   if (player && !choice) setChoice(readLanguage());
 
   const locale = player && choice ? locales[choice.id] : "en";

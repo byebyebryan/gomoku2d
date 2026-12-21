@@ -592,7 +592,9 @@ export function ProfileRoute() {
       }
       const target = control ?? document.getElementById("games-tab");
       target?.focus({ preventScroll: true });
-      if (kind === "choose-publish") target?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+      // A change in text size, language or viewport can move the row since
+      // we saved its scroll offset. Keep the restored focus fully visible.
+      target?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
       focusedRouteKey.current = key;
     });
     return () => window.cancelAnimationFrame(frame);

@@ -15,32 +15,11 @@ export interface BoardProps {
   model: BoardViewModel;
 }
 
-function fitBoardViewport(width: number, height: number): { width: number; height: number } {
-  const safeWidth = Math.max(1, Math.floor(width));
-  const safeHeight = Math.max(1, Math.floor(height));
-  const boardAspect = 1;
-
-  const widthFromHeight = Math.floor(safeHeight * boardAspect);
-
-  if (widthFromHeight <= safeWidth) {
-    return {
-      width: Math.max(1, widthFromHeight),
-      height: safeHeight,
-    };
-  }
-
-  return {
-    width: safeWidth,
-    height: Math.max(1, Math.floor(safeWidth / boardAspect)),
-  };
-}
-
 export function Board(props: BoardProps) {
   const t = useMessages(board);
   const frameRef = useRef<HTMLDivElement | null>(null);
   const hostRef = useRef<HTMLDivElement | null>(null);
   const gameRef = useRef<Phaser.Game | null>(null);
-  const lastHostSizeRef = useRef<{ width: number; height: number } | null>(null);
   const sceneRef = useRef<BoardScene | null>(null);
   const finishedPointer = useRef<{ id: number; moves: BoardViewModel["position"]["moves"] } | null>(null);
   const instructionsId = useId();
@@ -68,92 +47,48 @@ export function Board(props: BoardProps) {
     syncMotion();
     motionQuery?.addEventListener("change", syncMotion);
 
-    const syncHostBox = (): { width: number; height: number } => {
-      const nextSize = fitBoardViewport(frame.clientWidth, frame.clientHeight);
-      const width = `${nextSize.width}px`;
-      const height = `${nextSize.height}px`;
-
-      if (host.style.width !== width) {
-        host.style.width = width;
-      }
-      if (host.style.height !== height) {
-        host.style.height = height;
-      }
-
-      return nextSize;
-    };
-
-    const syncGameToHost = (force = false): void => {
-      const game = gameRef.current;
-
-      if (!game) {
-        return;
-      }
-
-      const nextSize = {
-        width: Math.max(1, host.clientWidth),
-        height: Math.max(1, host.clientHeight),
-      };
-      const previousSize = lastHostSizeRef.current;
-      const scaleMatches =
-        game.scale.width === nextSize.width &&
-        game.scale.height === nextSize.height;
-
-      if (
-        !force &&
-        previousSize &&
-        previousSize.width === nextSize.width &&
-        previousSize.height === nextSize.height &&
-        scaleMatches
-      ) {
-        return;
-      }
-
-      game.scale.resize(nextSize.width, nextSize.height);
-      lastHostSizeRef.current = nextSize;
-    };
-
-    const size = syncHostBox();
+    // The frame owns the size of both the keyboard grid and the canvas.
+    // Phaser's RESIZE mode would also resize from a cached parent measurement.
+    const fit = (width: number, height: number) => Math.max(1, Math.floor(Math.min(width, height)));
+    const side = fit(frame.clientWidth, frame.clientHeight);
+    host.style.setProperty("--board-side", `${side}px`);
 
     const game = new Phaser.Game({
       backgroundColor: "#111111",
-      height: size.height,
-      parent: hostRef.current,
+      height: side,
+      parent: host,
       pixelArt: true,
       scale: {
-        mode: Phaser.Scale.RESIZE,
+        mode: Phaser.Scale.NONE,
       },
       scene: [scene],
       type: Phaser.AUTO,
-      width: size.width,
+      width: side,
     });
 
     gameRef.current = game;
-    syncGameToHost(true);
-    const frameSyncId = window.requestAnimationFrame(() => {
-      syncHostBox();
-      syncGameToHost(true);
-    });
-    const frameResizeObserver = new ResizeObserver(() => {
-      syncHostBox();
-      window.requestAnimationFrame(() => {
-        syncGameToHost(true);
-      });
-    });
-    const hostResizeObserver = new ResizeObserver(() => {
-      syncGameToHost(true);
+    const frameResizeObserver = new ResizeObserver(([{ contentRect }]) => {
+      const next = fit(contentRect.width, contentRect.height);
+      if (game.scale.width === next && game.scale.height === next) return;
+      host.style.setProperty("--board-side", `${next}px`);
+      game.scale.resize(next, next);
     });
     frameResizeObserver.observe(frame);
-    hostResizeObserver.observe(host);
+
+    // A font swap or a wrapping toolbar can move the canvas without resizing it.
+    // Capture the same events Phaser consumes, before its canvas hit testing.
+    const updateBounds = () => game.scale.updateBounds();
+    const inputs = ["mousedown", "mousemove", "mouseup", "touchstart", "touchmove", "touchend"];
+    for (const type of inputs) {
+      host.addEventListener(type, updateBounds, { capture: true, passive: true });
+    }
 
     return () => {
-      window.cancelAnimationFrame(frameSyncId);
       frameResizeObserver.disconnect();
-      hostResizeObserver.disconnect();
+      for (const type of inputs) host.removeEventListener(type, updateBounds, true);
       motionQuery?.removeEventListener("change", syncMotion);
       game.destroy(true);
       gameRef.current = null;
-      lastHostSizeRef.current = null;
       sceneRef.current = null;
     };
   }, []);

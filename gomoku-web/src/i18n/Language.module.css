@@ -28,7 +28,8 @@
   color: var(--text);
   background: none;
   min-height: 40px;
-  font: 600 0.875rem/1.4 var(--font-language);
+  /* Only the language names are needed before a player picks Chinese. */
+  font: 1.25rem/1.2 "Gomoku Picker", var(--font-display);
 }
 
 .options button[aria-pressed="true"] {

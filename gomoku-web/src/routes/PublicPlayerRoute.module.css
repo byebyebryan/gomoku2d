@@ -101,7 +101,8 @@
   overflow-wrap: anywhere;
   font-family: var(--font-display);
   font-size: 2.25rem;
-  line-height: 1;
+  /* Leave room for emoji ascenders below the two-line clamp. */
+  line-height: 1.25;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
@@ -126,30 +127,17 @@
   margin: 0;
   padding-top: 18px;
   border-top: 1px solid var(--border);
-}
-
-.sharedCount > div {
-  display: flex;
-  min-width: 0;
-  align-items: baseline;
-  gap: 12px;
-}
-
-.sharedCount dt {
-  order: 2;
   color: var(--text-muted);
   font-size: var(--type-body);
   overflow-wrap: anywhere;
 }
 
-.sharedCount dd {
-  order: 1;
-  margin: 0;
+.sharedCount strong {
   color: var(--accent);
   font-family: var(--font-display);
   font-size: 2.6rem;
+  font-weight: inherit;
   line-height: 1;
-  overflow-wrap: anywhere;
 }
 
 .copyLink {
@@ -725,19 +713,11 @@
     grid-area: count;
     padding-top: 0;
     border-top: 0;
-  }
-
-  .sharedCount > div {
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-
-  .sharedCount dd {
-    font-size: var(--type-body);
-  }
-
-  .sharedCount dt {
     font-size: var(--type-meta);
+  }
+
+  .sharedCount strong {
+    font-size: var(--type-body);
   }
 
   .copyLink {

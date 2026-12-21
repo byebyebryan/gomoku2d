@@ -247,6 +247,7 @@ export function PublicPlayerRoute() {
     : [], [visibleEntries, visibleView?.profile]);
   const rowTitles = replayRowTitles(visibleRows.map(({ entry }) => entry.title), g.repeatedTitle);
   const sharedGameCount = visibleView?.counts?.reduce((sum, count) => sum + count, 0) ?? 0;
+  const countLabel = t.publishedCount(sharedGameCount);
   const sharedStats = visibleView?.profile?.sharedStats ?? null;
   const winRate = sharedStats ? playerWinRate(sharedStats) : null;
 
@@ -462,12 +463,9 @@ export function PublicPlayerRoute() {
                     {visibleView.profile.displayName}
                   </h2>
                 </div>
-                <dl className={styles.sharedCount}>
-                  <div>
-                    <dt>{sharedGameCount === 1 ? t.oneGame : t.publishedGames}</dt>
-                    <dd>{sharedGameCount}</dd>
-                  </div>
-                </dl>
+                <p className={styles.sharedCount}>
+                  {countLabel.before} <strong>{sharedGameCount}</strong> {countLabel.after}
+                </p>
                 <button aria-label={t.copyProfile} className={`uiAction uiActionNeutral ${styles.copyLink}`}
                   type="button" onClick={() => void copyLink()}>
                   <Icon name="copy" />

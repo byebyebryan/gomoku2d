@@ -406,7 +406,9 @@ export function LocalMatchRoute() {
                   >
                     <div className={styles.playerCopy}>
                       <div className={styles.playerHead}>
-                        <h2 className={styles.playerName}>{player.kind === "bot" ? g.opponent(state.currentBotConfig) : player.name}</h2>
+                        <h2 className={styles.playerName} title={player.kind === "human" ? player.name : undefined}>
+                          {player.kind === "bot" ? g.opponent(state.currentBotConfig) : player.name}
+                        </h2>
                         <span
                           aria-label={player.kind === "human" ? t.player : t.bot}
                           className={styles.playerKindIcon}

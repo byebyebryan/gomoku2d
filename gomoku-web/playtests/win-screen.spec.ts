@@ -109,7 +109,7 @@ test("a draw can be replayed, continued and finished without promising an analys
   await page.goto("/replay/fixture-draw");
   const status = page.getByTestId("replay-analysis-status");
   await expect(status).toHaveText("Draw");
-  await page.getByRole("button", { name: "简体中文" }).click();
+  await page.getByRole("button", { name: "中文" }).click();
   await expect(status).toHaveText("和棋");
   await expect(page.getByRole("button", { name: "从这里接着下" })).toBeDisabled();
   await expect(page.getByTestId("replay-analysis-detail")).toHaveText("只分析分出胜负的对局。");

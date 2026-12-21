@@ -47,18 +47,35 @@ Run `npm run typecheck` and `npm test -- src/i18n` for the
 [language pack contract](../app/architecture.md#adding-a-language-pack).
 A test-only third pack shares the Chinese locale. Check nested overrides,
 formatter signatures, Home and tab titles, storage and browser reset,
-and switching without replacing an input element. The production selectors
-in 0.8.0 expose English and Simplified Chinese.
+and switching without replacing an input element. The selectors display
+English and 中文. The stored Simplified Chinese ID remains `zh-Hans`.
+Check that `/?lang=zh` and `/?lang=zh-Hans` override a saved English
+choice for one visit. Reload the cleaned URL to recover the saved choice.
+Verify the Guide anchor, shared replay fragment, public return page and
+copied links. Developer entries should ignore the parameter.
+
+After Chinese copy or font changes, run
+`uv run --script scripts/build_chinese_fonts.py --check` in `gomoku-web`.
+The [font notes](../../../gomoku-web/assets/fonts/README.md) cover regeneration.
+The language journeys check the small 中文 picker on an English visit,
+local font loading on a switch, fallback after a failed font request
+and board geometry across language changes. Check that the font samples
+and license links on `/visuals/` also work in the standalone developer export.
 
 Player and cloud fixtures default to `en-US`. The bilingual cases set a
 browser locale or use the visible switch. Run
-`npm run playtest:engines -- playtests/language.spec.ts playtests/accessibility.spec.ts`
+`npm run playtest:engines -- playtests/language.spec.ts playtests/accessibility.spec.ts playtests/shared_replay.spec.ts playtests/smoke.spec.ts`
 from `gomoku-web` for a focused pass. Check both Guide positions, the
 keyboard and touch continuation, private drafts, storage failures, lazy
 loading and recovery. The Chinese scans include 320 and 390 px widths
-at 200% root text size. Include `playtests/shared_replay.spec.ts` to
-exercise the extra return control on a public replay at 320 px. Synthetic composition events and automated scans
-still need native input and screen-reader review.
+at 200% root text size. The replay and smoke tests cover the extra return
+control on a public replay, canvas and keyboard alignment after rotation,
+input after a header moves the board, and scrolling through Settings on a
+landscape phone. At 1366 × 480 with doubled text, `playtests/profile.spec.ts`
+opens a finished game and checks the restored replay button in both languages.
+Cloud case C24 checks that a two-line public name clips the next emoji
+cleanly at 320 px. Synthetic composition events and automated scans still
+need native input and screen-reader review.
 
 The cloud command owns a demo-only Auth/Firestore emulator pair, disposable
 accounts, the actual repository rules, and a separate `dist-cloud` preview on

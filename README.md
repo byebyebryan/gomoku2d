@@ -7,7 +7,7 @@ point and try a different move.
 
 **[Play in your browser](https://gomoku2d.byebyebryan.com/)** · No account required
 
-想用中文下棋？在首页选「简体中文」，也可以在设置里切回「跟随浏览器」。
+想用中文下棋？在首页选「中文」，也可以在设置里切回「跟随浏览器」。
 
 [Rules](https://gomoku2d.byebyebryan.com/rules/) ·
 [Guide](https://gomoku2d.byebyebryan.com/guide/) ·
@@ -24,7 +24,7 @@ clip and [project status](#project-status) for the current release.
 
 ## Play
 
-- Play in English or 简体中文. Choose on Home or in Settings.
+- Play in English or 中文 (Simplified Chinese). Choose on Home or in Settings.
 - Choose an Easy, Normal or Hard bot.
 - Play Freestyle or Renju. In Renju, the game checks for forbidden moves.
 - Tune bot depth, width, scoring, and proof options through advanced settings.
@@ -35,6 +35,12 @@ clip and [project status](#project-status) for the current release.
 
 Bot decisions use the same tactical model as hints, replays, and the lab, so
 you can examine the threats behind a move.
+
+Starting in 0.8.1, open `/?lang=en` for English or `/?lang=zh` for Chinese
+(`zh-Hans` also works). Try `/guide/?lang=zh#examples` to jump straight to
+the Chinese examples. The game removes `lang` from the address and keeps
+that language as you play. Reload to return to your usual preference, or
+choose a language in the game to save it.
 
 ## Analyze
 

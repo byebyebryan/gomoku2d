@@ -118,8 +118,9 @@ history while leaving the local copies on-device.
 
 ## Interface language
 
-Home and Settings offer **English** and **简体中文**. Settings also offers
-**Use browser language**. Match uses Settings and Back to game. Both trips
+Home and Settings offer **English** and **中文** (Simplified Chinese,
+`zh-Hans`). Settings also offers **Use browser language** (跟随浏览器).
+Match uses Settings and Back to game. Both trips
 with and without a language change dismiss an unplaced touch selection.
 Replay, Profile, public players, Rules and Guide expose the destination
 language directly. Home and Settings list every registered language.
@@ -127,8 +128,15 @@ Compact controls show a single destination with two choices and a native
 list with three or more. The browser can select only a base language.
 An authored variant inherits the base language for speech, dates and
 numbers. Switching in place preserves the open panel, draft,
-selected move and running playback. The language of a received replay
-belongs to the reader.
+selected move and running playback. Links copied from the game use the
+reader's language.
+
+A player link can explicitly request a language for one visit. For
+example, `/guide/?lang=zh#examples` opens the examples in Chinese even
+if the reader usually plays in English. The language stays active while
+navigating in the app. Choosing a language or **Use browser language**
+takes effect immediately and updates the preference as usual. Reloading
+the cleaned address uses the saved choice or browser preferences.
 
 With no valid override, walk the browser's language list in order. Choose
 English for English, Simplified Chinese for explicit Hans or scriptless
@@ -383,9 +391,12 @@ Tone:
 Rules:
 
 - no placeholder settings that do nothing
-- keep the summary above the independently scrolling history. During the
-  initial account check or when the cache is incomplete, show a status in
-  place of unverified totals. Keep available games visible.
+- keep the summary above the independently scrolling history on a tall
+  desktop. In a short panel, let the summary and games scroll together
+  so larger text cannot hide the replay controls. Return focus to the
+  originating game and scroll it into view if the layout has changed.
+- during the initial account check or when the cache is incomplete, show
+  a status in place of unverified totals. Keep available games visible.
 - recent matches should show only the metadata needed to open the right replay
 
 ### Public player (`/player/?id=...`)

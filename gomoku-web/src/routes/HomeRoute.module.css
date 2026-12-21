@@ -107,9 +107,8 @@
 }
 
 .summary:lang(zh-Hans) {
-  max-width: 26rem;
-  line-height: 1.6;
-  font-size: clamp(1.05rem, 2vw, 1.25rem);
+  font-size: 1.5rem;
+  letter-spacing: 0.06em;
   text-wrap: balance;
 }
 
@@ -118,7 +117,49 @@
 }
 
 .title:lang(zh-Hans) {
-  line-height: 0.95;
+  font-family: "Gomoku Title", var(--font-display);
+  font-size: 5rem;
+  font-weight: 400;
+  letter-spacing: 0.15em;
+  line-height: 1.08;
+}
+
+.actions:lang(zh-Hans) :global(.uiAction) {
+  font-size: 1.875rem;
+  padding-block: 7px;
+}
+
+.actions:lang(zh-Hans) :global(.uiActionLabel) {
+  letter-spacing: 0.08em;
+  line-height: 1;
+}
+
+@media (max-width: 720px) {
+  .title:lang(zh-Hans) {
+    font-size: 3rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .title:lang(zh-Hans) {
+    font-size: 2.5rem;
+  }
+}
+
+.footerLinks:lang(zh-Hans) {
+  font-size: var(--type-body);
+  letter-spacing: normal;
+  line-height: 1.15;
+}
+
+.footerLinkGroup:lang(zh-Hans) {
+  gap: 6px;
+}
+
+.groupLabel {
+  padding-right: 8px;
+  margin-right: 2px;
+  border-right: 2px solid var(--border-strong);
 }
 
 .actions :global(.uiActionLabel) {

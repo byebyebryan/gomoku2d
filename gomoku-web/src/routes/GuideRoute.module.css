@@ -290,6 +290,7 @@
 .replayExample:last-child { border-bottom: 0; padding-bottom: 0; }
 .exampleCopy { display: grid; min-width: 0; gap: 6px; overflow-wrap: anywhere; }
 .exampleCopy h3 { margin: 0; font-family: var(--font-display); font-size: var(--type-value); line-height: 1.15; }
+.exampleCopy p:lang(zh-Hans) { text-wrap: balance; }
 .exampleMeta { color: var(--text-soft); font-size: var(--type-meta); }
 .replayExample :global(.uiAction) { min-width: 0; max-width: 100%; }
 

@@ -313,6 +313,7 @@ export function ReplayViewer({ match, localDisplayName, preserveNames = false, i
             <button
               aria-label={t.backToPublic}
               className={`uiAction uiActionSecondary ${styles.returnAction}`}
+              title={t.backToPublic}
               onClick={() => navigate(
                 publicProfilePath(publicReplayReturn.uid, publicReplayReturn.page - 1),
                 { state: { publicReplayReturn } },

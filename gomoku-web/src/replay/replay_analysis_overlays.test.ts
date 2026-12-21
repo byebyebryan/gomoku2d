@@ -260,7 +260,7 @@ describe("replayAnalysisStatusSummary", () => {
     const before = { currentPlayer: 2, moveIndex: 4, status: "playing" } as const;
     const finish = { currentPlayer: 1, moveIndex: 10, status: "black_won" } as const;
     expect(replayAnalysisStatusSummary(resolved, annotations, tenMoveMatch(), before, "zh-Hans"))
-      .toEqual({ label: "白棋也许能挡住", detail: "这手能否守住，计算还不能确定。" });
+      .toEqual({ label: "白棋也许能挡住", detail: "这一手能不能守住，电脑还没算准。" });
     expect(replayAnalysisStatusSummary(resolved, annotations, tenMoveMatch(),
       { ...before, moveIndex: 7 }, "zh-Hans").label).toBe("黑棋有必胜走法");
     expect(replayAnalysisStatusSummary(resolved, annotations, tenMoveMatch(), finish, "zh-Hans").label).toBe("黑胜");

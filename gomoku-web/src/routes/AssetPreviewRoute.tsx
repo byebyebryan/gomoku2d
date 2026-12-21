@@ -172,7 +172,7 @@ function StyleReference({ manifest }: { manifest: AssetManifest }) {
                   </div>
                 </dl>
               ) : (
-                <p style={{ fontFamily: font.family }}>{font.sample}</p>
+                <p lang={font.lang} style={{ fontFamily: font.family }}>{font.sample}</p>
               )}
               <p className="dev-meta">{font.note}</p>
               <a href={`${import.meta.env.BASE_URL}assets/${font.file}`}>
@@ -182,7 +182,9 @@ function StyleReference({ manifest }: { manifest: AssetManifest }) {
           ))}
         </div>
         <p className="dev-meta">
-          <a href={`${import.meta.env.BASE_URL}assets/fonts/LICENSE.txt`}>Font license</a>
+          <a href={`${import.meta.env.BASE_URL}assets/fonts/LICENSE.txt`}>PixelOperator license</a>
+          {" · "}
+          <a href={`${import.meta.env.BASE_URL}assets/fonts/GomokuHan-OFL.txt`}>Gomoku Han and Picker licenses</a>
         </p>
       </section>
       <section className="dev-section">

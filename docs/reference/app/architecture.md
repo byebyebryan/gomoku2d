@@ -107,14 +107,27 @@ temporary player choice across a developer visit. It updates the document
 language without changing route keys. The loading, failure and page views
 own their titles. The existing standalone routes keep their Auth-only entry.
 
+On player entry, `main.tsx` consumes a single `lang` query parameter
+before `BrowserRouter` starts. An exact registered pack ID or the URL
+alias `zh` for `zh-Hans` seeds the provider without reading or writing
+the preference. Empty, unknown and repeated values are ignored.
+Replacing the current history entry preserves its state, other query
+parameters and fragment, including `#g2r1=…`. Internal navigation and
+generated replay and profile links do not propagate the parameter.
+
 [The registry](../../../gomoku-web/src/i18n/languages.ts) defines the
-selectable packs. Version 0.8.0 includes `en` and `zh-Hans`. Use
+selectable packs. The English and 中文 options keep the stable IDs `en`
+and `zh-Hans` introduced in 0.8.0. Use
 `useMessages(catalog)` for display and `useLanguageId()` for helpers
 that select text, including verdicts. Use `useLocale()` for dates,
 numbers and language attributes. Two packs can share a locale while
 displaying different text. The Home heading and browser titles use
-`shell.gameTitle`. Product references in policy and account copy retain
-the name Gomoku2D.
+`shell.gameTitle` (Gomoku2D in English, 五子棋 in Simplified Chinese).
+Product references in policy and account copy retain the name Gomoku2D.
+The [Chinese font subsets](../../../gomoku-web/assets/fonts/README.md)
+keep the picker labels available on first paint in English. Normal English
+play does not need the Chinese body font. Both packs use PixelOperator
+for Latin text and numbers.
 
 Keep structured facts, status codes and IDs in stores. Preserve cache keys,
 draft identity and the original text of names, notes and titles. Only the rendered labels
@@ -136,7 +149,10 @@ playback, board instances and navigation history alone.
    catalogs with changes. Nested records inherit by key. Lists and
    formatter functions are replaced whole. Shared terms in `common.ts`
    apply to each `playerCatalog` in the selected pack.
-4. Run `npm run typecheck` and `npm test -- src/i18n` in `gomoku-web`.
+4. For a Chinese pack, [check the font subset](../../../gomoku-web/assets/fonts/README.md#updating-the-chinese-fonts)
+   when copy changes. Keep the title as text so pack overrides, accessible
+   headings and browser titles stay in sync.
+5. Run `npm run typecheck` and `npm test -- src/i18n` in `gomoku-web`.
    Exercise the picker on narrow screens, shared links, a paused replay
    and an open draft. Check visible and accessible names together.
 
@@ -190,6 +206,12 @@ type BoardEvent =
 A single `<Board model={...}>` React component wraps the Phaser instance,
 passes a `BoardViewModel` in, and subscribes to intent events out. Phaser never
 reads from the global store or Firestore directly.
+
+One ResizeObserver measures the React board frame. The wrapper gives the
+canvas and DOM grid the same square size and resizes Phaser explicitly
+with `Phaser.Scale.NONE`. A change above the board can move it without
+resizing the frame. Capture listeners on the canvas host refresh Phaser's
+page bounds before it maps mouse or touch coordinates to cells.
 
 The React wrapper also mirrors the board as an accessible DOM grid. Keyboard
 placement uses the same `BoardViewModel` intent callback as pointer placement;
