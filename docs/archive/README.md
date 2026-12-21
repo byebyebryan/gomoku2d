@@ -18,6 +18,10 @@ records the later integration matrix, sync repair and fixed desktop workloads.
 
 ## Release Records
 
+The [0.8.1 release record](v0_8_1_release.md) covers Chinese typography,
+language links, access to game records with enlarged text, live browser
+checks and the [published file manifest](v0_8_1_release_manifest.json).
+
 The [0.8.0 release record](v0_8_0_release.md) covers the bilingual player,
 language switching during a replay, layout checks and production verification.
 

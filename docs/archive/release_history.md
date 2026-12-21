@@ -168,3 +168,9 @@ browser until the player chooses a language. Switching preserves the
 current move, analysis and drafts. Players can open the same replay link
 in different languages. A shared registry supports new languages and
 optional variants. [Release record](v0_8_0_release.md)
+
+`v0.8.1` gave 五子棋 its Chinese title lettering and local pixel font.
+A language in the URL applies to one visit. Copied replay links still
+open in the recipient’s language. The update also kept board input
+aligned through font changes and restored access to game records in
+short windows with large text. [Release record](v0_8_1_release.md)

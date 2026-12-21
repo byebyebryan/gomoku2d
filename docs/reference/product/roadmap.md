@@ -6,10 +6,10 @@ behavior live in the reference contracts; completed work lives in
 
 ## Current Status
 
-`v0.8.0` was published on December 19, 2026. It brings English and standard
-Simplified Chinese to the player experience. The
-[release record](../../archive/v0_8_0_release.md) covers the live browser
-checks and the remaining account, device and accessibility limits.
+`v0.8.1` was published on December 21, 2026. The
+[release record](../../archive/v0_8_1_release.md) covers the Chinese
+presentation, browser checks, replay compatibility and remaining
+account, device and accessibility limits.
 
 ## `0.8` Languages
 
@@ -19,10 +19,11 @@ and policy text stay in English. The
 [internationalization plan](../../working/v0_8_0_internationalization_plan.md)
 records the scope, compatibility checks and loading cost.
 
-Work on `0.8.1` focuses on standard Chinese. It gives 五子棋 a pixel
-heading, pairs Chinese glyphs with the existing Latin and number fonts,
-and revises player instructions. Language changes should preserve the
-board geometry and a player's place in the game.
+[0.8.0](../../archive/v0_8_0_release.md) introduced Simplified Chinese.
+[0.8.1](../../archive/v0_8_1_release.md) added the 五子棋 pixel heading,
+paired Chinese glyphs with the existing Latin and number fonts and
+revised the player instructions. A language link now opens a game or
+example in English or Chinese without changing the saved preference.
 
 The [language registry](../app/architecture.md#adding-a-language-pack)
 supports full translations and opt-in variants. A proposed `0.8.2` pack

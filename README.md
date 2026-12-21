@@ -7,7 +7,7 @@ point and try a different move.
 
 **[Play in your browser](https://gomoku2d.byebyebryan.com/)** · No account required
 
-想用中文下棋？在首页选「中文」，也可以在设置里切回「跟随浏览器」。
+[用中文下五子棋](https://gomoku2d.byebyebryan.com/?lang=zh) · 还是小时候那盘棋。
 
 [Rules](https://gomoku2d.byebyebryan.com/rules/) ·
 [Guide](https://gomoku2d.byebyebryan.com/guide/) ·
@@ -36,11 +36,11 @@ clip and [project status](#project-status) for the current release.
 Bot decisions use the same tactical model as hints, replays, and the lab, so
 you can examine the threats behind a move.
 
-Starting in 0.8.1, open `/?lang=en` for English or `/?lang=zh` for Chinese
-(`zh-Hans` also works). Try `/guide/?lang=zh#examples` to jump straight to
-the Chinese examples. The game removes `lang` from the address and keeps
-that language as you play. Reload to return to your usual preference, or
-choose a language in the game to save it.
+Open [English](https://gomoku2d.byebyebryan.com/?lang=en) or
+[中文](https://gomoku2d.byebyebryan.com/?lang=zh) for this visit.
+The game removes `lang` from the address and keeps that language as you
+play. Reload to return to your usual preference. To save a choice, use
+Home or Settings. The Chinese link also accepts `?lang=zh-Hans`.
 
 ## Analyze
 
@@ -135,17 +135,19 @@ lists checks by area.
 
 ## Project status
 
-`v0.8.0` is live. Open [Find White’s winning move](https://gomoku2d.byebyebryan.com/guide/#examples),
-step back to move 27 and switch languages. You can still play from that
-position. Share the replay and your friend can use their own language.
+`v0.8.1` is live. Try
+[Find White’s winning move](https://gomoku2d.byebyebryan.com/guide/?lang=en#examples).
+Step back to move 27 and switch languages. You can keep playing from that
+position or share it with someone who prefers another language.
 
-打开[例局](https://gomoku2d.byebyebryan.com/guide/#examples)里的「白棋怎么赢？」，退回第 27 手，换个语言试试。轮到白棋了，你会下在哪儿？
+打开[中文例局](https://gomoku2d.byebyebryan.com/guide/?lang=zh#examples)，
+选「白棋怎么赢？」，再退一手。轮到白棋了，你会下在哪儿？
 
-The [release record](docs/archive/v0_8_0_release.md) covers deployment,
+The [release record](docs/archive/v0_8_1_release.md) covers deployment,
 browser checks and remaining acceptance limits.
 
 [Published releases](https://github.com/byebyebryan/gomoku2d/releases/latest) ·
-[v0.8.0 changelog](CHANGELOG.md#080---2026-12-19) ·
+[v0.8.1 changelog](CHANGELOG.md#081---2026-12-21) ·
 [Roadmap](docs/reference/product/roadmap.md)
 
 ## Project references
