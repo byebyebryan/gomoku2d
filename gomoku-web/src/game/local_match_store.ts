@@ -77,6 +77,7 @@ export interface LocalMatchStoreOptions {
   humanDisplayName?: string;
   nowMs?: () => number;
   onMatchFinished?: (match: FinishedLocalMatch) => void;
+  onFirstHumanMove?: () => void;
   onRoundStarted?: () => void;
   botConfig?: BotConfig;
   resumeState?: LocalMatchResumeSeed;
@@ -347,6 +348,7 @@ export function createLocalMatchStore(
 
   let board = boardFactory(currentVariant);
   const seededMoves = initialResumeState && seedBoard(board, initialResumeState.moves) ? initialResumeState.moves : [];
+  let firstHumanMovePending = !initialResumeState;
   let undoFloor = initialResumeState ? normalizeUndoFloor(initialResumeState.undoFloor, seededMoves.length) : 0;
   if (initialResumeState && seededMoves.length !== initialResumeState.moves.length) {
     board.free();
@@ -570,6 +572,10 @@ export function createLocalMatchStore(
         const moved = applyMove(row, col, player);
 
         if (moved) {
+          if (firstHumanMovePending) {
+            firstHumanMovePending = false;
+            options.onFirstHumanMove?.();
+          }
           maybeQueueBotMove();
         }
 
@@ -596,9 +602,11 @@ export function createLocalMatchStore(
         updateState(get().moves, get().pendingBotMove);
       },
       startNewMatch: () => {
+        firstHumanMovePending = true;
         resetMatch(players);
       },
       startNextRound: () => {
+        firstHumanMovePending = true;
         resetMatch(swapPlayers(players));
       },
       undoLastTurn: () => {

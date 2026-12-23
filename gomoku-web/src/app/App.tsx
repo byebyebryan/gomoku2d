@@ -4,6 +4,7 @@ import { matchRoutes, useLocation } from "react-router-dom";
 import { LanguageNotice, LanguagePicker, LanguageProvider, useMessages } from "../i18n/Language";
 import type { LanguageChoice } from "../i18n/locale";
 import { shell } from "../i18n/shell";
+import { useDiscovery } from "./discovery";
 import { PageLoading } from "./PageLoading";
 import { useDocumentTitle } from "./useDocumentTitle";
 import styles from "./App.module.css";
@@ -56,6 +57,7 @@ class PageRecovery extends Component<{ pathname: string; children: ReactNode }, 
 // Returning remounts the controllers, which re-evaluate pending synchronization.
 export function App({ initialLanguage }: { initialLanguage?: LanguageChoice | null }) {
   const { pathname } = useLocation();
+  useDiscovery(pathname);
   const developer = isDeveloperPath(pathname);
   return (
     <LanguageProvider player={!developer} initialLanguage={initialLanguage}>

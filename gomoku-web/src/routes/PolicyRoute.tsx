@@ -13,7 +13,7 @@ interface PolicyRouteProps {
 }
 
 const UPDATED: Record<PolicyPageKind, string> = {
-  privacy: "December 19, 2026",
+  privacy: "December 22, 2026",
   terms: "December 18, 2026",
 };
 
@@ -148,8 +148,18 @@ function PrivacyContent() {
         <section className={styles.section}>
           <h2>Analytics and advertising</h2>
           <p>
-            Gomoku2D does not currently use third-party analytics, advertising
-            trackers, or sell user data.
+            Gomoku2D counts opens of the home page, guide, rules and developer
+            overview. A new game counts once, on your first legal move in a
+            fresh round. Continuing a replay does not count as a new game.
+          </p>
+          <p>
+            The counter sends a fixed code without cookies, an account ID,
+            a referring page, a game link or any moves. Cloudflare processes
+            the connection, including your network address. The counter passes
+            only a preset event and page to a self-hosted Plausible service.
+            It skips embedded pages and honors Global Privacy Control and
+            Do Not Track. Gomoku2D uses no advertising trackers and does not
+            sell your data.
           </p>
         </section>
 

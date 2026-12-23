@@ -1,5 +1,6 @@
 import { createStore, type StoreApi } from "zustand/vanilla";
 
+import { countNewGame } from "../app/discovery";
 import { cloudAuthStore } from "../cloud/auth_store";
 import { cloudHistoryStore } from "../cloud/cloud_history_store";
 import { cloudMatchHistoryHasMatch } from "../cloud/cloud_profile";
@@ -22,7 +23,7 @@ export interface LocalMatchSessionState {
 
 type LocalMatchSessionOptions = Omit<
   LocalMatchStoreOptions,
-  "humanDisplayName" | "onMatchFinished" | "onRoundStarted" | "botConfig" | "resumeState" | "variant"
+  "humanDisplayName" | "onMatchFinished" | "onFirstHumanMove" | "onRoundStarted" | "botConfig" | "resumeState" | "variant"
 >;
 
 export const localMatchSessionStore = createStore<LocalMatchSessionState>(() => ({
@@ -82,6 +83,7 @@ function createSessionMatchStore(options: LocalMatchSessionOptions, resumeState?
 
       localMatchSessionStore.setState({ latestReplayId: replayId });
     },
+    onFirstHumanMove: countNewGame,
     onRoundStarted: () => localMatchSessionStore.setState({ latestReplayId: null, sourceReplay: null }),
     botConfig: settings.botConfig,
     resumeState,

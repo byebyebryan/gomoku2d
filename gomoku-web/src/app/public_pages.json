@@ -1,0 +1,47 @@
+[
+  {
+    "path": "/",
+    "title": "Gomoku2D · Play Gomoku and Renju online",
+    "description": "Play five in a row against a bot. Replay a game, spot the turning point and try another move in your browser. No account required."
+  },
+  {
+    "path": "/guide/",
+    "title": "How to play and review a game | Gomoku2D",
+    "description": "Learn the controls, try a sample replay, read the board hints and explore a different move from any position."
+  },
+  {
+    "path": "/rules/",
+    "title": "Gomoku and Renju rules | Gomoku2D",
+    "description": "Compare freestyle Gomoku and Renju with illustrated examples of five in a row, overlines and forbidden moves."
+  },
+  {
+    "path": "/dev/",
+    "title": "Inside Gomoku2D · Design and engineering",
+    "description": "Explore the rendering of the board and stones, the evolution of the interface and the experiments behind the bots."
+  },
+  {
+    "path": "/dev/reviews/",
+    "title": "Design reviews | Gomoku2D",
+    "description": "Browse the design decisions and comparisons behind Gomoku2D, from the first screens to the current playing and replay views."
+  },
+  {
+    "path": "/lab/",
+    "title": "Bot lab · Rankings and search experiments | Gomoku2D",
+    "description": "Compare Gomoku2D bots by their results, analysis and search time using recorded matches and benchmark reports."
+  },
+  {
+    "path": "/visuals/",
+    "title": "Visual design · Boards and stones | Gomoku2D",
+    "description": "Explore the visual design of the Gomoku2D board, the stones and the materials used to render them."
+  },
+  {
+    "path": "/privacy/",
+    "title": "Privacy policy | Gomoku2D",
+    "description": "See what stays in your browser, what syncs when you sign in, how sharing works and which anonymous events Gomoku2D counts."
+  },
+  {
+    "path": "/terms/",
+    "title": "Terms of service | Gomoku2D",
+    "description": "Read the terms for playing Gomoku2D, using optional cloud features and sharing games or public profiles."
+  }
+]

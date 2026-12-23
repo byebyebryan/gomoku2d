@@ -165,6 +165,22 @@ entries, and `404.html`. Production builds expect these report artifacts:
 Set `GOMOKU_ALLOW_MISSING_REPORTS=1` only for local/dev builds that
 intentionally skip report pages.
 
+## Public routes and counts
+
+The [page list](src/app/public_pages.json) drives the production sitemap,
+canonical URLs and social descriptions. Every other route, including the
+404 fallback, gets `noindex,nofollow` and no canonical URL. Keep crawler
+access open so excluded routes can return that directive. The SPA updates
+its metadata on route changes and retains localized document titles.
+
+The production site counts home, guide, rules and developer overview opens
+and the first successful human move of a fresh round. Hash navigation,
+bot moves, undo and replay continuations do not start another count.
+Only fixed codes leave the page. See the [privacy policy](https://gomoku2d.byebyebryan.com/privacy/)
+and [counter implementation](src/app/discovery.ts). Use local previews for
+browser tests. When testing the public site, use DNT or GPC or intercept the
+event endpoint before loading the first page.
+
 ## Deploy
 
 Release and local-preview details live in

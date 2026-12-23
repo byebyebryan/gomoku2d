@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { BotConfig } from "../core/bot_config";
 
@@ -6,6 +6,51 @@ import type { LocalMatchState } from "./local_match_store";
 import { createLocalMatchStore } from "./local_match_store";
 
 describe("createLocalMatchStore clocks and resume", () => {
+  it("reports a fresh round only on the first successful human move, even after an undo", async () => {
+    const onFirstHumanMove = vi.fn();
+    const store = createLocalMatchStore({
+      botRunner: {
+        chooseMove: async () => ({ row: 7, col: 8 }),
+        configure: () => undefined,
+        dispose: () => undefined,
+      },
+      onFirstHumanMove,
+    });
+    expect(onFirstHumanMove).not.toHaveBeenCalled();
+    expect(store.getState().placeHumanMove(7, 7)).toBe(true);
+    expect(onFirstHumanMove.mock.calls).toEqual([[]]);
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(store.getState().placeHumanMove(7, 8)).toBe(false);
+    expect(store.getState().undoLastTurn()).toBe(true);
+    expect(store.getState().placeHumanMove(6, 7)).toBe(true);
+    expect(onFirstHumanMove.mock.calls).toEqual([[]]);
+    store.getState().startNewMatch();
+    expect(onFirstHumanMove).toHaveBeenCalledTimes(1);
+    expect(store.getState().placeHumanMove(8, 7)).toBe(true);
+    expect(onFirstHumanMove.mock.calls).toEqual([[], []]);
+    store.getState().dispose();
+  });
+
+  it("does not report a replay continuation or an opening bot move", async () => {
+    const onFirstHumanMove = vi.fn();
+    const store = createLocalMatchStore({
+      botRunner: {
+        chooseMove: async () => ({ row: 7, col: 8 }),
+        configure: () => undefined,
+        dispose: () => undefined,
+      },
+      onFirstHumanMove,
+      resumeState: { currentPlayer: 1, variant: "freestyle", moves: [] },
+    });
+    expect(store.getState().placeHumanMove(7, 7)).toBe(true);
+    store.getState().startNextRound();
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(onFirstHumanMove).not.toHaveBeenCalled();
+    expect(store.getState().placeHumanMove(6, 7)).toBe(true);
+    expect(onFirstHumanMove.mock.calls).toEqual([[]]);
+    store.getState().dispose();
+  });
+
   it("tracks settled player time and the active turn start", async () => {
     let now = 1_000;
     let resolveMove!: (move: { row: number; col: number }) => void;
