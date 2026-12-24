@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 
 import { LanguagePicker, useMessages } from "../i18n/Language";
 import { replay } from "../i18n/replay";
 import { portableReplayToSavedMatch, type PortableReplaySavedMatchProjection } from "../replay/portable_replay_adapters";
-import { decodePortableReplayFragment } from "../replay/portable_replay_codec";
+import { REPLAY_EXAMPLES } from "../replay/replay_examples";
+import { decodePortableReplayFragment, encodePortableReplayFragment } from "../replay/portable_replay_codec";
 import { useDocumentTitle } from "../app/useDocumentTitle";
 import { ReplayViewer } from "./ReplayRoute";
 import styles from "./ReplayRoute.module.css";
@@ -34,9 +35,17 @@ export function SharedReplayRoute() {
     })();
     return () => { cancelled = true; };
   }, [hash]);
+  // Match the canonical Guide link, including both players. A similar board
+  // or a link to an intermediate move isn't the opening of this example.
+  const finishedExample = useMemo(() => {
+    if (loaded?.hash !== hash || publicReplayReturn || loaded.value.replay.viewPly !== undefined) return false;
+    const example = REPLAY_EXAMPLES.find((entry) => entry.id === "finished-game");
+    if (!example || example.replay.moves.length !== loaded.value.replay.moves.length) return false;
+    return hash === encodePortableReplayFragment(example.replay);
+  }, [hash, loaded, publicReplayReturn]);
   useDocumentTitle(failure?.hash === hash ? t.unavailable : loaded?.hash === hash ? t.analysis : t.sharedTitle);
   if (loaded?.hash === hash) return <ReplayViewer key={hash} match={loaded.value.match}
-    localDisplayName="" preserveNames source={loaded.value.replay}
+    localDisplayName="" preserveNames finishedExample={finishedExample} source={loaded.value.replay}
     fingerprint={loaded.value.fingerprint}
     initialMoveIndex={loaded.value.replay.viewPly ?? loaded.value.match.move_count}
     publicReplayReturn={publicReplayReturn ?? undefined} />;

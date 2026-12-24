@@ -26,10 +26,11 @@ revised the player instructions. A language link now opens a game or
 example in English or Chinese without changing the saved preference.
 
 The [language registry](../app/architecture.md#adding-a-language-pack)
-supports full translations and opt-in variants. A proposed `0.8.2` pack
-**程语** (`chengyu`, 《老程的五子棋》) would inherit Simplified Chinese
-and have its own title and voice. Its copy and a later notebook theme
-remain separate decisions.
+supports full translations and opt-in variants. The `0.8.2` candidate adds
+**老程** (`laocheng`, 《老程的五子棋》). It inherits Simplified Chinese
+and adds its own title, a short story on Home, a reply to the first undo
+and a pair of lines in the first Guide example. A notebook theme remains
+a separate idea.
 
 ## `0.7` Refinement
 

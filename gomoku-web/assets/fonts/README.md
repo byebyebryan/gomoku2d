@@ -8,8 +8,8 @@ The web app serves its fonts locally. See `/visuals/` for live samples.
 - `PixelOperator-Bold.ttf`: display text, labels, buttons, and three-digit board sequence numbers
 - `PixelOperator8-Bold.ttf`: one- and two-digit board result/replay sequence numbers
 - `GomokuHan.woff2` supplies Simplified Chinese UI text and punctuation. Latin letters and numbers keep the PixelOperator faces.
-- `GomokuPicker.woff2` contains just the Chinese language labels from `src/i18n/languages.ts`. An English first visit can show 中文 without requesting the full UI subset.
-- `GomokuTitle.woff2` contains original 16 × 16 lettering for the selectable 五子棋 heading on Home. Its three glyphs are drawn in the build script and covered by the project MIT license.
+- `GomokuPicker.woff2` contains just the Chinese language labels from `src/i18n/languages.ts`. An English first visit can show 中文 and 老程 without requesting the full UI subset.
+- `GomokuTitle.woff2` contains original 16 × 16 lettering for the selectable 五子棋 and 老程的五子棋 headings on Home. Their six glyphs are drawn in the build script and covered by the project MIT license.
 
 The other PixelOperator variants are kept as source options for future UI or
 canvas tuning. See [LICENSE.txt](LICENSE.txt) for PixelOperator.

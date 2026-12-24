@@ -1,6 +1,9 @@
+import { useContext, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 
-import { LanguagePicker, useMessages } from "../i18n/Language";
+import { UndoStory } from "../app/UndoStory";
+import { aboutLaocheng } from "../i18n/laocheng";
+import { LanguagePicker, useLanguageId, useMessages } from "../i18n/Language";
 import { home } from "../i18n/home";
 import { shell } from "../i18n/shell";
 import { PROJECT_SOURCE_URL } from "../app/links";
@@ -11,6 +14,11 @@ import styles from "./HomeRoute.module.css";
 
 export function HomeRoute() {
   const t = useMessages(home);
+  const language = useLanguageId();
+  const story = useContext(UndoStory);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const about = language === "laocheng" ? aboutLaocheng : null;
+  useEffect(() => story?.readHome(language), [language, story]);
   const { gameTitle } = useMessages(shell);
   useDocumentTitle(undefined, t.summary);
 
@@ -20,7 +28,7 @@ export function HomeRoute() {
     <main className={styles.page}>
       <section className={styles.hero}>
         <p className="uiPageEyebrow">{t.author}</p>
-        <h1 className={styles.title}>{gameTitle}</h1>
+        <h1 className={styles.title} data-language={language}>{gameTitle}</h1>
         <p className={styles.summary}>{t.summary}</p>
         <div className={styles.actions}>
           <Link className="uiAction uiActionPrimary" to="/match/local">
@@ -48,6 +56,15 @@ export function HomeRoute() {
               <Link to="/guide/">{t.guide}</Link>
               <span aria-hidden="true">/</span>
               <Link to="/guide/#examples">{t.examples}</Link>
+              {about && (
+                <>
+                  <span aria-hidden="true">/</span>
+                  <button className={styles.about} aria-haspopup="dialog" type="button" onClick={() => {
+                    dialog.current?.showModal();
+                    dialog.current?.scrollTo(0, 0);
+                  }}>{about.title}</button>
+                </>
+              )}
               {!t.englishGroup && <><span aria-hidden="true">/</span>{developer}</>}
             </span>
             <span className={styles.footerLinkGroup}>
@@ -69,6 +86,24 @@ export function HomeRoute() {
           </nav>
         </div>
       </section>
+      {about && (
+        <dialog ref={dialog} aria-labelledby="story-title" className={styles.story}>
+          <header>
+            <h2 id="story-title">{about.title}</h2>
+            <button className="uiAction uiActionNeutral" type="button" onClick={() => dialog.current?.close()}>
+              <Icon name="back" />
+              <span className="uiActionLabel">{about.close}</span>
+            </button>
+          </header>
+          <article>
+            {about.paragraphs.map((line) => <p key={line}>{line}</p>)}
+            <footer>
+              {about.sourceIntro}<a href="https://yupu.byebyebryan.com/santiaochuan.html#p240"
+                rel="noreferrer" target="_blank">{about.source}</a>{about.sourceEnd}
+            </footer>
+          </article>
+        </dialog>
+      )}
     </main>
   );
 }

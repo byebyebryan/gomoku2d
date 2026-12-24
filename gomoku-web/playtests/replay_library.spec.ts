@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
+import { languagePicker } from "./helpers/language.js";
 import axe from "axe-core";
 
 const WIN_MOVES = [110, 0, 111, 1, 112, 2, 113, 3, 114];
@@ -121,10 +122,10 @@ test("shared replays save once across viewing plies, survive reload, and remove 
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: /^Remove replay “/ }).click();
   await expect(page.getByRole("link", { name: /^Replay “/ })).toHaveCount(0);
-  await page.getByRole("button", { name: "中文", exact: true }).click();
+  await languagePicker(page).selectOption({ label: "中文" });
   await expect(page.getByText(/共用浏览器的人也能看到棋谱和笔记/)).toBeVisible();
   await expect(page.getByText(/这里还没有棋谱。打开例局后/)).toBeVisible();
-  await page.getByRole("button", { name: "English", exact: true }).click();
+  await languagePicker(page).selectOption({ label: "English" });
   await page.getByRole("tab", { name: "My games", exact: true }).click();
   await expectProfileStat(page, "Games", 0);
   await expectProfileStat(page, "Wins", 0);
@@ -152,10 +153,10 @@ test("a replay kept after a storage failure is clearly temporary and disappears 
   await expectNoHorizontalOverflow(page);
   await auditAccessibility(page, testInfo, "session-only-replay-mobile");
 
-  await page.getByRole("button", { name: "中文", exact: true }).click();
+  await languagePicker(page).selectOption({ label: "中文" });
   await expect(page.getByText(/刷新或关闭前，请复制棋谱链接/)).toBeVisible();
   await expect(page.getByRole("alert")).toHaveText("存储空间已满。");
-  await page.getByRole("button", { name: "English", exact: true }).click();
+  await languagePicker(page).selectOption({ label: "English" });
   await page.reload();
   await expect(page.getByTestId("replay-move-count")).toHaveText("Move 8 / 9");
   await expect(page.getByRole("button", { name: "Save replay", exact: true })).toBeEnabled();

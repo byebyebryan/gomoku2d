@@ -546,3 +546,24 @@
     gap: 6px;
   }
 }
+
+/* Leave room for the reply before Undo is pressed on a short desktop. */
+@media (min-width: 981px) and (max-height: 780px) {
+  .hud:has(.undoReply) .hudSection {
+    padding-block: 8px;
+    gap: 8px;
+  }
+
+  .hud:has(.undoReply) .playerRows {
+    padding-top: 0;
+  }
+}
+
+.undoReply {
+  grid-column: 1 / -1;
+  scroll-margin-block: 4px;
+  text-align: center;
+  margin: 0;
+  color: var(--text);
+  font: var(--type-body)/1.45 var(--font-body);
+}

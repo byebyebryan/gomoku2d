@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 
+import { languagePicker } from "./helpers/language.js";
 import { boardRect } from "./helpers/board_geometry.js";
 
 const WIN_MOVES = [110, 0, 111, 1, 112, 2, 113, 3, 114];
@@ -38,11 +39,11 @@ test("public replay keeps the canvas, names and keyboard grid in place across la
   await page.goto(replay.replace("/#", "/?fromUid=alice-public&fromPage=2#"));
   const header = page.locator("main > header");
   await expect(header.getByRole("button", { name: "Return to public profile" })).toBeVisible();
-  for (const [width, height] of [[320, 800], [390, 844], [768, 1024], [1024, 768]]) {
+  for (const [width, height] of [[320, 800], [390, 844], [430, 932], [500, 720], [721, 900], [768, 1024], [981, 768], [1024, 768], [1241, 900]]) {
     await page.setViewportSize({ width, height });
     const initial = await boardRect(page);
-    for (const language of ["中文", "English"]) {
-      await header.getByRole("button", { name: language, exact: true }).click();
+    for (const language of ["中文", "老程", "English"]) {
+      await languagePicker(header).selectOption({ label: language });
       await expect(page.getByTestId("replay-move-count")).toContainText("4 / 9");
       await expect(page.getByTestId("replay-player-row-black")).toContainText(name);
       expect(await boardRect(page), `${width} × ${height}, ${language}`).toEqual(initial);
@@ -85,7 +86,7 @@ test("public replay controls fit with enlarged text in either language", async (
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   };
   await checkRow("Return to public profile", "My profile", "Home");
-  await header.getByRole("button", { name: "中文" }).click();
+  await languagePicker(header).selectOption({ label: "中文" });
   await checkRow("返回公开主页", "我的", "首页");
   await header.getByRole("button", { name: "返回公开主页" }).click();
   await expect(page).toHaveURL(/\/player\/\?id=alice-public&page=2$/);
@@ -192,7 +193,7 @@ test("the link preview preserves literal names and the original aliases in eithe
     await page.goto(sharedLink({ b: { k: "h", n: black, u: "alice-public" }, w: { k: "h", n: white } }));
     await page.getByRole("button", { name: "Share replay", exact: true }).click();
     const original = await page.getByLabel("Replay link", { exact: true }).inputValue();
-    await page.getByRole("button", { name: "中文" }).click();
+    await languagePicker(page).selectOption({ label: "中文" });
     const preview = page.getByRole("group", { name: "链接预览" });
     await expect(preview).toContainText(black);
     await expect(preview).toContainText(white);
@@ -205,7 +206,7 @@ test("the link preview preserves literal names and the original aliases in eithe
     const json = JSON.parse(Buffer.from(new URL(generic).hash.slice("#g2r1=".length), "base64url").toString());
     expect(json.b).toEqual({ k: "h", n: "Player 1" });
     expect(json.w).toEqual({ k: "h", n: "Player 2" });
-    await page.getByRole("button", { name: "English" }).click();
+    await languagePicker(page).selectOption({ label: "English" });
     await expect(page.getByLabel("Replay link", { exact: true })).toHaveValue(generic);
     await page.getByRole("button", { name: "Back to replay", exact: true }).click();
   }

@@ -12,6 +12,19 @@ their own section.
 
 ## [Unreleased]
 
+### Web
+
+- Choose 老程 on Home or in Settings for 《老程的五子棋》, or open
+  `/?lang=laocheng` for one visit. Read 关于这个五子棋 on Home, try
+  undoing a move or step back and forward in the first Guide example.
+  The game keeps the same rules, board and saved games.
+- Switch between English, 中文 and 老程 using the compact language menu
+  without moving the replay board. Browser detection still chooses a base
+  language.
+- Give public pages their own search metadata. On the production site,
+  count anonymous openings of Home, Guide, Rules and the developer area
+  and starts of new local games. The privacy page describes these counts.
+
 ## [0.8.1] - 2026-12-21
 
 **Theme: 五子棋 · 还是小时候那盘棋。**

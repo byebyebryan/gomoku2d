@@ -38,7 +38,9 @@ export interface Variant {
 
 // Variants are selected explicitly. Formatting and document language always
 // come from the base, even when a variant supplies a different game title.
-export const variants = {} satisfies Record<string, Variant>;
+export const variants = {
+  laocheng: { label: "老程", base: "zh-Hans" },
+} satisfies Record<string, Variant>;
 export type VariantId = keyof typeof variants;
 export type LanguageId = BaseId | VariantId;
 

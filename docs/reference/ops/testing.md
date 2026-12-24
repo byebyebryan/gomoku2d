@@ -45,11 +45,11 @@ own acceptance evidence.
 
 Run `npm run typecheck` and `npm test -- src/i18n` for the
 [language pack contract](../app/architecture.md#adding-a-language-pack).
-A test-only third pack shares the Chinese locale. Check nested overrides,
+The 老程 variant and a test fixture share the Chinese locale. Check nested overrides,
 formatter signatures, Home and tab titles, storage and browser reset,
 and switching without replacing an input element. The selectors display
-English and 中文. The stored Simplified Chinese ID remains `zh-Hans`.
-Check that `/?lang=zh` and `/?lang=zh-Hans` override a saved English
+English, 中文 and 老程. The stored Simplified Chinese ID remains `zh-Hans`.
+Check that `/?lang=zh`, `/?lang=zh-Hans` and `/?lang=laocheng` override a saved English
 choice for one visit. Reload the cleaned URL to recover the saved choice.
 Verify the Guide anchor, shared replay fragment, public return page and
 copied links. Developer entries should ignore the parameter.
@@ -57,14 +57,14 @@ copied links. Developer entries should ignore the parameter.
 After Chinese copy or font changes, run
 `uv run --script scripts/build_chinese_fonts.py --check` in `gomoku-web`.
 The [font notes](../../../gomoku-web/assets/fonts/README.md) cover regeneration.
-The language journeys check the small 中文 picker on an English visit,
+The language journeys check the 中文 and 老程 labels on an English visit,
 local font loading on a switch, fallback after a failed font request
 and board geometry across language changes. Check that the font samples
 and license links on `/visuals/` also work in the standalone developer export.
 
 Player and cloud fixtures default to `en-US`. The bilingual cases set a
 browser locale or use the visible switch. Run
-`npm run playtest:engines -- playtests/language.spec.ts playtests/accessibility.spec.ts playtests/shared_replay.spec.ts playtests/smoke.spec.ts`
+`npm run playtest:engines -- playtests/language.spec.ts playtests/laocheng.spec.ts playtests/accessibility.spec.ts playtests/shared_replay.spec.ts playtests/smoke.spec.ts`
 from `gomoku-web` for a focused pass. Check both Guide positions, the
 keyboard and touch continuation, private drafts, storage failures, lazy
 loading and recovery. The Chinese scans include 320 and 390 px widths
@@ -73,8 +73,11 @@ control on a public replay, canvas and keyboard alignment after rotation,
 input after a header moves the board, and scrolling through Settings on a
 landscape phone. At 1366 × 480 with doubled text, `playtests/profile.spec.ts`
 opens a finished game and checks the restored replay button in both languages.
+Check the 老程 Home dialog, the first successful undo and the first
+Guide example's manual back/forward exchange. Repeat the move and try
+the slider or autoplay to check that the reply stays quiet.
 Cloud case C24 checks that a two-line public name clips the next emoji
-cleanly at 320 px. Synthetic composition events and automated scans still
+cleanly at 320 px and that switching packs preserves a publication draft. Synthetic composition events and automated scans still
 need native input and screen-reader review.
 
 The cloud command owns a demo-only Auth/Firestore emulator pair, disposable

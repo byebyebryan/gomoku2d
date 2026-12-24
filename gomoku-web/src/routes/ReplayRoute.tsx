@@ -51,12 +51,13 @@ import {
 const AUTOPLAY_DELAY_MS = 700;
 const PUBLISHED_EDIT_PREFIX = "published-edit-";
 
-export function ReplayViewer({ match, localDisplayName, preserveNames = false, initialMoveIndex, source,
+export function ReplayViewer({ match, localDisplayName, preserveNames = false, initialMoveIndex, source, finishedExample,
   fingerprint, publishEligible, contextLabel, publicReplayReturn, details, privateReplayReturn }: {
   match: SavedMatchV2;
   localDisplayName: string;
   preserveNames?: boolean;
   initialMoveIndex?: number;
+  finishedExample?: boolean;
   source?: PortableReplayV1;
   fingerprint?: string;
   publishEligible?: boolean;
@@ -271,6 +272,7 @@ export function ReplayViewer({ match, localDisplayName, preserveNames = false, i
   });
   const playbackProps: ComponentProps<typeof ReplayPlaybackPanel> = {
     autoplaying,
+    finishedExample: finishedExample && returnedMove === undefined,
     resumeBotLabel: game[languageId].difficulty(settings.botConfig),
     frame,
     match,

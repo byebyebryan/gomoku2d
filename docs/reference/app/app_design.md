@@ -118,18 +118,24 @@ history while leaving the local copies on-device.
 
 ## Interface language
 
-Home and Settings offer **English** and **中文** (Simplified Chinese,
-`zh-Hans`). Settings also offers **Use browser language** (跟随浏览器).
+Home and Settings offer **English**, **中文** (Simplified Chinese,
+`zh-Hans`) and **老程** (`laocheng`). Settings also offers **Use browser
+language** (跟随浏览器).
 Match uses Settings and Back to game. Both trips
 with and without a language change dismiss an unplaced touch selection.
-Replay, Profile, public players, Rules and Guide expose the destination
-language directly. Home and Settings list every registered language.
+Replay, Profile, public players, Rules and Guide offer a language menu. Home and Settings list every registered language.
 Compact controls show a single destination with two choices and a native
 list with three or more. The browser can select only a base language.
 An authored variant inherits the base language for speech, dates and
 numbers. Switching in place preserves the open panel, draft,
 selected move and running playback. Links copied from the game use the
 reader's language.
+
+老程 keeps the ordinary game controls. Its Home heading reads 老程的五子棋
+and the Home footer opens 关于这个五子棋. The first successful undo in a
+matching local game answers the Home line. In the finished Guide example
+the player can step back one move and forward one move to read a second
+line. Seeking, autoplay and practice from a replay leave that reply out.
 
 A player link can explicitly request a language for one visit. For
 example, `/guide/?lang=zh#examples` opens the examples in Chinese even

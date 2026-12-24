@@ -55,6 +55,9 @@
 }
 
 select.switch {
+  /* Native select padding can make WebKit's height depend on the script. */
+  padding-block: 0;
+  cursor: pointer;
   max-width: min(9rem, 44vw);
   text-overflow: ellipsis;
 }
@@ -67,6 +70,13 @@ select.switch {
   color: var(--accent);
   font-size: var(--type-meta);
   text-align: center;
+}
+
+@media (max-width: 390px) {
+  select.switch {
+    font-size: 1.125rem;
+    padding-inline: 2px;
+  }
 }
 
 @media (max-width: 760px) {

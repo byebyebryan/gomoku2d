@@ -15,6 +15,7 @@ export const match = playerCatalog({
     swapTitle: "Swap colors and play again",
     nextRound: "Next round",
     undo: "Undo",
+    undoReply: "",
     loading: "Loading match…",
     next: "Next game ·",
     player: "Player",
@@ -41,6 +42,7 @@ export const match = playerCatalog({
     swapTitle: "交换黑白，再下一盘",
     nextRound: "下一盘",
     undo: "悔棋",
+    undoReply: "",
     loading: "正在加载对局…",
     next: "下一盘 ·",
     player: "玩家",
@@ -53,5 +55,11 @@ export const match = playerCatalog({
     win: (_name, stone) => stone === "black" ? "黑胜" : "白胜",
     turn: (player) => player.kind === "human" ? "轮到你了" : "轮到电脑了",
     seconds: (value) => `${value} 秒`,
+  },
+  laocheng: {
+    thinking: "电脑在想",
+    turn: (player) => player.kind === "human" ? "该你了" : "该电脑了",
+    nextRound: "再来一盘",
+    undoReply: "后来我自己下了一盘。",
   },
 });

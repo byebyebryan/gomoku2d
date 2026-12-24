@@ -24,6 +24,8 @@ export const replay = playerCatalog({
     availableAfter: (n: number) => `Available after move ${n}.`,
     goBack: "Go back a move to play from here.",
     playback: "Playback",
+    exampleOpening: "",
+    exampleReply: "",
     viewing: (n: number, total: number) => `Viewing move ${n} / ${total}`,
     timeline: "Replay timeline",
     timelineValue: (n: number, total: number) => `Move ${n} of ${total}`,
@@ -80,6 +82,8 @@ export const replay = playerCatalog({
     availableAfter: (n) => `先回放到第 ${n} 手，再接着下。`,
     goBack: "先退一手，再接着下。",
     playback: "回放",
+    exampleOpening: "",
+    exampleReply: "",
     viewing: (n, total) => `当前手数 ${n} / ${total}`,
     timeline: "回放进度",
     timelineValue: (n, total) => n === 0 ? `空棋盘，共 ${total} 手` : `第 ${n} 手后，共 ${total} 手`,
@@ -112,5 +116,9 @@ export const replay = playerCatalog({
     pendingSaved: "棋谱详情已保存到本机，等待同步到云端。",
     failedVolatile: "同步失败，修改只在本次打开期间保留。请到「已存棋谱」重试同步。",
     failedSaved: "棋谱详情已保存到本机，但同步失败。请到「已存棋谱」重试同步。",
+  },
+  laocheng: {
+    exampleOpening: "最后这一步我也会下。",
+    exampleReply: "我不大放心，又看了一遍。",
   },
 });

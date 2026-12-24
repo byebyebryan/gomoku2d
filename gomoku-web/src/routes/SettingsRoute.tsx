@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useStore } from "zustand";
 
-import { LanguagePicker, useMessages } from "../i18n/Language";
+import { UndoStory } from "../app/UndoStory";
+import { LanguagePicker, useLanguageId, useMessages } from "../i18n/Language";
 import { setup } from "../i18n/setup";
 import { useDocumentTitle } from "../app/useDocumentTitle";
 import {
@@ -84,6 +85,8 @@ export function SettingsRoute() {
   const t = useMessages(setup);
   const g = useMessages(game);
   useDocumentTitle(t.settings);
+  const language = useLanguageId();
+  const story = useContext(UndoStory);
 
   const immediateOptions: HintOption<ImmediateHintMode>[] = [
     { label: t.off, value: "off" },
@@ -227,7 +230,8 @@ export function SettingsRoute() {
                     className="uiAction uiActionAccent"
                     onClick={() => {
                       if (!confirmLocalMatchReplacement(t.replaceGame)) return;
-                      startLocalMatchWithSavedSetup();
+                      const started = startLocalMatchWithSavedSetup();
+                      story?.startRound(started, language);
                       navigate("/match/local");
                     }}
                     type="button"

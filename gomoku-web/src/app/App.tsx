@@ -1,9 +1,10 @@
-import { Component, Suspense, lazy, type ReactNode } from "react";
+import { Component, Suspense, lazy, useState, type ReactNode } from "react";
 import { matchRoutes, useLocation } from "react-router-dom";
 
 import { LanguageNotice, LanguagePicker, LanguageProvider, useMessages } from "../i18n/Language";
 import type { LanguageChoice } from "../i18n/locale";
 import { shell } from "../i18n/shell";
+import { createUndoStory, UndoStory } from "./UndoStory";
 import { useDiscovery } from "./discovery";
 import { PageLoading } from "./PageLoading";
 import { useDocumentTitle } from "./useDocumentTitle";
@@ -57,6 +58,7 @@ class PageRecovery extends Component<{ pathname: string; children: ReactNode }, 
 // Returning remounts the controllers, which re-evaluate pending synchronization.
 export function App({ initialLanguage }: { initialLanguage?: LanguageChoice | null }) {
   const { pathname } = useLocation();
+  const [undoStory] = useState(createUndoStory);
   useDiscovery(pathname);
   const developer = isDeveloperPath(pathname);
   return (
@@ -64,7 +66,9 @@ export function App({ initialLanguage }: { initialLanguage?: LanguageChoice | nu
       <Suspense fallback={<PageLoading />}>
         {developer ? <DeveloperApp /> : (
           <PageRecovery pathname={pathname}>
-            <PlayerApp />
+            <UndoStory value={undoStory}>
+              <PlayerApp />
+            </UndoStory>
           </PageRecovery>
         )}
       </Suspense>

@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigationType, useSearchParams } from "react-router-dom";
 import { useStore } from "zustand";
 import { createStore } from "zustand/vanilla";
 
-import { useMessages } from "../i18n/Language";
+import { UndoStory } from "../app/UndoStory";
+import { useLanguageId, useMessages } from "../i18n/Language";
 import { match } from "../i18n/match";
 import { buildLocalMatchBoardModel } from "../board/board_model";
 import { Board } from "../components/Board/Board";
@@ -178,6 +179,9 @@ function visibleBoardHints(
 }
 
 export function LocalMatchRoute() {
+  const language = useLanguageId();
+  const story = useContext(UndoStory);
+  const [replyAt, setReplyAt] = useState<LocalMatchState["moves"] | null>(null);
   const t = useMessages(match);
   const g = useMessages(game);
   useDocumentTitle(t.title);
@@ -197,6 +201,11 @@ export function LocalMatchRoute() {
   const sourceReplay = useStore(localMatchSessionStore, (snapshot) => snapshot.sourceReplay);
   const settings = useStore(localProfileStore, (snapshot) => snapshot.settings);
   const state = useStore(matchStore ?? loadingMatchStore, (snapshot) => snapshot);
+  const reply = useRef<HTMLParagraphElement>(null);
+  const showReply = replyAt === state.moves;
+  useLayoutEffect(() => {
+    if (showReply) reply.current?.scrollIntoView?.({ block: "nearest" });
+  }, [showReply]);
   const visibleHints = visibleBoardHints(state, settings.boardHints);
   const mediaMode = searchParams.get("media");
   const suppressSequenceNumbers = mediaMode === "og" || mediaMode === "showcase";
@@ -226,9 +235,10 @@ export function LocalMatchRoute() {
     }
 
     if (!matchStore) {
-      ensureLocalMatchSession();
+      const created = ensureLocalMatchSession();
+      story?.startRound(created, language);
     }
-  }, [matchStore, profile]);
+  }, [matchStore, profile, language, story]);
 
   useEffect(() => {
     if (compactTouchMode) {
@@ -265,6 +275,7 @@ export function LocalMatchRoute() {
     if (current.status === "playing") return;
     resetTouchCandidate();
     current.startNextRound();
+    story?.startRound(matchStore, language);
   };
   const boardModel = buildLocalMatchBoardModel({
     forbiddenMoves: state.forbiddenMoves,
@@ -318,6 +329,7 @@ export function LocalMatchRoute() {
               if (!confirmLocalMatchReplacement(t.replaceGame)) return;
               resetTouchCandidate();
               state.startNewMatch();
+              story?.startRound(matchStore, language);
             }}
             title={t.newTitle}
             type="button"
@@ -488,13 +500,20 @@ export function LocalMatchRoute() {
                 disabled={!canUndoLocalMatch(state)}
                 onClick={() => {
                   resetTouchCandidate();
-                  state.undoLastTurn();
+                  if (state.undoLastTurn() && !sourceReplay && t.undoReply && story?.claimReply(matchStore, language)) {
+                    setReplyAt(matchStore.getState().moves);
+                  }
                 }}
                 type="button"
               >
                 <Icon className="uiIconDesktop" name="undo" />
                 <span className="uiActionLabel">{t.undo}</span>
               </button>
+              {t.undoReply && !sourceReplay && (
+                <p ref={reply} className={`${styles.undoReply} ${showReply ? "" : "uiSrOnly"}`} role="status">
+                  {showReply ? t.undoReply : ""}
+                </p>
+              )}
               {sourceReplay && (
                 <Link
                   className={`uiAction uiActionSecondary ${styles.sourceReplay}`}

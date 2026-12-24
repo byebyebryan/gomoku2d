@@ -1,0 +1,156 @@
+import { expect, test, type Page } from "@playwright/test";
+
+import { boardRect } from "./helpers/board_geometry.js";
+import { languagePicker } from "./helpers/language.js";
+
+const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+const link = (page: Page, name: string) => page.getByRole("link", { name, exact: true });
+const cell = (page: Page, xy: string) => page.getByRole("gridcell", { name: new RegExp("^" + xy + "，") });
+const opening = "最后这一步我也会下。";
+const again = "我不大放心，又看了一遍。";
+const undo = "后来我自己下了一盘。";
+
+test("老程 is opt-in, keeps the Chinese locale, and opens the story in the real Home menu", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 650 });
+  await page.goto("/?lang=laocheng");
+  const title = page.getByRole("heading", { level: 1 });
+  await expect(title).toHaveText("老程的五子棋");
+  await expect(page).toHaveTitle("老程的五子棋 — 这个五子棋本来是不能悔棋的。");
+  await expect(page.locator("html")).toHaveAttribute("lang", "zh-Hans");
+  await expect(page).toHaveURL(new URL("/", page.url()).href);
+  await expect(link(page, "我的")).toBeVisible();
+  await expect(link(page, "设置")).toBeVisible();
+  const about = button(page, "关于这个五子棋");
+  await about.press("Enter");
+  const story = page.getByRole("dialog", { name: "关于这个五子棋" });
+  await expect(story.getByText("我上次也是下在这里的。")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(about).toBeFocused();
+  await page.reload();
+  await expect(title).toHaveText("Gomoku2D");
+  await button(page, "老程").click();
+  await page.reload();
+  await expect(title).toHaveText("老程的五子棋");
+  await button(page, "中文").click();
+  await expect(title).toHaveText("五子棋");
+  await expect(about).toHaveCount(0);
+});
+
+test("only the first successful undo after the opening gets a reply, even across route changes", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/?lang=laocheng");
+  await link(page, "下棋").click();
+  const moves = page.getByTestId("match-move-count");
+  const reply = page.getByText(undo, { exact: true });
+  await expect(button(page, "悔棋")).toBeDisabled();
+  await expect(page.getByTestId("match-status")).toHaveText("该你了");
+  const start = await boardRect(page);
+  for (let turn = 0; turn < 2; ++turn) {
+    await cell(page, "H8").press("Enter");
+    await expect(moves).toHaveText("手数 2");
+    await expect(reply).toHaveCount(0);
+    await link(page, "首页").click();
+    await link(page, "下棋").click();
+    await expect(moves).toHaveText("手数 2");
+    const undoButton = button(page, "悔棋");
+    const buttonBefore = await undoButton.boundingBox();
+    await undoButton.click();
+    await expect(moves).toHaveText("手数 0");
+    if (!turn) {
+      await expect(reply).toBeInViewport({ ratio: 0.99 });
+      expect(await undoButton.boundingBox()).toEqual(buttonBefore);
+    } else await expect(reply).toHaveCount(0);
+    expect(await boardRect(page)).toEqual(start);
+  }
+});
+
+test("a first undo reveals its reply in the scrolling landscape panel", async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.goto("/?lang=laocheng");
+  await link(page, "下棋").click();
+  await cell(page, "H8").press("Enter");
+  await expect(page.getByTestId("match-move-count")).toHaveText("手数 2");
+  await button(page, "悔棋").click();
+  await expect(page.getByText(undo)).toBeInViewport({ ratio: 0.99 });
+  await expect(button(page, "悔棋")).toBeInViewport({ ratio: 0.99 });
+});
+
+test("changing packs during a Chinese game cannot invent the opening", async ({ page }) => {
+  await page.goto("/?lang=zh");
+  await link(page, "下棋").click();
+  await cell(page, "H8").press("Enter");
+  await expect(page.getByTestId("match-move-count")).toHaveText("手数 2");
+  await link(page, "设置").click();
+  await button(page, "老程").click();
+  await link(page, "返回对局").click();
+  await button(page, "悔棋").click();
+  await expect(page.getByTestId("match-move-count")).toHaveText("手数 0");
+  await expect(page.getByText(undo)).toHaveCount(0);
+});
+
+test("the first example answers a deliberate step back and forward once, and preserves its branch", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/guide/?lang=laocheng#examples");
+  await link(page, "打开棋谱 · 白棋怎么赢？").click();
+  const original = page.url();
+  const count = page.getByTestId("replay-move-count");
+  await expect(count).toHaveText("手数 28 / 28");
+  await expect(page.getByText(opening)).toBeInViewport({ ratio: 0.99 });
+  const start = await boardRect(page);
+  await button(page, "退一手").press("Enter");
+  await expect(count).toHaveText("手数 27 / 28");
+  await expect(page.getByText(opening)).toHaveCount(0);
+  await expect(page.getByText(again)).toHaveCount(0);
+  await expect(button(page, "从这里接着下")).toBeInViewport({ ratio: 0.99 });
+  await button(page, "进一手").press("Enter");
+  await expect(page.getByText(again)).toBeVisible();
+  await expect(cell(page, "F11")).toHaveAccessibleName(/白子/);
+  await languagePicker(page).selectOption("zh-Hans");
+  await expect(page.getByText(again)).toHaveCount(0);
+  await languagePicker(page).selectOption("laocheng");
+  await expect(page.getByText(again)).toBeVisible();
+  await button(page, "退一手").click();
+  await button(page, "进一手").click();
+  await expect(count).toHaveText("手数 28 / 28");
+  await expect(page.getByText(again)).toHaveCount(0);
+  await expect(page.getByText(opening)).toHaveCount(0);
+  expect(await boardRect(page)).toEqual(start);
+  await button(page, "退一手").click();
+  await button(page, "从这里接着下").click();
+  await expect(button(page, "悔棋")).toBeDisabled();
+  await cell(page, "K8").press("Enter");
+  await expect(page.getByTestId("match-move-count")).toHaveText("手数 29");
+  await button(page, "悔棋").click();
+  await expect(page.getByTestId("match-move-count")).toHaveText("手数 27");
+  await expect(page.getByText(undo)).toHaveCount(0);
+  await link(page, "返回原谱").click();
+  await expect(page).toHaveURL(original);
+  await expect(count).toHaveText("手数 27 / 28");
+  await button(page, "进一手").click();
+  await expect(count).toHaveText("手数 28 / 28");
+  await expect(page.getByText(again)).toHaveCount(0);
+  await expect(page.getByText(opening)).toHaveCount(0);
+});
+
+test("scrubbing, autoplay, and the other example never supply the second line", async ({ page }) => {
+  await page.goto("/guide/?lang=laocheng#examples");
+  await link(page, "打开棋谱 · 白棋怎么赢？").click();
+  await expect(page.getByText(opening)).toBeVisible();
+  await page.getByRole("slider").press("ArrowLeft");
+  await expect(page.getByTestId("replay-move-count")).toHaveText("手数 27 / 28");
+  await button(page, "进一手").click();
+  await expect(page.getByText(again)).toHaveCount(0);
+  await page.reload();
+  await languagePicker(page).selectOption("laocheng");
+  await expect(page.getByText(opening)).toBeVisible();
+  await button(page, "退一手").click();
+  await button(page, "自动回放").click();
+  await expect(page.getByTestId("replay-move-count")).toHaveText("手数 28 / 28");
+  await expect(page.getByText(again)).toHaveCount(0);
+  await page.goto("/guide/#examples");
+  await link(page, "打开棋谱 · 这手你会怎么下？").click();
+  await expect(page.getByTestId("replay-move-count")).toHaveText("手数 26 / 36");
+  await page.getByRole("slider").press("End");
+  await expect(page.getByTestId("replay-move-count")).toHaveText("手数 36 / 36");
+  await expect(page.getByText(opening)).toHaveCount(0);
+});

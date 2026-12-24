@@ -7,7 +7,7 @@ import { LanguagePicker, LanguageProvider, useLocale, useMessages } from "./Lang
 import { playerCatalog } from "./common";
 import { browserLanguage, LANGUAGE_KEY, readLanguage, takeLanguageFromUrl, type Messages } from "./locale";
 
-// Install a third pack only in this test module. Its ID deliberately isn't
+// Install another pack only in this test module. Its ID deliberately isn't
 // a locale. Production has no test flag or special route for extra packs.
 vi.mock("./languages", async (importOriginal) => {
   const real = await importOriginal<typeof import("./languages")>();

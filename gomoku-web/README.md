@@ -16,6 +16,8 @@ The developer area is published in 0.6.3. Its
 
 - Home, local match, replay, profile, settings, rules, guide, developer references,
   privacy, and terms routes.
+- English, 中文 and the opt-in 老程 voice in the same player UI.
+  Use `/?lang=laocheng` for one visit or choose 老程 on Home or in Settings.
 - Local-first guest play with browser-persisted profile/settings/history.
 - Optional Google sign-in for private cloud-backed profile/history continuity.
 - Self-contained links to finished games, with explicit local replay saves and

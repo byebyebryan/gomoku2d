@@ -1,5 +1,5 @@
 import type React from "react";
-import { useId } from "react";
+import { useId, useState } from "react";
 import type { Dispatch, SetStateAction } from "react";
 import { Link } from "react-router-dom";
 
@@ -128,6 +128,7 @@ export function ReplayMatchPanel({ frame, localDisplayName, match, preserveNames
 interface ReplayPlaybackPanelProps {
   autoplaying: boolean;
   selectionOnly?: boolean;
+  finishedExample?: boolean;
   resumeBotLabel: string;
   frame: ReplayFrame;
   match: SavedMatchV2;
@@ -144,6 +145,7 @@ interface ReplayPlaybackPanelProps {
 export function ReplayPlaybackPanel({
   autoplaying,
   selectionOnly = false,
+  finishedExample = false,
   resumeBotLabel,
   frame,
   match,
@@ -159,6 +161,13 @@ export function ReplayPlaybackPanel({
   const t = useMessages(replay);
   const g = useMessages(game);
   const setupId = useId();
+  // The second line answers the player's first deliberate step back and
+  // forward. Autoplay, seeking and a return from practice are silent.
+  const atEnd = frame.moveIndex === match.move_count;
+  const [beat, setBeat] = useState<"opening" | "back" | "reply" | "quiet">(
+    finishedExample && atEnd ? "opening" : "quiet",
+  );
+  const line = beat === "opening" ? t.exampleOpening : beat === "reply" ? t.exampleReply : "";
   const playable = canResumeReplay(frame, replayFloor);
   const firstPosition = firstPlayableReplayPosition(replayFloor);
   const hint = firstPosition >= match.move_count
@@ -201,6 +210,7 @@ export function ReplayPlaybackPanel({
           min={0}
           onChange={(event) => {
             setAutoplaying(false);
+            setBeat("quiet");
             setMoveIndex(Number(event.target.value));
           }}
           type="range"
@@ -215,6 +225,7 @@ export function ReplayPlaybackPanel({
           className="uiAction uiActionNeutral uiActionIconOnly"
           onClick={() => {
             setAutoplaying(false);
+            setBeat("quiet");
             setMoveIndex((current) => previousReplayTurnMoveIndex(current));
           }}
           type="button"
@@ -227,6 +238,7 @@ export function ReplayPlaybackPanel({
           className="uiAction uiActionNeutral uiActionIconOnly"
           onClick={() => {
             setAutoplaying(false);
+            setBeat(atEnd && beat === "opening" && t.exampleOpening ? "back" : "quiet");
             setMoveIndex((current) => Math.max(0, current - 1));
           }}
           type="button"
@@ -238,6 +250,7 @@ export function ReplayPlaybackPanel({
           title={autoplaying ? t.pause : t.autoplay}
           className="uiAction uiActionPrimary uiActionIconOnly"
           onClick={() => {
+            setBeat("quiet");
             setAutoplaying((current) => !current);
           }}
           type="button"
@@ -250,6 +263,7 @@ export function ReplayPlaybackPanel({
           className="uiAction uiActionNeutral uiActionIconOnly"
           onClick={() => {
             setAutoplaying(false);
+            setBeat(beat === "back" && t.exampleReply ? "reply" : "quiet");
             setMoveIndex((current) => Math.min(match.move_count, current + 1));
           }}
           type="button"
@@ -262,12 +276,16 @@ export function ReplayPlaybackPanel({
           className="uiAction uiActionNeutral uiActionIconOnly"
           onClick={() => {
             setAutoplaying(false);
+            setBeat("quiet");
             setMoveIndex((current) => nextReplayTurnMoveIndex(current, match.move_count));
           }}
           type="button"
         >
           <Icon name="doubleNext" />
         </button>
+        {finishedExample && t.exampleOpening && (
+          <p className={styles.exampleLine} role="status">{atEnd ? line : ""}</p>
+        )}
       </div>
 
       {!selectionOnly && <div className={styles.replayActions}>

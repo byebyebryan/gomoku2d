@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { languagePicker } from "./helpers/language.js";
 import { boardRect } from "./helpers/board_geometry.js";
 
 const preference = "gomoku2d.ui-language.v1";
@@ -80,13 +81,13 @@ test("automatic language, explicit choices and the browser reset stay independen
   await link(page, "我的").click();
   await button(page, "重置本机资料").click();
   await expect(page.getByText(/名字和对局设置会恢复默认。.*界面语言不变。/)).toBeVisible();
-  await button(page, "English").click();
+  await languagePicker(page).selectOption({ label: "English" });
   await button(page, "Reset").click();
   await expect(button(page, "Reset profile")).toBeVisible();
   expect(await saved()).toBe("en");
   await page.goto("/guide/#examples");
   await expect(page.getByRole("heading", { name: "Example replays", exact: true })).toBeFocused();
-  await button(page, "中文").click();
+  await languagePicker(page).selectOption({ label: "中文" });
   await expect(page).toHaveURL(/\/guide\/#examples$/);
   await expect(page.getByRole("heading", { name: "例局", exact: true })).toBeVisible();
   await expect(page.getByText("点「从这里接着下」。你执黑，下第 27 手。")).toBeVisible();
@@ -192,9 +193,9 @@ test("at 320px the game and shared replay keep their board positions in both lan
   await page.goto("/guide/#examples");
   await link(page, "打开棋谱 · 白棋怎么赢？").click();
   await expect(page.getByTestId("replay-player-row-white")).toBeVisible();
-  await button(page, "English").scrollIntoViewIfNeeded();
+  await languagePicker(page).scrollIntoViewIfNeeded();
   const replay = await boardRect(page);
-  await button(page, "English").click();
+  await languagePicker(page).selectOption({ label: "English" });
   await expect(page).toHaveTitle("Replay Analysis | Gomoku2D");
   expect(await boardRect(page)).toEqual(replay);
 });
@@ -247,12 +248,12 @@ for (const touch of [false, true]) {
       const count = workers.length;
       // Saving on a phone scrolls down to the library actions. Measure
       // from the same viewport as the switch in the header.
-      const toggle = button(page, before("中文", "English"));
+      const toggle = languagePicker(page);
       await toggle.scrollIntoViewIfNeeded();
       const rect = await boardRect(page);
       const board = await page.getByRole("grid").elementHandle();
       const index = await page.evaluate(() => history.state.idx);
-      await toggle.click();
+      await toggle.selectOption({ label: before("中文", "English") });
       await expect(move).toHaveText(after("Move 27 / 28", "手数 27 / 28"));
       await expect(verdict).toHaveText(after("White can force a win", "白棋有必胜走法"));
       await expect(page.getByRole("gridcell")).toHaveCount(225);
@@ -272,9 +273,9 @@ for (const touch of [false, true]) {
       const wire = JSON.parse(Buffer.from(new URL(shared).hash.slice("#g2r1=".length), "base64url").toString());
       expect(wire.at).toBe(27);
       expect(wire).not.toHaveProperty("locale");
-      await button(page, after("中文", "English")).click();
+      await languagePicker(page).selectOption({ label: after("中文", "English") });
       await expect(page.getByLabel(before("Replay link", "棋谱链接"), { exact: true })).toHaveValue(shared);
-      await button(page, before("中文", "English")).click();
+      await languagePicker(page).selectOption({ label: before("中文", "English") });
       await button(page, after("Back to replay", "返回复盘")).click();
       await button(page, after("Play from here", "从这里接着下")).click();
       await expect(page.getByTestId("match-move-count")).toContainText("27");
@@ -328,7 +329,7 @@ test("a private draft survives switching and IME keys, keeps Unicode limits and 
   expect(Array.from(title)).toHaveLength(80);
   expect(Array.from(note)).toHaveLength(280);
   await page.getByLabel("Private title").fill(title + "字");
-  await button(page, "中文").click();
+  await languagePicker(page).selectOption({ label: "中文" });
   await expect(page.getByText("81 / 80 个字符")).toBeVisible();
   await expect(button(page, "保存详情")).toBeDisabled();
   await page.getByLabel("私密标题").fill(title);
@@ -357,7 +358,7 @@ test("a private draft survives switching and IME keys, keeps Unicode limits and 
   await expect.poll(() => dialogs).toEqual(["放弃对棋谱详情的修改吗？"]);
   await expect(page).toHaveURL(original);
   await expect(field).toHaveValue(note);
-  await button(page, "English").click();
+  await languagePicker(page).selectOption({ label: "English" });
   await expect(page.getByLabel("Private title")).toHaveValue(title);
   await button(page, "Save details").click();
   await expect(button(page, "Edit details")).toBeVisible();
@@ -378,13 +379,13 @@ test("a lazy-load failure and browser Back stay in the selected language", async
   await link(page, "下棋").click();
   await expect(page.getByRole("heading", { name: "无法打开页面" })).toBeVisible();
   await expect(page).toHaveTitle("无法打开页面 | 五子棋");
-  await button(page, "English").click();
+  await languagePicker(page).selectOption({ label: "English" });
   await expect(button(page, "Reload")).toBeVisible();
   await page.goBack();
   await expect(link(page, "Play")).toBeVisible();
   await expect(page).toHaveTitle(/An old favorite/);
   await page.goto("/player/?id=bad!");
-  await button(page, "中文").click();
+  await languagePicker(page).selectOption({ label: "中文" });
   await expect(page.getByText("请向对方索取完整的主页链接。")).toBeVisible();
   await page.goto("/replay/shared/#g2r2=bad");
   await expect(page.getByText(/暂不支持这个版本/)).toBeVisible();
@@ -434,23 +435,23 @@ test.describe("match settings by touch", () => {
 test("the second example keeps its uncertain verdict and running playback in both languages", async ({ page }) => {
   test.setTimeout(150_000);
   await page.goto("/guide/#examples");
-  await button(page, "中文").click();
+  await languagePicker(page).selectOption({ label: "中文" });
   await link(page, "打开棋谱 · 这手你会怎么下？").click();
   const move = page.getByTestId("replay-move-count");
   const verdict = page.getByTestId("replay-analysis-status");
   await expect(move).toHaveText("手数 26 / 36");
   await expect(verdict).toHaveText("黑棋也许能挡住", { timeout: 120_000 });
   const source = page.url();
-  await button(page, "English").click();
+  await languagePicker(page).selectOption({ label: "English" });
   await expect(verdict).toHaveText("Black may escape");
   await button(page, "Play automatically").click();
   await expect(button(page, "Pause")).toBeVisible();
-  await button(page, "中文").click();
+  await languagePicker(page).selectOption({ label: "中文" });
   await expect(button(page, "暂停")).toBeVisible();
   await expect(move).toHaveText(/^手数 (2[7-9]|3[0-5]) \/ 36$/);
   await button(page, "暂停").click();
   const paused = await move.innerText();
-  await button(page, "English").click();
+  await languagePicker(page).selectOption({ label: "English" });
   await expect(button(page, "Play automatically")).toBeVisible();
   await expect(move).toHaveText(paused.replace("手数", "Move"));
   expect(page.url()).toBe(source);

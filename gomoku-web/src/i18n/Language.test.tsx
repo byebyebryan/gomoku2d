@@ -27,17 +27,24 @@ afterEach(() => {
 });
 
 describe("player language", () => {
-  it.each([["zh", "zh-Hans"], ["zh-Hans", "zh-Hans"], ["en", "en"]])(
+  it.each([
+    ["zh", "zh-Hans", "zh-Hans"],
+    ["zh-Hans", "zh-Hans", "zh-Hans"],
+    ["en", "en", "en"],
+    ["laocheng", "laocheng", "zh-Hans"],
+  ])(
     "consumes %s once without touching storage, the return state or the replay",
-    (value, id) => {
+    (value, id, locale) => {
       const state = { idx: 2, usr: { page: 3 } };
       history.replaceState(state, "", `/play/replay/shared/?fromUid=abc&lang=${value}&fromPage=3#g2r1=ABC_-1`);
       const length = history.length;
       const read = vi.spyOn(localStorage, "getItem");
       const write = vi.spyOn(localStorage, "setItem");
       const remove = vi.spyOn(localStorage, "removeItem");
-      render(<LanguageProvider player initialLanguage={takeLanguageFromUrl()}><LanguageNotice /></LanguageProvider>);
-      expect(document.documentElement.lang).toBe(id);
+      const choice = takeLanguageFromUrl();
+      expect(choice?.id).toBe(id);
+      render(<LanguageProvider player initialLanguage={choice}><LanguageNotice /></LanguageProvider>);
+      expect(document.documentElement.lang).toBe(locale);
       expect(screen.queryByRole("status")).toBeNull();
       expect(read).not.toHaveBeenCalled();
       expect(write).not.toHaveBeenCalled();

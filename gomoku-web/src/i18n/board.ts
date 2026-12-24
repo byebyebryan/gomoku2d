@@ -77,4 +77,5 @@ export const board = catalog({
     nextReplayMove: "棋谱的下一手",
     winningLine: "获胜连线",
   },
+  laocheng: { finished: "对局结束。选「再来一盘」，双方交换黑白再下。" },
 });

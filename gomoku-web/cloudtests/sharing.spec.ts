@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import type { Page, TestInfo } from "@playwright/test";
 import axe from "axe-core";
 
+import { languagePicker } from "../playtests/helpers/language.js";
 import { fixtureId, makeProfileEligible, projectId, protectContext, readProfile, signIn, test, expect, cloudTestOrigins, cloudTestPorts } from "./helpers.js";
 import { seedLocalSavedMatch } from "../playtests/helpers/local_history.js";
 
@@ -1217,7 +1218,7 @@ test("C24: switching language keeps public drafts, stored names and the owner's 
       operations.push(url.pathname);
     }
   });
-  await button("中文").click();
+  await languagePicker(page).selectOption({ label: "中文" });
   await expect(page.getByLabel("选择公开使用的名字", { exact: true })).toHaveValue(name);
   await expect(page.getByText(/主页链接里有你的账号 ID/)).toBeVisible();
   await expect(page.getByRole("group", { name: "确认开启公开主页" })).toContainText(name);
@@ -1236,7 +1237,7 @@ test("C24: switching language keeps public drafts, stored names and the owner's 
   const field = page.getByLabel("公开棋谱标题", { exact: true });
   await expect(field).toHaveValue("第 8 手后的局面");
   operations.length = 0;
-  await button("English").click();
+  await languagePicker(page).selectOption({ label: "English" });
   const inEnglish = page.getByLabel("Public replay title", { exact: true });
   await expect(inEnglish).toHaveValue("第 8 手后的局面");
   await inEnglish.fill(title);
@@ -1244,7 +1245,10 @@ test("C24: switching language keeps public drafts, stored names and the owner's 
   await inEnglish.dispatchEvent("keydown", { key: "Escape", isComposing: true });
   await inEnglish.dispatchEvent("compositionend");
   await inEnglish.dispatchEvent("keydown", { key: "Escape", keyCode: 229 });
-  await button("中文").click();
+  await languagePicker(page).selectOption("laocheng");
+  await expect(page).toHaveTitle(/老程的五子棋$/);
+  await expect(field).toHaveValue(title);
+  await languagePicker(page).selectOption({ label: "中文" });
   await expect(field).toHaveValue(title);
   await expect(page.getByRole("group", { name: "发布预览" })).toContainText("Cloud fixture");
   expect(operations).toEqual([]);
@@ -1262,7 +1266,7 @@ test("C24: switching language keeps public drafts, stored names and the owner's 
   await button("复制公开主页链接").click();
   await expect(page.getByLabel("公开主页链接", { exact: true })).toHaveValue(url);
   operations.length = 0;
-  await button("English").click();
+  await languagePicker(page).selectOption({ label: "English" });
   await expect(page.getByLabel("Public profile link", { exact: true })).toHaveValue(url);
   await expect(page.getByRole("complementary", { name: "Public player details" })).toContainText("1 Published game");
   await expect(page.getByRole("listitem").filter({ hasText: title })).toContainText("Win");
@@ -1270,7 +1274,7 @@ test("C24: switching language keeps public drafts, stored names and the owner's 
   expect(await readProfile(uid)).toEqual(profile);
   await page.goto("/profile");
   await readyCloud(page);
-  await button("中文").click();
+  await languagePicker(page).selectOption({ label: "中文" });
   await button("退出登录").click();
   await expect(button("登录")).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("lang", "zh-Hans");

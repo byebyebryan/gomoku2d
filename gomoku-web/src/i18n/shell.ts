@@ -31,4 +31,5 @@ export const shell = catalog({
     reload: "刷新",
     home: "首页",
   },
+  laocheng: { gameTitle: "老程的五子棋" },
 });

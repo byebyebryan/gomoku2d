@@ -117,22 +117,32 @@ generated replay and profile links do not propagate the parameter.
 
 [The registry](../../../gomoku-web/src/i18n/languages.ts) defines the
 selectable packs. The English and 中文 options keep the stable IDs `en`
-and `zh-Hans` introduced in 0.8.0. Use
+and `zh-Hans` introduced in 0.8.0. The opt-in 老程 variant has its own
+ID `laocheng` and shares the `zh-Hans` locale. Use
 `useMessages(catalog)` for display and `useLanguageId()` for helpers
 that select text, including verdicts. Use `useLocale()` for dates,
 numbers and language attributes. Two packs can share a locale while
 displaying different text. The Home heading and browser titles use
-`shell.gameTitle` (Gomoku2D in English, 五子棋 in Simplified Chinese).
+`shell.gameTitle` (Gomoku2D, 五子棋 or 老程的五子棋).
 Product references in policy and account copy retain the name Gomoku2D.
 The [Chinese font subsets](../../../gomoku-web/assets/fonts/README.md)
 keep the picker labels available on first paint in English. Normal English
-play does not need the Chinese body font. Both packs use PixelOperator
+play does not need the Chinese body font. All packs use PixelOperator
 for Latin text and numbers.
 
 Keep structured facts, status codes and IDs in stores. Preserve cache keys,
 draft identity and the original text of names, notes and titles. Only the rendered labels
 change. A language change must leave subscriptions, worker jobs, analysis,
 playback, board instances and navigation history alone.
+
+[UndoStory](../../../gomoku-web/src/app/UndoStory.ts) holds the Home
+opening and the first reply for one page lifetime. Each local match store
+retains its opening language through remounts and records its current
+round language when play starts or colors swap. Both must match the
+language at the successful undo. Practice games skip the reply.
+The shared viewer recognizes the finished Guide example by its canonical
+fragment. Its reply belongs to that viewer's playback controls. Neither
+exchange writes to a saved match, language preference or sharing link.
 
 ### Adding a language pack
 
