@@ -321,14 +321,16 @@ export function replayAnalysisStatusSummary(
 
   const timeline = replayTimelineAnalysis(annotationsByPly, match.move_count, step.analysis);
   const loser = loserSideToMove(match);
-  if (frame.moveIndex === timeline.escapePly && loser) {
+  const mistake = replayMistakePoint(step.analysis, languageId);
+  // A winning reply also disproves the opponent's line. Name the win first.
+  const missedWin = mistake?.criticalPly === frame.moveIndex && step.analysis?.failure?.mode === "missed_immediate_win";
+  if (!missedWin && frame.moveIndex === timeline.escapePly && loser) {
     const confirmed = annotationsByPly[frame.moveIndex]?.markers.some((marker) => marker.role === "confirmed_escape");
     return confirmed
       ? { label: t.escape(loser), detail: t.breaks }
       : { label: t.possible(loser), detail: t.uncertain };
   }
 
-  const mistake = replayMistakePoint(step.analysis, languageId);
   if (mistake && frame.moveIndex === mistake.criticalPly) {
     return { detail: mistake.detail, label: mistake.label };
   }

@@ -713,6 +713,68 @@ fn defender_hints_skip_imminent_replies_when_the_defender_can_win() {
 }
 
 #[test]
+fn winning_reply_suppresses_threes_but_keeps_the_actual_move() {
+    let board = board_from_moves(
+        Variant::Freestyle,
+        &["B5", "A5", "C5", "F6", "D5", "F7", "E5", "F8"],
+    );
+    // O15 preserves F5 without creating a new win. Only F5 deserves a probe.
+    let candidates = defender_reply_candidates(&board, Color::White, Some(mv("O15")));
+    assert_eq!(candidates.len(), 2);
+    assert_eq!(candidates[0].mv, mv("F5"));
+    assert_eq!(candidates[0].roles, [DefenderReplyRole::ImmediateWin]);
+    assert_eq!(candidates[1].mv, mv("O15"));
+    assert_eq!(candidates[1].roles, [DefenderReplyRole::Actual]);
+    let probes =
+        crate::corridor::probed_defender_reply_candidates(&board, Color::White, Some(mv("O15")));
+    assert_eq!(probes, candidates[..1]);
+    assert_eq!(
+        crate::corridor::narrow_corridor_reply_moves(&board, Color::White),
+        [mv("F5")]
+    );
+}
+
+#[test]
+fn winning_reply_needs_no_opposing_obligation() {
+    let board = board_from_moves(
+        Variant::Freestyle,
+        &["A1", "B3", "B1", "C3", "C1", "F3", "D1", "N8"],
+    );
+    assert!(ScanThreatView::new(&board)
+        .threat_obligation(Color::White)
+        .is_none());
+    let candidates = defender_reply_candidates(&board, Color::White, Some(mv("E1")));
+    assert_eq!(candidates.len(), 1);
+    assert_eq!(candidates[0].mv, mv("E1"));
+    assert_eq!(
+        candidates[0].roles,
+        [DefenderReplyRole::ImmediateWin, DefenderReplyRole::Actual]
+    );
+}
+
+#[test]
+fn forbidden_overline_does_not_suppress_a_real_three() {
+    let board = board_from_moves(
+        Variant::Renju,
+        &["A1", "H8", "B1", "I8", "C1", "J8", "D1", "O15", "F1", "A15"],
+    );
+    assert!(!board.is_legal(mv("E1")));
+    let candidates = defender_reply_candidates(&board, Color::White, None);
+    assert_eq!(
+        defender_hint_reply_candidates(&board, Color::White),
+        candidates
+    );
+    for cell in ["G8", "K8"] {
+        assert!(has_reply_role(
+            &candidates,
+            cell,
+            DefenderReplyRole::ImminentDefense
+        ));
+    }
+    assert!(!candidates.iter().any(|c| c.mv == mv("E1")));
+}
+
+#[test]
 fn defender_hint_candidates_prioritize_immediate_replies_over_imminent_replies() {
     let board = board_from_moves(
         Variant::Freestyle,

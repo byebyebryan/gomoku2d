@@ -193,37 +193,22 @@ pub(super) fn rolling_narrow_corridor_reply_moves(
     metrics: &mut SearchMetrics,
 ) -> Vec<Move> {
     let defender = attacker.opponent();
-    let winning_squares = rolling_immediate_winning_moves_timed(state, attacker, metrics);
-    if !winning_squares.is_empty() {
-        let mut replies = Vec::new();
-        for mv in winning_squares {
-            let renju_before = renju_forbidden_metrics_snapshot();
-            if state.board().is_legal_for_color(mv, defender) {
-                push_unique_move(&mut replies, mv);
-            }
-            metrics.record_renju_forbidden_source_delta(
-                RenjuForbiddenMetricSource::Threat,
-                renju_before,
-            );
-        }
-        for mv in rolling_immediate_winning_moves_timed(state, defender, metrics) {
-            push_unique_move(&mut replies, mv);
-        }
+    let targets = rolling_immediate_winning_moves_timed(state, attacker, metrics);
+    let wins = rolling_immediate_winning_moves_timed(state, defender, metrics);
+    let renju_before = renju_forbidden_metrics_snapshot();
+    if let Some(replies) =
+        corridor::immediate_corridor_replies(state.board(), attacker, targets, wins)
+    {
+        metrics
+            .record_renju_forbidden_source_delta(RenjuForbiddenMetricSource::Threat, renju_before);
         return replies;
     }
 
-    let renju_before = renju_forbidden_metrics_snapshot();
     let start = Instant::now();
     let replies = state.threat_view().defender_reply_moves(attacker, None);
     metrics.record_threat_view_frontier_query(start.elapsed());
     metrics.record_renju_forbidden_source_delta(RenjuForbiddenMetricSource::Threat, renju_before);
     replies
-}
-
-pub(super) fn push_unique_move(moves: &mut Vec<Move>, mv: Move) {
-    if !moves.contains(&mv) {
-        moves.push(mv);
-    }
 }
 
 // --- Negamax with alpha-beta (incremental Zobrist hash) ---

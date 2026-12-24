@@ -7,8 +7,8 @@ import { validateReplayAnalysisStep, validateReplayFrameAnnotations } from "./re
 
 const CACHE_STORAGE_KEY = "gomoku2d:replay-analysis-cache:v1";
 // Bump for rule/analyzer semantic changes as well as cache-shape changes.
-// Revision 2 invalidates pre-directional-Renju results without deleting history.
-const CACHE_VERSION = 2;
+// Revision 3 discards analysis that counted an existing win as a new counter.
+const CACHE_VERSION = 3;
 const CACHE_MAX_ENTRIES = 20;
 const CACHE_MAX_BYTES = 2_000_000;
 

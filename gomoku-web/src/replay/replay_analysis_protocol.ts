@@ -23,6 +23,7 @@ export interface ReplayAnalysisMove {
 
 export type ReplayAnalysisDefenderReplyRole =
   | "actual"
+  | "immediate_win"
   | "immediate_defense"
   | "imminent_defense"
   | "offensive_counter";

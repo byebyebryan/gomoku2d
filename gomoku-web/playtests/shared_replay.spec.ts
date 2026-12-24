@@ -2,8 +2,10 @@ import { expect, test } from "@playwright/test";
 
 import { languagePicker } from "./helpers/language.js";
 import { boardRect } from "./helpers/board_geometry.js";
+import { expectCellColour } from "./helpers/board_pixels.js";
 
 const WIN_MOVES = [110, 0, 111, 1, 112, 2, 113, 3, 114];
+const WIN_GREEN = [68, 221, 68] as const;
 
 function sharedLink(overrides: Record<string, unknown> = {}) {
   const wire = {
@@ -16,6 +18,7 @@ function sharedLink(overrides: Record<string, unknown> = {}) {
 }
 
 test("playing from a winning position does not mark every empty cell as a counter threat", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   // Black can complete I8–L5 at M4. White's threes must not add pink or purple hints.
   const moves = [
     25, 39, 33, 40, 51, 49, 55, 50, 62, 52, 66, 53, 68, 54, 69, 56, 70, 61, 71, 63,
@@ -27,8 +30,69 @@ test("playing from a winning position does not mark every empty cell as a counte
   await expect(win).toHaveCount(1);
   await expect(page.getByRole("gridcell", { name: /winning move evidence/ })).toHaveCount(4);
   await expect(page.getByRole("gridcell", { name: /counter threat|forcing-three response/ })).toHaveCount(0);
+  await expectCellColour(page.locator("canvas"), 3, 12, WIN_GREEN);
   await win.press("Enter");
   await expect(page.getByTestId("match-status")).toHaveText("Guest wins");
+});
+
+test("a missed win shows only the winning reply, including on a cached replay", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  // B5 A5 C5 F6 D5 F7 E5 F8 | O15 F5 F4 F9. Black can win at F5 before O15.
+  const moves = [61, 60, 62, 80, 63, 95, 64, 110, 224, 65, 50, 125];
+  const link = sharedLink({ m: Buffer.from(moves).toString("base64url"), at: 8 });
+  let analyses = 0;
+  page.on("worker", (worker) => {
+    if (worker.url().includes("replay_analysis")) analyses += 1;
+  });
+  for (const attempt of ["fresh", "cached"]) {
+    await test.step(attempt, async () => {
+      await page.goto(link);
+      await expect(page.getByTestId("replay-analysis-status")).toHaveText("Missed win");
+      await expect(page.getByTestId("replay-analysis-detail")).toContainText("Played O15 · Win: F5");
+      expect(analyses).toBe(1);
+      await expect(page.getByRole("gridcell", { name: /empty, immediate win/ })).toHaveCount(1);
+      await expect(page.getByRole("gridcell", { name: /^F5: empty, immediate win/ })).toHaveCount(1);
+      await expect(page.getByRole("gridcell", { name: /Black stone, immediate win evidence/ })).toHaveCount(4);
+      await expect(page.getByRole("gridcell", { name: /^O15: empty, .*mistake/ })).toHaveCount(1);
+      await expect(page.getByRole("gridcell", { name: /counter threat|imminent threat|forced loss/ })).toHaveCount(0);
+      await expectCellColour(page.locator("canvas"), 4, 5, WIN_GREEN);
+    });
+  }
+  await page.getByRole("button", { name: "Play from here", exact: true }).click();
+  await page.getByRole("gridcell", { name: "F5: empty, winning move", exact: true }).press("Enter");
+  await expect(page.getByTestId("match-status")).toHaveText("Guest wins");
+});
+
+test("real counters and blocks survive in replay and live play when neither side can win", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  // A1 H8 C1 I8 E1 J8 | O1 G8 O2 K8. B1 or D1 creates a new winning continuation.
+  const moves = [0, 112, 2, 113, 4, 114, 14, 111, 29, 115];
+  await page.goto(sharedLink({ m: Buffer.from(moves).toString("base64url"), at: 6 }));
+  await expect(page.getByTestId("replay-analysis-status")).toHaveText("Black has an escape");
+  const expectReplies = async (defense: RegExp) => {
+    await expect(page.getByRole("gridcell", { name: /^(B1|D1): empty, counter threat/ })).toHaveCount(2);
+    await expect(page.getByRole("gridcell", { name: /empty, counter threat/ })).toHaveCount(2);
+    await expect(page.getByRole("gridcell", { name: defense })).toHaveCount(2);
+  };
+  await expectReplies(/^(G8|K8): empty, imminent threat/);
+  await page.getByRole("button", { name: "Play from here", exact: true }).click();
+  await expectReplies(/^(G8|K8): empty, forcing-three response/);
+  await expectCellColour(page.locator("canvas"), 0, 1, [184, 119, 255]);
+  await expectCellColour(page.locator("canvas"), 7, 6, [255, 122, 182]);
+});
+
+test("a forbidden Renju block describes White's win without telling Black to play there", async ({ page }) => {
+  // C3 D4 H6 E5 H7 F6 F8 G7 G8 A15 | A14 H8.
+  const moves = [32, 48, 82, 64, 97, 80, 110, 96, 111, 210, 195, 112];
+  await page.goto(sharedLink({ r: "renju", m: Buffer.from(moves).toString("base64url"), at: 10 }));
+  await page.getByRole("button", { name: "Play from here", exact: true }).click();
+  const cell = page.getByRole("gridcell", { name: /^H8:/ });
+  await expect(cell).toBeDisabled();
+  await expect(cell).toHaveAccessibleName("H8: empty, forbidden, White can win here");
+  await cell.press("Enter");
+  await expect(page.getByTestId("match-move-count")).toHaveText("Move 10");
+  await page.getByRole("gridcell", { name: /^A14: empty/ }).press("Enter");
+  await expect(page.getByRole("gridcell", { name: /^A14: Black stone/ })).toHaveCount(1);
 });
 
 test("a language hint preserves the public return and opening, and stays out of the shared link", async ({ page }) => {

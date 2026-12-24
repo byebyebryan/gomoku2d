@@ -550,12 +550,31 @@ fn classify_narrow_corridor(
 }
 
 pub fn narrow_corridor_reply_moves(board: &Board, attacker: Color) -> Vec<Move> {
-    let threat = ThreatReplySet::new(board, attacker);
-    if !threat.winning_squares.is_empty() {
-        return threat.reply_moves;
-    }
+    immediate_corridor_replies(
+        board,
+        attacker,
+        board.immediate_winning_moves_for(attacker),
+        board.immediate_winning_moves_for(attacker.opponent()),
+    )
+    .unwrap_or_else(|| corridor_defender_reply_moves(board, attacker, None))
+}
 
-    corridor_defender_reply_moves(board, attacker, None)
+// Some(empty) means the attacker's win cannot be blocked. Only None permits
+// the scan and rolling searches to fall back to replies against threes.
+pub(crate) fn immediate_corridor_replies(
+    board: &Board,
+    attacker: Color,
+    mut targets: Vec<Move>,
+    wins: Vec<Move>,
+) -> Option<Vec<Move>> {
+    if targets.is_empty() && wins.is_empty() {
+        return None;
+    }
+    targets.retain(|&mv| board.is_legal_for_color(mv, attacker.opponent()));
+    for mv in wins {
+        push_unique_move(&mut targets, mv);
+    }
+    Some(targets)
 }
 
 fn counter_threat_answer_moves(board: &Board, defender: Color) -> Vec<Move> {
@@ -566,34 +585,6 @@ fn counter_threat_answer_moves(board: &Board, defender: Color) -> Vec<Move> {
         }
     }
     moves
-}
-
-struct ThreatReplySet {
-    winning_squares: Vec<Move>,
-    reply_moves: Vec<Move>,
-}
-
-impl ThreatReplySet {
-    fn new(board: &Board, attacker: Color) -> Self {
-        let defender = attacker.opponent();
-        let winning_squares = board.immediate_winning_moves_for(attacker);
-        let mut legal_cost_squares = Vec::new();
-        for mv in winning_squares.iter().copied() {
-            if board.is_legal_for_color(mv, defender) {
-                legal_cost_squares.push(mv);
-            }
-        }
-        let defender_immediate_wins = board.immediate_winning_moves_for(defender);
-        let mut reply_moves = legal_cost_squares.clone();
-        for mv in defender_immediate_wins.iter().copied() {
-            push_unique_move(&mut reply_moves, mv);
-        }
-
-        Self {
-            winning_squares,
-            reply_moves,
-        }
-    }
 }
 
 pub fn is_corridor_attacker_move(board: &Board, attacker: Color, mv: Move) -> bool {

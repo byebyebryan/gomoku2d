@@ -7,7 +7,7 @@ use gomoku_bot::tactical::LethalThreatKind;
 use gomoku_core::{Color, Move};
 use serde::Serialize;
 
-pub const ANALYSIS_SCHEMA_VERSION: u32 = 21;
+pub const ANALYSIS_SCHEMA_VERSION: u32 = 22;
 pub const DEFAULT_MAX_SCAN_PLIES: usize = 64;
 const MAX_CORRIDOR_REPLY_WIDTH: usize = 8;
 

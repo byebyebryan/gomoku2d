@@ -3,7 +3,6 @@ use std::path::Path;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Instant;
 
-use gomoku_bot::tactical::{corridor_active_threats, LocalThreatKind};
 use gomoku_core::{Board, Color, Move, Replay};
 use rayon::prelude::*;
 

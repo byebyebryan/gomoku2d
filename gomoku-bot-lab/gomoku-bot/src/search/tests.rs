@@ -1431,6 +1431,39 @@ fn corridor_proof_does_not_run_without_completed_normal_depth() {
 }
 
 #[test]
+fn scan_and_rolling_corridor_replies_prioritize_a_defender_win() {
+    for (line, expected) in [
+        (
+            ["B5", "A5", "C5", "F6", "D5", "F7", "E5", "F8"],
+            &["F5"][..],
+        ),
+        (
+            ["A1", "B3", "B1", "C3", "C1", "D3", "D1", "E3"],
+            &["A3", "F3", "E1"][..],
+        ),
+        (
+            ["A5", "E1", "B5", "E2", "C5", "E3", "D5", "E4"],
+            &["E5"][..],
+        ),
+    ] {
+        let mut board = Board::new(RuleConfig::default());
+        apply_moves(&mut board, &line);
+        let zobrist = ZobristTable::new(board.config.board_size);
+        let mut state = SearchState::from_board_with_frontier(board, &zobrist, true);
+        let mut metrics = SearchMetrics::default();
+        let replies = narrow_corridor_reply_moves_for_threat_view_mode(
+            &mut state,
+            Color::White,
+            ThreatViewMode::RollingShadow,
+            &mut metrics,
+        );
+        assert_eq!(replies, expected.iter().map(|s| mv(s)).collect::<Vec<_>>());
+        assert_eq!(metrics.threat_view_shadow_checks, 1);
+        assert_eq!(metrics.threat_view_shadow_mismatches, 0, "{line:?}");
+    }
+}
+
+#[test]
 fn threat_view_shadow_mode_reports_tactical_ordering_parity_checks() {
     let mut board = Board::new(RuleConfig::default());
     apply_moves(&mut board, &["H8", "A1", "I8", "B1", "J8", "C1"]);

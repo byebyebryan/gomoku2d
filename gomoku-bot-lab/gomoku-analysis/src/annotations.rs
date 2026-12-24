@@ -1,9 +1,6 @@
 use crate::onset::{onset_line_key_between, onset_line_key_for_fact, onset_local_three_facts};
 use crate::replay::replay_prefix_boards;
-use crate::trace::{
-    analyze_alternate_defender_reply_options, defender_reply_roles_for_move,
-    visible_defender_reply_candidates,
-};
+use crate::trace::{analyze_alternate_defender_reply_options, visible_defender_reply_candidates};
 use crate::types::*;
 use crate::util::{normalize_moves, push_unique_move};
 use gomoku_bot::tactical::{
@@ -30,26 +27,21 @@ pub(crate) fn replay_frame_annotations_from_proof(
         markers: Vec::new(),
     };
 
-    let candidates = if board.current_player == winner.opponent() {
-        visible_defender_reply_candidates(board, winner, actual_reply)
-    } else {
-        Vec::new()
-    };
-    let replies = if board.current_player == winner.opponent() {
-        analyze_alternate_defender_reply_options(board, winner, actual_reply, options)
-    } else {
-        Vec::new()
-    };
-    push_current_loser_candidate_annotations(&mut frame, board, winner, &candidates);
-    if candidates.is_empty() {
-        push_current_loser_immediate_win_annotations(&mut frame, board, winner);
-    }
-
     if board.current_player == winner.opponent() {
-        if let Some(actual_reply) = actual_reply {
-            push_actual_reply_hint_annotations(&mut frame, board, winner, actual_reply);
+        // Visible candidates already include the actual move and forbidden
+        // replies. Only legal alternatives receive a proof outcome.
+        let candidates = visible_defender_reply_candidates(board, winner, actual_reply);
+        push_current_loser_candidate_annotations(&mut frame, board, winner, &candidates);
+        let replies =
+            analyze_alternate_defender_reply_options(board, winner, actual_reply, options);
+        for reply in replies {
+            push_replay_marker(
+                &mut frame.markers,
+                replay_marker_role_for_defender_reply_outcome(reply.outcome),
+                reply.mv,
+                board.current_player,
+            );
         }
-        push_reply_outcome_annotations(&mut frame, board, winner, &replies);
     }
 
     frame
@@ -166,36 +158,6 @@ fn actual_move_at_prefix(replay: &Replay, prefix_ply: usize) -> Option<Move> {
     Move::from_notation(&replay_move.mv).ok()
 }
 
-fn push_current_loser_immediate_win_annotations(
-    frame: &mut ReplayFrameAnnotations,
-    board: &Board,
-    winner: Color,
-) {
-    let defender = winner.opponent();
-    if board.current_player != defender {
-        return;
-    }
-
-    let defender_wins = board.immediate_winning_moves_for(defender);
-    for mv in defender_wins.iter().copied() {
-        push_replay_highlight(
-            &mut frame.highlights,
-            ReplayFrameHighlightRole::ImmediateWin,
-            mv,
-            defender,
-        );
-        push_candidate_threat_evidence(
-            frame,
-            board,
-            defender,
-            mv,
-            ReplayFrameHighlightRole::ImmediateWin,
-            defender,
-            |kind| kind == LocalThreatKind::Five,
-        );
-    }
-}
-
 fn push_current_loser_candidate_annotations(
     frame: &mut ReplayFrameAnnotations,
     board: &Board,
@@ -222,43 +184,6 @@ fn push_current_loser_candidate_annotations(
     }
 }
 
-fn push_reply_outcome_annotations(
-    frame: &mut ReplayFrameAnnotations,
-    board: &Board,
-    attacker: Color,
-    replies: &[DefenderReplyAnalysis],
-) {
-    let defender = attacker.opponent();
-    for reply in replies {
-        for role in &reply.roles {
-            push_defender_reply_role_highlight(frame, board, *role, reply.mv, attacker);
-        }
-
-        push_replay_marker(
-            &mut frame.markers,
-            replay_marker_role_for_defender_reply_outcome(reply.outcome),
-            reply.mv,
-            defender,
-        );
-    }
-}
-
-fn push_actual_reply_hint_annotations(
-    frame: &mut ReplayFrameAnnotations,
-    board: &Board,
-    attacker: Color,
-    mv: Move,
-) {
-    let defender = attacker.opponent();
-    if board.current_player != defender {
-        return;
-    }
-
-    for role in defender_reply_roles_for_move(board, attacker, mv) {
-        push_defender_reply_role_highlight(frame, board, role, mv, attacker);
-    }
-}
-
 fn push_defender_reply_role_highlight(
     frame: &mut ReplayFrameAnnotations,
     board: &Board,
@@ -280,6 +205,9 @@ fn replay_highlight_for_defender_reply_role(
 ) -> Option<(ReplayFrameHighlightRole, Color)> {
     match role {
         DefenderReplyRole::Actual => None,
+        DefenderReplyRole::ImmediateWin => {
+            Some((ReplayFrameHighlightRole::ImmediateWin, attacker.opponent()))
+        }
         DefenderReplyRole::ImmediateDefense => {
             Some((ReplayFrameHighlightRole::ImmediateThreat, attacker))
         }
@@ -303,15 +231,11 @@ fn push_defender_reply_role_evidence(
 ) {
     match role {
         DefenderReplyRole::Actual => {}
-        DefenderReplyRole::ImmediateDefense => push_candidate_threat_evidence(
-            frame,
-            board,
-            attacker,
-            mv,
-            highlight_role,
-            side,
-            |kind| kind == LocalThreatKind::Five,
-        ),
+        DefenderReplyRole::ImmediateWin | DefenderReplyRole::ImmediateDefense => {
+            push_candidate_threat_evidence(frame, board, side, mv, highlight_role, side, |kind| {
+                kind == LocalThreatKind::Five
+            })
+        }
         DefenderReplyRole::ImminentDefense => {
             let view = ScanThreatView::new(board);
             let Some(obligation) = view.threat_obligation(attacker) else {
@@ -341,8 +265,7 @@ fn push_defender_reply_role_evidence(
             |kind| {
                 matches!(
                     kind,
-                    LocalThreatKind::Five
-                        | LocalThreatKind::OpenFour
+                    LocalThreatKind::OpenFour
                         | LocalThreatKind::ClosedFour
                         | LocalThreatKind::BrokenFour
                 )

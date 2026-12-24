@@ -6,16 +6,17 @@ use gomoku_core::{Board, Color, Move, Replay, RuleConfig, Variant};
 use super::{
     add_actual_marker, add_loser_candidate_markers, add_pre_corridor_escape_marker,
     add_reply_outcome_markers, defender_reply_candidates_for_frame,
-    defender_reply_outcomes_for_frame, published_analysis_report_from_batch, run_analysis_batch,
-    run_analysis_batch_replays, run_analysis_batch_replays_with_options, AnalysisBatchEntry,
-    AnalysisBatchEntryStatus, AnalysisBatchModel, AnalysisBatchProofDetails,
-    AnalysisBatchProofFrame, AnalysisBatchProofMarker, AnalysisBatchProofMarkerKind,
-    AnalysisBatchReport, AnalysisBatchRunOptions, AnalysisBatchSummary,
-    PreCorridorEscapeMarkerInput, PublishedAnalysisMatchSummary, PublishedAnalysisSectionInput,
-    ReplayAnalysisInput, PUBLISHED_ANALYSIS_REPORT_SCHEMA_VERSION,
+    defender_reply_outcomes_for_frame, proof_details_from_analysis,
+    published_analysis_report_from_batch, run_analysis_batch, run_analysis_batch_replays,
+    run_analysis_batch_replays_with_options, AnalysisBatchEntry, AnalysisBatchEntryStatus,
+    AnalysisBatchModel, AnalysisBatchProofDetails, AnalysisBatchProofFrame,
+    AnalysisBatchProofMarker, AnalysisBatchProofMarkerKind, AnalysisBatchReport,
+    AnalysisBatchRunOptions, AnalysisBatchSummary, PreCorridorEscapeMarkerInput,
+    PublishedAnalysisMatchSummary, PublishedAnalysisSectionInput, ReplayAnalysisInput,
+    PUBLISHED_ANALYSIS_REPORT_SCHEMA_VERSION,
 };
 use crate::analysis::{
-    AnalysisModel, AnalysisOptions, DefenderReplyAnalysis, DefenderReplyCandidate,
+    analyze_replay, AnalysisModel, AnalysisOptions, DefenderReplyAnalysis, DefenderReplyCandidate,
     DefenderReplyOutcome, DefenderReplyRole, FailureMode, ForcedInterval, GameAnalysis,
     ProofLimitCause, ProofResult, ProofStatus, ReplyClassification, RootCause, SearchDiagnostics,
     UnclearReason, ANALYSIS_SCHEMA_VERSION,
@@ -749,6 +750,43 @@ fn pre_corridor_escape_marker_handles_attacker_started_corridor() {
     assert!(marker
         .kinds
         .contains(&AnalysisBatchProofMarkerKind::ConfirmedEscape));
+}
+
+#[test]
+fn analysis_batch_marks_a_missed_win_without_counter_replies() {
+    use AnalysisBatchProofMarkerKind as Kind;
+    let replay = replay_from_moves(
+        Variant::Freestyle,
+        &[
+            "B5", "A5", "C5", "F6", "D5", "F7", "E5", "F8", "O15", "F5", "F4", "F9",
+        ],
+    );
+    let analysis = analyze_replay(&replay, AnalysisOptions::default()).unwrap();
+    let details = proof_details_from_analysis(&replay, &analysis).unwrap();
+    let frame = details
+        .proof_frames
+        .iter()
+        .find(|f| f.label == "actual_ply_9")
+        .unwrap();
+    assert_eq!(frame.reply_outcomes.len(), 1);
+    assert_eq!(frame.reply_outcomes[0].notation, "F5");
+    assert_eq!(
+        frame.reply_outcomes[0].roles,
+        [DefenderReplyRole::ImmediateWin]
+    );
+    let winning = marker_for(frame, "F5");
+    assert!(winning.kinds.contains(&Kind::Winning));
+    assert!(winning.kinds.contains(&Kind::ConfirmedEscape));
+    assert_eq!(marker_for(frame, "O15").kinds, [Kind::Actual]);
+    for stone in ["B5", "C5", "D5", "E5"] {
+        assert!(marker_for(frame, stone)
+            .kinds
+            .contains(&Kind::WinningEvidence));
+    }
+    assert!(!frame
+        .markers
+        .iter()
+        .any(|m| m.kinds.contains(&Kind::OffensiveCounter)));
 }
 
 #[test]

@@ -50,7 +50,7 @@ function interval(value: unknown): void {
 
 const HIGHLIGHT_ROLES = ["immediate_win", "immediate_threat", "imminent_threat", "counter_threat", "corridor_entry"];
 const MARKER_ROLES = ["confirmed_escape", "possible_escape", "forced_loss", "immediate_loss", "forbidden", "unknown"];
-const REPLY_ROLES = ["actual", "immediate_defense", "imminent_defense", "offensive_counter"];
+const REPLY_ROLES = ["actual", "immediate_win", "immediate_defense", "imminent_defense", "offensive_counter"];
 
 function hints(value: unknown, roles: readonly string[]): void {
   list(value, (hint) => {

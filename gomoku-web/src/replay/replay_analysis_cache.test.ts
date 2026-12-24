@@ -93,14 +93,14 @@ function cachedResult(status: ReplayAnalysisStepResult["status"] = "resolved"): 
 }
 
 describe("replay analysis cache", () => {
-  it("invalidates results from the previous rule/model revision", () => {
+  it.each([1, 2])("invalidates cached results from analysis revision %i", (revision) => {
     const storage = new MemoryStorage();
     const match = localMatch();
     const options = { maxDepth: 4, maxScanPlies: 64 };
     writeReplayAnalysisCache(match, options, cachedResult(), storage);
     const key = "gomoku2d:replay-analysis-cache:v1";
     const document = JSON.parse(storage.getItem(key)!);
-    document.version = 1;
+    document.version = revision;
     storage.setItem(key, JSON.stringify(document));
     expect(readReplayAnalysisCache(match, options, storage)).toBeNull();
   });
@@ -142,6 +142,7 @@ describe("replay analysis cache", () => {
     const match = localMatch();
     const base = replayAnalysisCacheKey(match, { maxDepth: 4, maxScanPlies: 64 });
 
+    expect(replayAnalysisCacheKey(localMatch({ ruleset: "freestyle" }), { maxDepth: 4, maxScanPlies: 64 })).not.toBe(base);
     expect(replayAnalysisCacheKey(localMatch({ status: "white_won" }), { maxDepth: 4, maxScanPlies: 64 })).not.toBe(base);
     expect(replayAnalysisCacheKey(localMatch({ move_cells: [...match.move_cells, 10], move_count: 10 }), { maxDepth: 4, maxScanPlies: 64 })).not.toBe(base);
     expect(replayAnalysisCacheKey(match, { maxDepth: 8, maxScanPlies: 64 })).not.toBe(base);

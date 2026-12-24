@@ -980,6 +980,166 @@ fn replay_analysis_session_clamps_zero_work_to_one_prefix() {
 }
 
 #[test]
+fn missed_win_replay_keeps_the_winning_move_instead_of_every_empty_cell() {
+    // The same board wins at F5. Playing O15 lets White take F5 and win.
+    let line = [
+        "B5", "A5", "C5", "F6", "D5", "F7", "E5", "F8", "O15", "F5", "F4", "F9",
+    ];
+    for variant in [Variant::Freestyle, Variant::Renju] {
+        let replay = replay_from_moves(variant, &line);
+        let mut session = ReplayAnalysisSession::new(replay, AnalysisOptions::default()).unwrap();
+        let mut saw_frame = false;
+        loop {
+            let step = session.step(1);
+            for frame in step.annotations.iter().filter(|f| f.ply == 8) {
+                saw_frame = true;
+                assert_eq!(frame.highlights.len(), 1);
+                let win = &frame.highlights[0];
+                assert_eq!(win.mv, mv("F5"));
+                assert_eq!(win.role, ReplayFrameHighlightRole::ImmediateWin);
+                assert_eq!(win.side, Color::Black);
+                assert_eq!(frame.evidence.len(), 4);
+                for cell in ["B5", "C5", "D5", "E5"] {
+                    assert!(frame.evidence.iter().any(|stone| stone.mv == mv(cell)
+                        && stone.side == Color::Black
+                        && stone.role == ReplayFrameHighlightRole::ImmediateWin));
+                }
+                assert_eq!(frame.markers.len(), 1);
+                assert_eq!(frame.markers[0].mv, win.mv);
+                assert_eq!(
+                    frame.markers[0].role,
+                    ReplayFrameMarkerRole::ConfirmedEscape
+                );
+            }
+            if step.done {
+                let analysis = step.analysis.unwrap();
+                assert_eq!(analysis.winner, Some(Color::White));
+                assert_eq!(analysis.last_chance_ply, Some(8));
+                let failure = analysis.failure.unwrap();
+                assert_eq!(failure.mode, FailureMode::MissedImmediateWin);
+                assert_eq!(failure.actual_move, Some(mv("O15")));
+                assert_eq!(failure.missed_candidates.len(), 1);
+                assert_eq!(failure.missed_candidates[0].mv, mv("F5"));
+                assert_eq!(
+                    failure.missed_candidates[0].roles,
+                    [DefenderReplyRole::ImmediateWin]
+                );
+                break;
+            }
+        }
+        assert!(saw_frame);
+    }
+}
+
+#[test]
+fn renju_replay_distinguishes_playing_a_win_from_missing_it() {
+    // Match 199 ends with White's J10. Branch at the very same board with A1.
+    let mut line = vec![
+        "H8", "H9", "J8", "I7", "I8", "G8", "K8", "L8", "J9", "I10", "F7", "K10", "I9", "H10",
+        "G10", "L10", "J7",
+    ];
+    let ply = line.len();
+    line.push("J10");
+    let original = replay_from_moves(Variant::Renju, &line);
+    let played = analyze_replay(&original, AnalysisOptions::default()).unwrap();
+    assert_eq!(played.winner, Some(Color::White));
+    assert!(!played
+        .failure
+        .is_some_and(|f| f.mode == FailureMode::MissedImmediateWin));
+
+    line.truncate(ply);
+    line.extend(["A1", "J10", "J6", "J11"]);
+    let branch = replay_from_moves(Variant::Renju, &line);
+    let missed = analyze_replay(&branch, AnalysisOptions::default()).unwrap();
+    assert_eq!(missed.winner, Some(Color::Black));
+    assert_eq!(missed.last_chance_ply, Some(ply));
+    let failure = missed.failure.as_ref().unwrap();
+    assert_eq!(failure.mode, FailureMode::MissedImmediateWin);
+    assert_eq!(failure.actual_move, Some(mv("A1")));
+    assert_eq!(failure.missed_candidates.len(), 1);
+    assert_eq!(failure.missed_candidates[0].mv, mv("J10"));
+    let frames = replay_frame_annotations_for_analysis(&branch, &missed).unwrap();
+    let frame = frames.iter().find(|frame| frame.ply == ply).unwrap();
+    assert_eq!(frame.highlights.len(), 1);
+    let win = &frame.highlights[0];
+    assert_eq!(win.role, ReplayFrameHighlightRole::ImmediateWin);
+    assert_eq!(win.side, Color::White);
+    assert_eq!(win.mv, mv("J10"));
+}
+
+#[test]
+fn immediate_wins_keep_all_winning_moves_and_distinct_blocks() {
+    for (moves, wins, blocks) in [
+        (
+            ["A1", "B3", "B1", "C3", "C1", "D3", "D1", "E3"],
+            &["E1"][..],
+            &["A3", "F3"][..],
+        ),
+        (
+            ["A5", "E1", "B5", "E2", "C5", "E3", "D5", "E4"],
+            &["E5"][..],
+            &[][..],
+        ),
+        (
+            ["H8", "B5", "I8", "C5", "J8", "D5", "K8", "A15"],
+            &["G8", "L8"][..],
+            &[][..],
+        ),
+        (
+            ["H8", "B5", "I8", "C5", "J8", "D5", "K8", "E5"],
+            &["G8", "L8"][..],
+            &["A5", "F5"][..],
+        ),
+    ] {
+        let board = board_from_moves(Variant::Freestyle, &moves);
+        let options = AnalysisOptions::default();
+        let frame = replay_frame_annotations_from_proof(
+            moves.len(),
+            &board,
+            Color::White,
+            &proof_for_board(&board, Color::White, &options),
+            None,
+            Some(mv("O15")),
+            &options,
+        );
+        assert_eq!(frame.highlights.len(), wins.len() + blocks.len());
+        for win in wins {
+            assert!(frame.highlights.iter().any(|h| h.mv == mv(win)
+                && h.role == ReplayFrameHighlightRole::ImmediateWin
+                && h.side == Color::Black));
+            assert!(frame
+                .markers
+                .iter()
+                .any(|mark| mark.mv == mv(win)
+                    && mark.role == ReplayFrameMarkerRole::ConfirmedEscape));
+        }
+        for block in blocks {
+            assert!(frame.highlights.iter().any(|h| h.mv == mv(block)
+                && h.role == ReplayFrameHighlightRole::ImmediateThreat
+                && h.side == Color::White));
+        }
+    }
+}
+
+#[test]
+fn winning_reply_precedes_denial_of_a_future_corridor_entry() {
+    let board = board_from_moves(
+        Variant::Freestyle,
+        &["A1", "H8", "B1", "I8", "C1", "J8", "D1", "O15"],
+    );
+    let threat = super::ThreatReplySet::new(&board, Color::White);
+    let replies = super::corridor_defender_reply_moves(
+        &board,
+        &[mv("O1"), mv("K8")],
+        0,
+        &AnalysisOptions::default(),
+        &threat,
+    );
+    assert_eq!(replies.len(), 1);
+    assert_eq!(replies[0], mv("E1"));
+}
+
+#[test]
 fn replay_frame_annotations_emit_escape_boundary_candidates() {
     let board = board_from_moves(
         Variant::Renju,

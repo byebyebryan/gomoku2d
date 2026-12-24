@@ -78,7 +78,7 @@ fn missed_immediate_win_failure(input: &FailureAnalysisInput<'_>) -> Option<Fail
             .map(|mv| {
                 missed_candidate(
                     mv,
-                    vec![DefenderReplyRole::OffensiveCounter],
+                    vec![DefenderReplyRole::ImmediateWin],
                     MissedCandidateOutcome::ConfirmedEscape,
                 )
             })
@@ -106,7 +106,7 @@ fn missed_response_failure(input: &FailureAnalysisInput<'_>) -> Option<FailureAn
             continue;
         }
 
-        let actual_roles = failure_candidate_roles(board, input.winner, actual_move);
+        let actual_roles = defender_reply_roles_for_move(board, input.winner, actual_move);
         if is_response_role_set(&actual_roles) {
             continue;
         }
@@ -281,7 +281,13 @@ fn missed_prevention_candidates(
     Some(
         escape_moves
             .into_iter()
-            .map(|mv| missed_candidate(mv, failure_candidate_roles(board, attacker, mv), outcome))
+            .map(|mv| {
+                missed_candidate(
+                    mv,
+                    defender_reply_roles_for_move(board, attacker, mv),
+                    outcome,
+                )
+            })
             .collect::<Vec<_>>(),
     )
 }
@@ -346,7 +352,11 @@ fn escape_candidates_from_proof(
         for mv in &evidence.escape_replies {
             push_missed_candidate(
                 &mut candidates,
-                missed_candidate(*mv, failure_candidate_roles(board, attacker, *mv), outcome),
+                missed_candidate(
+                    *mv,
+                    defender_reply_roles_for_move(board, attacker, *mv),
+                    outcome,
+                ),
             );
         }
     }
@@ -354,23 +364,12 @@ fn escape_candidates_from_proof(
     candidates
 }
 
-fn failure_candidate_roles(board: &Board, attacker: Color, mv: Move) -> Vec<DefenderReplyRole> {
-    let mut roles = defender_reply_roles_for_move(board, attacker, mv);
-    if roles.is_empty()
-        && board
-            .immediate_winning_moves_for(attacker.opponent())
-            .contains(&mv)
-    {
-        roles.push(DefenderReplyRole::OffensiveCounter);
-    }
-    roles
-}
-
 fn is_response_role_set(roles: &[DefenderReplyRole]) -> bool {
     roles.iter().any(|role| {
         matches!(
             role,
-            DefenderReplyRole::ImmediateDefense
+            DefenderReplyRole::ImmediateWin
+                | DefenderReplyRole::ImmediateDefense
                 | DefenderReplyRole::ImminentDefense
                 | DefenderReplyRole::OffensiveCounter
         )

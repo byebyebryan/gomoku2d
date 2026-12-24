@@ -160,7 +160,7 @@ export function Board(props: BoardProps) {
                     const placeable = interactive && stone === null && !forbidden;
                     const annotations = model.overlays
                       .filter((overlay) => overlay.cell.row === rowIndex && overlay.cell.col === colIndex)
-                      .map((overlay) => overlayDescription(overlay, t))
+                      .map((overlay) => overlayDescription(overlay, t, { forbidden, occupied: stone !== null }))
                       .filter(Boolean);
                     return (
                       <button
@@ -215,13 +215,21 @@ function cellNotation(row: number, col: number): string {
   return `${String.fromCharCode(65 + col)}${row + 1}`;
 }
 
-function overlayDescription(overlay: BoardOverlay, t: typeof board.en): string {
+function overlayDescription(
+  overlay: BoardOverlay,
+  t: typeof board.en,
+  { forbidden, occupied }: { forbidden: boolean; occupied: boolean },
+): string {
   if (overlay.kind === "analysis") {
-    const role = overlay.marker ?? overlay.highlight;
-    if (role === "immediateThreat") return t.analysisImmediate;
-    if (role === "imminentThreat") return t.analysisImminent;
-    return role ? t[role] : "";
+    if (overlay.marker) return t[overlay.marker];
+    const role = overlay.highlight;
+    if (!role) return "";
+    const label = role === "immediateThreat" ? t.analysisImmediate
+      : role === "imminentThreat" ? t.analysisImminent
+      : t[role];
+    return occupied ? t.evidence(label) : label;
   }
+  if (forbidden && overlay.kind === "hint" && overlay.role === "immediateThreat") return t.forbiddenBlock;
   if (overlay.kind === "hint" || overlay.kind === "evidence") {
     const label = t[overlay.role];
     return overlay.kind === "evidence" ? t.evidence(label) : label;

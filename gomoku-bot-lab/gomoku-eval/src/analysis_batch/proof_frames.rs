@@ -200,16 +200,7 @@ pub(super) fn proof_frames_for_actual_interval(
             let reply_candidates =
                 defender_reply_candidates_for_frame(board, analysis, actual_move);
             let reply_outcomes = defender_reply_outcomes_for_frame(board, analysis, actual_move);
-            if reply_candidates.is_empty() {
-                add_loser_tactical_hint_markers(&mut markers, board, analysis.winner);
-            } else {
-                add_loser_candidate_markers(
-                    &mut markers,
-                    board,
-                    analysis.winner,
-                    &reply_candidates,
-                );
-            }
+            add_loser_candidate_markers(&mut markers, board, analysis.winner, &reply_candidates);
             add_reply_outcome_markers(&mut markers, &reply_outcomes);
             add_pre_corridor_escape_marker(
                 &mut markers,
@@ -319,34 +310,6 @@ pub(super) fn actual_move_at_ply(replay: &Replay, ply: usize) -> Option<Move> {
     Move::from_notation(&replay_move.mv).ok()
 }
 
-pub(super) fn add_loser_tactical_hint_markers(
-    markers: &mut Vec<AnalysisBatchProofMarker>,
-    board: &Board,
-    winner: Option<Color>,
-) {
-    let Some(winner) = winner else {
-        return;
-    };
-    if board.current_player != winner.opponent() {
-        return;
-    }
-
-    add_marker_kind(
-        markers,
-        board.immediate_winning_moves_for(board.current_player),
-        AnalysisBatchProofMarkerKind::Winning,
-    );
-    add_marker_kind(
-        markers,
-        board.immediate_winning_moves_for(board.current_player.opponent()),
-        AnalysisBatchProofMarkerKind::Threat,
-    );
-    if has_immediate_tactical_hint(markers) {
-        return;
-    }
-    add_current_imminent_response_markers(markers, board, winner);
-}
-
 pub(super) fn add_loser_candidate_markers(
     markers: &mut Vec<AnalysisBatchProofMarker>,
     board: &Board,
@@ -373,44 +336,6 @@ pub(super) fn add_loser_candidate_markers(
                 [candidate.mv],
                 AnalysisBatchProofMarkerKind::Forbidden,
             );
-        }
-    }
-}
-
-pub(super) fn has_immediate_tactical_hint(markers: &[AnalysisBatchProofMarker]) -> bool {
-    markers.iter().any(|marker| {
-        marker.kinds.iter().any(|kind| {
-            matches!(
-                kind,
-                AnalysisBatchProofMarkerKind::Winning | AnalysisBatchProofMarkerKind::Threat
-            )
-        })
-    })
-}
-
-pub(super) fn add_current_imminent_response_markers(
-    markers: &mut Vec<AnalysisBatchProofMarker>,
-    board: &Board,
-    attacker: Color,
-) {
-    let defender = attacker.opponent();
-    for fact in corridor_active_threats(board, attacker)
-        .into_iter()
-        .filter(|fact| {
-            matches!(
-                fact.kind,
-                LocalThreatKind::OpenThree | LocalThreatKind::BrokenThree
-            )
-        })
-    {
-        for mv in fact.defense_squares.iter().copied() {
-            if !board.is_empty(mv.row, mv.col) {
-                continue;
-            }
-            add_marker_kind(markers, [mv], AnalysisBatchProofMarkerKind::ImminentDefense);
-            if !board.is_legal_for_color(mv, defender) {
-                add_marker_kind(markers, [mv], AnalysisBatchProofMarkerKind::Forbidden);
-            }
         }
     }
 }
@@ -662,6 +587,7 @@ pub(super) fn marker_kind_for_defender_reply_role(
 ) -> Option<AnalysisBatchProofMarkerKind> {
     match role {
         DefenderReplyRole::Actual => actual_kind,
+        DefenderReplyRole::ImmediateWin => Some(AnalysisBatchProofMarkerKind::Winning),
         DefenderReplyRole::ImmediateDefense => Some(AnalysisBatchProofMarkerKind::Threat),
         DefenderReplyRole::ImminentDefense => Some(AnalysisBatchProofMarkerKind::ImminentDefense),
         DefenderReplyRole::OffensiveCounter => Some(AnalysisBatchProofMarkerKind::OffensiveCounter),

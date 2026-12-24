@@ -431,25 +431,33 @@ pub(crate) fn defender_reply_candidates_from_view<V: ThreatView + ?Sized>(
     }
 
     let defender = attacker.opponent();
-    let mut replies = Vec::<DefenderReplyCandidate>::new();
+    let mut replies = Vec::new();
+    let wins = view.immediate_winning_moves_for(defender);
+    for &mv in &wins {
+        push_reply_role(&mut replies, mv, DefenderReplyRole::ImmediateWin);
+    }
 
+    // An obligation ranks the attacker's threats only. A win for either
+    // side takes priority over threes, even if the same move also blocks.
     if let Some(obligation) = view.threat_obligation(attacker) {
-        for mv in view.immediate_winning_moves_for(defender) {
-            push_reply_role(&mut replies, mv, DefenderReplyRole::OffensiveCounter);
-        }
-
-        let role = match obligation.kind {
-            ThreatObligationKind::Immediate => DefenderReplyRole::ImmediateDefense,
-            ThreatObligationKind::Imminent => DefenderReplyRole::ImminentDefense,
-        };
-        for mv in obligation.candidate_replies {
-            push_reply_role(&mut replies, mv, role);
-        }
-
-        if obligation.kind == ThreatObligationKind::Imminent {
-            for mv in offensive_counter_reply_moves(board, defender) {
-                push_reply_role(&mut replies, mv, DefenderReplyRole::OffensiveCounter);
+        match obligation.kind {
+            ThreatObligationKind::Immediate => {
+                for mv in obligation.candidate_replies {
+                    if !wins.contains(&mv) {
+                        push_reply_role(&mut replies, mv, DefenderReplyRole::ImmediateDefense);
+                    }
+                }
             }
+            ThreatObligationKind::Imminent if wins.is_empty() => {
+                for mv in obligation.candidate_replies {
+                    push_reply_role(&mut replies, mv, DefenderReplyRole::ImminentDefense);
+                }
+                // With no pre-existing win, a winning continuation must be new.
+                for mv in offensive_counter_reply_moves(board, defender) {
+                    push_reply_role(&mut replies, mv, DefenderReplyRole::OffensiveCounter);
+                }
+            }
+            ThreatObligationKind::Imminent => {}
         }
     }
     if let Some(mv) = actual_reply {
@@ -464,41 +472,16 @@ pub fn defender_hint_reply_candidates_from_view<V: ThreatView + ?Sized>(
     view: &V,
     attacker: Color,
 ) -> Vec<DefenderReplyCandidate> {
-    if board.current_player != attacker.opponent() || board.result != GameResult::Ongoing {
-        return Vec::new();
-    }
-
-    let defender = attacker.opponent();
-    let mut replies = Vec::<DefenderReplyCandidate>::new();
-
-    if let Some(obligation) = view.threat_obligation(attacker) {
-        // If the defender can win now, skip replies to a three. Otherwise
-        // any move that preserves the existing win looks like a counter.
-        if obligation.kind == ThreatObligationKind::Imminent
-            && !view.immediate_winning_moves_for(defender).is_empty()
-        {
-            return replies;
-        }
-
-        let role = match obligation.kind {
-            ThreatObligationKind::Immediate => DefenderReplyRole::ImmediateDefense,
-            ThreatObligationKind::Imminent => DefenderReplyRole::ImminentDefense,
-        };
-        for mv in obligation.legal_replies {
-            push_reply_role(&mut replies, mv, role);
-        }
-        if obligation.kind == ThreatObligationKind::Immediate {
-            return replies;
-        }
-        for mv in offensive_counter_reply_moves(board, defender) {
-            push_reply_role(&mut replies, mv, DefenderReplyRole::OffensiveCounter);
-        }
-    }
-
+    // Live play draws winning moves separately. Only analysis needs to
+    // keep illegal replies as evidence of an unblockable threat.
+    let mut replies = defender_reply_candidates_from_view(board, view, attacker, None);
+    replies.retain(|reply| {
+        !reply.roles.contains(&DefenderReplyRole::ImmediateWin) && board.is_legal(reply.mv)
+    });
     replies
 }
 
-pub(super) fn offensive_counter_reply_moves(board: &Board, defender: Color) -> Vec<Move> {
+fn offensive_counter_reply_moves(board: &Board, defender: Color) -> Vec<Move> {
     board
         .legal_moves()
         .into_iter()

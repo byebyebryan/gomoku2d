@@ -468,6 +468,38 @@ describe("replayAnalysisStatusSummary", () => {
     });
   });
 
+  it("prioritizes a confirmed missed win over a generic escape at the same ply", () => {
+    const frame = annotation(8, "Black");
+    frame.markers = [{ ...frame.markers[0], role: "confirmed_escape" }];
+    const resolved: ReplayAnalysisStepResult = {
+      ...step(frame),
+      analysis: {
+        failure: {
+          actual_move: { row: 14, col: 14 },
+          actual_notation: "O15",
+          confidence: "confirmed",
+          missed_candidates: [{
+            mv: { row: 4, col: 5 },
+            notation: "F5",
+            outcome: "confirmed_escape",
+            roles: ["immediate_win"],
+          }],
+          mode: "missed_immediate_win",
+          prefix_ply: 8,
+          side: "Black",
+        },
+      },
+      done: true,
+      status: "resolved",
+    };
+    const summary = replayAnalysisStatusSummary(resolved, { 8: frame }, tenMoveMatch("white_won"), {
+      currentPlayer: 1,
+      moveIndex: 8,
+      status: "playing",
+    }, "zh-Hans");
+    expect(summary).toEqual({ label: "错过胜着", detail: "实战下在 O15 · 胜着 F5" });
+  });
+
   it("keeps escape-frame copy concise when failure candidates exist", () => {
     const escapeFrame = annotation(5, "White");
     escapeFrame.markers = [{ ...escapeFrame.markers[0], role: "confirmed_escape" }];

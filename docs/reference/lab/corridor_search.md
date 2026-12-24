@@ -51,21 +51,25 @@ position is "really" winning later.
 
 ## Candidate Generation
 
-Candidate generation is tiered:
+Candidate generation uses three tiers.
 
 1. Immediate wins and immediate threats.
 2. Imminent threats and legal counter-threats.
 3. Corridor entry denial when the latest escape is before the active threat.
 
-Only the highest active tier is used for defender replies: immediate threats
-suppress imminent replies. Within a tier, all surviving candidates are kept.
+Choose the highest active tier across **both** players. An attacker's threat
+obligation alone cannot tell whether the defender can already win. Keep all
+legal wins and all distinct opposing winning squares. A square that wins for
+both players belongs to the player to move. A forbidden block can still explain
+why an attack wins.
 
-Then the model:
+Only consider counters to a three when neither player can win immediately.
+Each counter must create a winning continuation. Otherwise even a remote move
+that preserves an existing win can look like a counter.
 
-- marks actual replay moves as already-resolved in replay context;
-- marks forbidden Black moves but does not probe them as legal alternatives;
-- probes remaining legal non-actual alternatives;
-- treats unresolved legal alternatives as possible escapes, not forced losses.
+The proof keeps the recorded move for context and marks forbidden Black
+responses. It probes the remaining legal alternatives and treats unresolved
+replies as possible escapes.
 
 ## Renju
 

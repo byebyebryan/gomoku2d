@@ -52,6 +52,7 @@ impl CorridorEntryRank {
 #[serde(rename_all = "snake_case")]
 pub enum DefenderReplyRole {
     Actual,
+    ImmediateWin,
     ImmediateDefense,
     ImminentDefense,
     OffensiveCounter,

@@ -833,7 +833,7 @@ pub(crate) fn corridor_defender_reply_moves(
         push_unique_move(&mut replies, candidate.mv);
     }
 
-    if threat.winning_squares.is_empty() {
+    if threat.winning_squares.is_empty() && threat.defender_immediate_wins.is_empty() {
         if let Some(mv) = next_actual_attacker_corridor_move(
             board,
             actual_moves,

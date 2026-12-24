@@ -68,15 +68,14 @@ budget.
 
 ## Browser And Report Contract
 
-The static report and browser replay analyzer should agree on candidate
-semantics:
+The static report and browser replay analyzer share the same candidate rules.
 
-- immediate tier suppresses imminent tier;
-- multiple threats in the same tier all survive;
-- actual losing-side moves are shown as actual moves, not reprobed alternatives;
-- forbidden Black candidates can be marked but are not legal alternatives;
-- remaining legal non-actual candidates are probed and listed;
-- evidence cells may be shown to explain why a candidate is a threat.
+- [Reply priority](corridor_search.md#candidate-generation) considers both sides
+  before probing alternatives and keeps distinct targets in the highest tier.
+- The recorded move stays visible and is excluded from alternative probes.
+- A forbidden Black response may carry a warning. Only legal alternatives are
+  probed and listed.
+- Evidence cells can explain why a move is a threat.
 
 The report is the richer debugging surface. The browser UI should stay concise:
 status text, timeline spans, board hints, and replay navigation.
@@ -114,3 +113,28 @@ cargo run --release -p gomoku-eval -- analyze-report-replays \
 
 For UI-facing changes, compare the browser replay annotations against the report
 for the same move list before trusting the wasm bridge.
+
+### Missed win regression
+
+Use `B5 A5 C5 F6 D5 F7 E5 F8 O15 F5 F4 F9` under Freestyle or Renju.
+Stop after eight moves, before Black plays O15. White has a three, but Black
+wins immediately at F5.
+
+- Both the streaming session and the Lab report should probe only F5. The four
+  Black stones B5–E5 explain the win. O15 stays visible as the recorded mistake.
+- Replay should name the missed win and show F5 even though the proof also
+  marks it as a confirmed escape. Playing F5 from this position must win.
+- Reopen the replay. The cached analysis should match and start no new worker.
+  After a change to reply semantics, bump the analysis cache revision and
+  check that an older cache triggers recomputation while saved games survive.
+- As a negative control, use `A1 H8 C1 I8 E1 J8 O1 G8 O2 K8` after six moves.
+  Both defenses G8 and K8 and both counters B1 and D1 must remain available.
+
+Run the focused checks from the repository root with web dependencies and
+Playwright browsers installed.
+
+```sh
+(cd gomoku-bot-lab && cargo test --workspace missed_win)
+wasm-pack build gomoku-bot-lab/gomoku-wasm --target bundler -- --locked
+(cd gomoku-web && npm run playtest:engines -- playtests/shared_replay.spec.ts)
+```
