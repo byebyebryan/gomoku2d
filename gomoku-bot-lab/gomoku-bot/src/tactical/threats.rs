@@ -472,6 +472,14 @@ pub fn defender_hint_reply_candidates_from_view<V: ThreatView + ?Sized>(
     let mut replies = Vec::<DefenderReplyCandidate>::new();
 
     if let Some(obligation) = view.threat_obligation(attacker) {
+        // If the defender can win now, skip replies to a three. Otherwise
+        // any move that preserves the existing win looks like a counter.
+        if obligation.kind == ThreatObligationKind::Imminent
+            && !view.immediate_winning_moves_for(defender).is_empty()
+        {
+            return replies;
+        }
+
         let role = match obligation.kind {
             ThreatObligationKind::Immediate => DefenderReplyRole::ImmediateDefense,
             ThreatObligationKind::Imminent => DefenderReplyRole::ImminentDefense,

@@ -694,6 +694,25 @@ fn defender_reply_candidates_require_imminent_threat_for_counter() {
 }
 
 #[test]
+fn defender_hints_skip_imminent_replies_when_the_defender_can_win() {
+    // White has an open three, but Black can already win at E1. Even O1
+    // would leave that win available without creating a counter-threat.
+    let board = board_from_moves(
+        Variant::Freestyle,
+        &["A1", "H8", "B1", "I8", "C1", "J8", "D1", "O15"],
+    );
+    assert_eq!(board.immediate_winning_moves_for(Color::Black), [mv("E1")]);
+    assert_eq!(
+        ScanThreatView::new(&board)
+            .threat_obligation(Color::White)
+            .unwrap()
+            .kind,
+        ThreatObligationKind::Imminent,
+    );
+    assert!(defender_hint_reply_candidates(&board, Color::White).is_empty());
+}
+
+#[test]
 fn defender_hint_candidates_prioritize_immediate_replies_over_imminent_replies() {
     let board = board_from_moves(
         Variant::Freestyle,

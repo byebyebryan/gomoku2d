@@ -15,6 +15,22 @@ function sharedLink(overrides: Record<string, unknown> = {}) {
   return `/replay/shared/#g2r1=${Buffer.from(JSON.stringify(wire)).toString("base64url")}`;
 }
 
+test("playing from a winning position does not mark every empty cell as a counter threat", async ({ page }) => {
+  // Black can complete I8–L5 at M4. White's threes must not add pink or purple hints.
+  const moves = [
+    25, 39, 33, 40, 51, 49, 55, 50, 62, 52, 66, 53, 68, 54, 69, 56, 70, 61, 71, 63,
+    82, 64, 84, 65, 85, 67, 95, 72, 96, 81, 98, 97, 99, 127, 113, 129, 114, 130, 57,
+  ];
+  await page.goto(sharedLink({ m: Buffer.from(moves).toString("base64url"), at: moves.length - 1 }));
+  await page.getByRole("button", { name: "Play from here", exact: true }).click();
+  const win = page.getByRole("gridcell", { name: "M4: empty, winning move", exact: true });
+  await expect(win).toHaveCount(1);
+  await expect(page.getByRole("gridcell", { name: /winning move evidence/ })).toHaveCount(4);
+  await expect(page.getByRole("gridcell", { name: /counter threat|forcing-three response/ })).toHaveCount(0);
+  await win.press("Enter");
+  await expect(page.getByTestId("match-status")).toHaveText("Guest wins");
+});
+
 test("a language hint preserves the public return and opening, and stays out of the shared link", async ({ page }) => {
   const replay = sharedLink({ b: { k: "h", n: "Alice" } });
   const withReturn = replay.replace("/#", "/?fromUid=alice-public&fromPage=2#");
