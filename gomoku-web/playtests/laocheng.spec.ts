@@ -10,6 +10,15 @@ const opening = "最后这一步我也会下。";
 const again = "我不大放心，又看了一遍。";
 const undo = "后来我自己下了一盘。";
 
+// Use the visible control, without Playwright scrolling the answer into view.
+async function clickInPlace(page: Page, name: string) {
+  const control = button(page, name);
+  await expect(control).toBeInViewport({ ratio: 0.99 });
+  const box = await control.boundingBox();
+  if (!box) throw new Error(`Missing ${name}`);
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+}
+
 test("老程 is opt-in, keeps the Chinese locale, and opens the story in the real Home menu", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 650 });
   await page.goto("/?lang=laocheng");
@@ -86,6 +95,94 @@ test("changing packs during a Chinese game cannot invent the opening", async ({ 
   await button(page, "悔棋").click();
   await expect(page.getByTestId("match-move-count")).toHaveText("手数 0");
   await expect(page.getByText(undo)).toHaveCount(0);
+});
+
+for (const from of ["match", "settings"]) {
+  test(`a confirmed new game from ${from} uses the latest Home opening`, async ({ page }) => {
+    const moves = page.getByTestId("match-move-count");
+    await page.goto("/?lang=zh");
+    await link(page, "下棋").click();
+    await cell(page, "H8").press("Enter");
+    await expect(moves).toHaveText("手数 2");
+    await link(page, "首页").click();
+    await button(page, "老程").click();
+    await expect(page.getByText("这个五子棋本来是不能悔棋的。")).toBeVisible();
+    await link(page, "下棋").click();
+    await expect(moves).toHaveText("手数 2");
+    if (from === "settings") {
+      await link(page, "设置").click();
+      await button(page, "连珠规则").click();
+    }
+    page.once("dialog", (dialog) => dialog.accept());
+    await button(page, "新对局").click();
+    await expect(moves).toHaveText("手数 0");
+    await cell(page, "H8").press("Enter");
+    await expect(moves).toHaveText("手数 2");
+    await button(page, "悔棋").click();
+    await expect(moves).toHaveText("手数 0");
+    await expect(page.getByText(undo)).toBeInViewport({ ratio: 0.99 });
+  });
+}
+
+test("attempting to advance at the end preserves the example's opening and reply", async ({ page }) => {
+  await page.goto("/guide/?lang=laocheng#examples");
+  await link(page, "打开棋谱 · 白棋怎么赢？").click();
+  await expect(page.getByText(opening)).toBeVisible();
+  for (const name of ["自动回放", "进一手", "进两手"]) {
+    await clickInPlace(page, name);
+    await expect(page.getByText(opening)).toBeVisible();
+    await expect(button(page, name)).toBeDisabled();
+  }
+  await clickInPlace(page, "退一手");
+  await expect(button(page, "自动回放")).toBeEnabled();
+  await clickInPlace(page, "进一手");
+  await expect(page.getByText(again)).toBeVisible();
+  await clickInPlace(page, "进一手");
+  await expect(page.getByText(again)).toBeVisible();
+});
+
+for (const [width, height] of [[390, 600], [1280, 612], [1280, 720], [1440, 810]]) {
+  test(`the first example keeps the exchange in sight at ${width} × ${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("/guide/?lang=laocheng#examples");
+    await link(page, "打开棋谱 · 白棋怎么赢？").click();
+    const count = page.getByTestId("replay-move-count");
+    await expect(count).toHaveText("手数 28 / 28");
+    const start = await boardRect(page);
+    const help = page.getByText("先退一手，再接着下。");
+    await expect(page.getByText(opening)).toBeInViewport({ ratio: 0.99 });
+    if (width >= 981) await expect(help).toBeInViewport({ ratio: 0.99 });
+    await clickInPlace(page, "退一手");
+    await expect(count).toHaveText("手数 27 / 28");
+    await clickInPlace(page, "进一手");
+    await expect(count).toHaveText("手数 28 / 28");
+    await expect(page.getByText(again)).toBeInViewport({ ratio: 0.99 });
+    await expect(button(page, "退一手")).toBeInViewport({ ratio: 0.99 });
+    if (width >= 981) await expect(help).toBeInViewport({ ratio: 0.99 });
+    expect(await boardRect(page)).toEqual(start);
+  });
+}
+
+test("wrapping the example and verdict keeps the step buttons under the pointer", async ({ page }) => {
+  for (const [width, height, scale] of [[390, 600, 125], [1280, 720, 200]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/guide/?lang=laocheng#examples");
+    await link(page, "打开棋谱 · 白棋怎么赢？").click();
+    await expect(page.getByText(opening)).toBeVisible();
+    await page.evaluate(async (percent) => {
+      document.documentElement.style.fontSize = percent + "%";
+      await document.fonts.ready;
+    }, scale);
+    const next = button(page, "进一手");
+    await next.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    const before = await next.boundingBox();
+    await clickInPlace(page, "退一手");
+    await expect(page.getByTestId("replay-analysis-status")).toHaveText("白棋有必胜走法");
+    expect(await next.boundingBox()).toEqual(before);
+    await clickInPlace(page, "进一手");
+    await expect(page.getByText(again)).toBeInViewport({ ratio: 0.99 });
+    expect(await next.boundingBox()).toEqual(before);
+  }
 });
 
 test("the first example answers a deliberate step back and forward once, and preserves its branch", async ({ page }) => {

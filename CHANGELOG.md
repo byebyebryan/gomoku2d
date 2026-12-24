@@ -21,9 +21,20 @@ their own section.
 - Switch between English, 中文 and 老程 using the compact language menu
   without moving the replay board. Browser detection still chooses a base
   language.
+- Keep the replay controls in place as the example text changes. Disable
+  steps that cannot move and automatic playback at the end of a game.
+- When you can win in one move, show the winning points and leave out
+  lower-priority defenses. Recalculate older replay analysis on demand
+  while keeping saved games.
 - Give public pages their own search metadata. On the production site,
   count anonymous openings of Home, Guide, Rules and the developer area
   and starts of new local games. The privacy page describes these counts.
+
+### Bot lab
+
+- Use the same threat priorities for replay analysis and lab reports.
+  Analysis schema 22 distinguishes a missed win from defensive replies
+  that would leave an existing win on the board.
 
 ## [0.8.1] - 2026-12-21
 

@@ -14,8 +14,10 @@ export function createUndoStory() {
     readHome(language: LanguageId) {
       home = language;
     },
-    startRound(match: object, language: LanguageId) {
-      const previous = rounds.get(match);
+    startRound(match: object, language: LanguageId, kind: "new" | "swap") {
+      // New game can reuse the store. Only swapping colors carries its
+      // opening forward, including a direct entry that never saw Home.
+      const previous = kind === "swap" ? rounds.get(match) : undefined;
       rounds.set(match, { opening: previous ? previous.opening : home, round: language });
     },
     // Call only after a successful undo in a pack that has a reply.

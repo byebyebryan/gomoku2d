@@ -248,6 +248,21 @@ describe("ReplayRoute analysis overlays", () => {
     expect(screen.getByTestId("replay-move-count")).toHaveTextContent("Move 9 / 9");
   });
 
+  it("disables only the controls that cannot move at a replay boundary", () => {
+    renderReplayRoute();
+    const back = screen.getAllByRole("button", { name: /^Back [12] moves?$/ });
+    const forward = screen.getAllByRole("button", { name: /^(Forward [12] moves?|Play automatically)$/ });
+    expect(back).toHaveLength(2);
+    expect(forward).toHaveLength(3);
+    for (const control of back) expect(control).toBeEnabled();
+    for (const control of forward) expect(control).toBeDisabled();
+    fireEvent.change(screen.getByRole("slider"), { target: { value: "0" } });
+    for (const control of back) expect(control).toBeDisabled();
+    for (const control of forward) expect(control).toBeEnabled();
+    fireEvent.change(screen.getByRole("slider"), { target: { value: "1" } });
+    for (const control of [...back, ...forward]) expect(control).toBeEnabled();
+  });
+
   it("adds loser-frame analysis overlays from worker progress", () => {
     renderReplayRoute();
 

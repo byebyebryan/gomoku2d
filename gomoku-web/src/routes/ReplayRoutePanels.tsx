@@ -1,5 +1,5 @@
 import type React from "react";
-import { useId, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import type { Dispatch, SetStateAction } from "react";
 import { Link } from "react-router-dom";
 
@@ -168,6 +168,10 @@ export function ReplayPlaybackPanel({
     finishedExample && atEnd ? "opening" : "quiet",
   );
   const line = beat === "opening" ? t.exampleOpening : beat === "reply" ? t.exampleReply : "";
+  const exampleLine = useRef<HTMLParagraphElement>(null);
+  useLayoutEffect(() => {
+    if (beat === "reply") exampleLine.current?.scrollIntoView?.({ block: "nearest" });
+  }, [beat]);
   const playable = canResumeReplay(frame, replayFloor);
   const firstPosition = firstPlayableReplayPosition(replayFloor);
   const hint = firstPosition >= match.move_count
@@ -178,49 +182,58 @@ export function ReplayPlaybackPanel({
 
   return (
     <section className={`${styles.deckSection} ${styles.playbackSection}`}>
-      <div className={styles.playbackHeader}>
-        {selectionOnly
-          ? <p className="uiSectionLabel">{t.viewing(frame.moveIndex, match.move_count)}</p>
-          : <p className={`uiSectionLabel ${styles.playbackLabel}`}>{t.playback}</p>}
-      </div>
-
-      <div className={styles.timeline} data-testid="replay-timeline" style={timelineStyle}>
-        <div aria-hidden="true" className={styles.timelineTrack}>
-          {timelineAnalysis.analyzedStartPercent && timelineAnalysis.analyzedEndPercent ? (
-            <span className={styles.timelineAnalyzed} data-testid="replay-timeline-analyzed" />
-          ) : null}
-          {timelineAnalysis.setupStartPercent && timelineAnalysis.setupEndPercent ? (
-            <span className={styles.timelineSetup} data-testid="replay-timeline-setup-corridor" />
-          ) : null}
-          {timelineAnalysis.lethalTailStartPercent && timelineAnalysis.lethalTailEndPercent ? (
-            <span className={styles.timelineLethalTail} data-testid="replay-timeline-lethal-tail" />
-          ) : null}
-          {timelineAnalysis.escapePercent ? (
-            <span className={styles.timelineEscape} data-testid="replay-timeline-escape" />
-          ) : null}
-          {timelineAnalysis.lethalOnsetPercent ? (
-            <span className={styles.timelineLethalOnset} data-testid="replay-timeline-lethal-onset" />
-          ) : null}
+      <div className={styles.scrubber}>
+        <div className={styles.playbackHeader}>
+          {selectionOnly
+            ? <p className="uiSectionLabel">{t.viewing(frame.moveIndex, match.move_count)}</p>
+            : <p className={`uiSectionLabel ${styles.playbackLabel}`}>{t.playback}</p>}
+          {finishedExample && t.exampleOpening && (
+            <p ref={exampleLine} className={styles.exampleLine}
+              data-opening={t.exampleOpening} data-reply={t.exampleReply}>
+              <span role="status">{atEnd ? line : ""}</span>
+            </p>
+          )}
         </div>
-        <input
-          aria-label={t.timeline}
-          aria-valuetext={t.timelineValue(frame.moveIndex, match.move_count)}
-          className={styles.timelineInput}
-          max={match.move_count}
-          min={0}
-          onChange={(event) => {
-            setAutoplaying(false);
-            setBeat("quiet");
-            setMoveIndex(Number(event.target.value));
-          }}
-          type="range"
-          value={frame.moveIndex}
-        />
+
+        <div className={styles.timeline} data-testid="replay-timeline" style={timelineStyle}>
+          <div aria-hidden="true" className={styles.timelineTrack}>
+            {timelineAnalysis.analyzedStartPercent && timelineAnalysis.analyzedEndPercent ? (
+              <span className={styles.timelineAnalyzed} data-testid="replay-timeline-analyzed" />
+            ) : null}
+            {timelineAnalysis.setupStartPercent && timelineAnalysis.setupEndPercent ? (
+              <span className={styles.timelineSetup} data-testid="replay-timeline-setup-corridor" />
+            ) : null}
+            {timelineAnalysis.lethalTailStartPercent && timelineAnalysis.lethalTailEndPercent ? (
+              <span className={styles.timelineLethalTail} data-testid="replay-timeline-lethal-tail" />
+            ) : null}
+            {timelineAnalysis.escapePercent ? (
+              <span className={styles.timelineEscape} data-testid="replay-timeline-escape" />
+            ) : null}
+            {timelineAnalysis.lethalOnsetPercent ? (
+              <span className={styles.timelineLethalOnset} data-testid="replay-timeline-lethal-onset" />
+            ) : null}
+          </div>
+          <input
+            aria-label={t.timeline}
+            aria-valuetext={t.timelineValue(frame.moveIndex, match.move_count)}
+            className={styles.timelineInput}
+            max={match.move_count}
+            min={0}
+            onChange={(event) => {
+              setAutoplaying(false);
+              setBeat("quiet");
+              setMoveIndex(Number(event.target.value));
+            }}
+            type="range"
+            value={frame.moveIndex}
+          />
+        </div>
       </div>
 
       <div className={styles.controlsRow} data-testid="replay-step-controls">
         <button
           aria-label={t.prev2}
+          disabled={frame.moveIndex === 0}
           title={t.prev2}
           className="uiAction uiActionNeutral uiActionIconOnly"
           onClick={() => {
@@ -234,6 +247,7 @@ export function ReplayPlaybackPanel({
         </button>
         <button
           aria-label={t.prev}
+          disabled={frame.moveIndex === 0}
           title={t.prev}
           className="uiAction uiActionNeutral uiActionIconOnly"
           onClick={() => {
@@ -247,6 +261,7 @@ export function ReplayPlaybackPanel({
         </button>
         <button
           aria-label={autoplaying ? t.pause : t.autoplay}
+          disabled={atEnd}
           title={autoplaying ? t.pause : t.autoplay}
           className="uiAction uiActionPrimary uiActionIconOnly"
           onClick={() => {
@@ -259,6 +274,7 @@ export function ReplayPlaybackPanel({
         </button>
         <button
           aria-label={t.next}
+          disabled={atEnd}
           title={t.next}
           className="uiAction uiActionNeutral uiActionIconOnly"
           onClick={() => {
@@ -272,6 +288,7 @@ export function ReplayPlaybackPanel({
         </button>
         <button
           aria-label={t.next2}
+          disabled={atEnd}
           title={t.next2}
           className="uiAction uiActionNeutral uiActionIconOnly"
           onClick={() => {
@@ -283,9 +300,6 @@ export function ReplayPlaybackPanel({
         >
           <Icon name="doubleNext" />
         </button>
-        {finishedExample && t.exampleOpening && (
-          <p className={styles.exampleLine} role="status">{atEnd ? line : ""}</p>
-        )}
       </div>
 
       {!selectionOnly && <div className={styles.replayActions}>

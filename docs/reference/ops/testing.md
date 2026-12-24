@@ -73,8 +73,13 @@ control on a public replay, canvas and keyboard alignment after rotation,
 input after a header moves the board, and scrolling through Settings on a
 landscape phone. At 1366 × 480 with doubled text, `playtests/profile.spec.ts`
 opens a finished game and checks the restored replay button in both languages.
-Check the 老程 Home dialog, the first successful undo and the first
-Guide example's manual back/forward exchange. Repeat the move and try
+Check the 老程 Home dialog and the first successful undo. Resume a 中文
+game through 老程 Home, then confirm a new game from Match and from
+Settings in separate runs. Only the new game should answer.
+In the first Guide example try the disabled controls at the end before
+stepping back and forward. Click at the visible button coordinates so
+automatic scrolling cannot mask a clipped reply. Check short windows
+(390 × 600 and 1280 × 612) and enlarged text. Repeat the move and try
 the slider or autoplay to check that the reply stays quiet.
 Cloud case C24 checks that a two-line public name clips the next emoji
 cleanly at 320 px and that switching packs preserves a publication draft. Synthetic composition events and automated scans still

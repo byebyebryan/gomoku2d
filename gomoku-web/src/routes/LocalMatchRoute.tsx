@@ -236,7 +236,7 @@ export function LocalMatchRoute() {
 
     if (!matchStore) {
       const created = ensureLocalMatchSession();
-      story?.startRound(created, language);
+      story?.startRound(created, language, "new");
     }
   }, [matchStore, profile, language, story]);
 
@@ -275,7 +275,7 @@ export function LocalMatchRoute() {
     if (current.status === "playing") return;
     resetTouchCandidate();
     current.startNextRound();
-    story?.startRound(matchStore, language);
+    story?.startRound(matchStore, language, "swap");
   };
   const boardModel = buildLocalMatchBoardModel({
     forbiddenMoves: state.forbiddenMoves,
@@ -329,7 +329,7 @@ export function LocalMatchRoute() {
               if (!confirmLocalMatchReplacement(t.replaceGame)) return;
               resetTouchCandidate();
               state.startNewMatch();
-              story?.startRound(matchStore, language);
+              story?.startRound(matchStore, language, "new");
             }}
             title={t.newTitle}
             type="button"

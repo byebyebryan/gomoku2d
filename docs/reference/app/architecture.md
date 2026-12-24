@@ -136,10 +136,11 @@ change. A language change must leave subscriptions, worker jobs, analysis,
 playback, board instances and navigation history alone.
 
 [UndoStory](../../../gomoku-web/src/app/UndoStory.ts) holds the Home
-opening and the first reply for one page lifetime. Each local match store
-retains its opening language through remounts and records its current
-round language when play starts or colors swap. Both must match the
-language at the successful undo. Practice games skip the reply.
+opening and the first reply for one page lifetime. A new game takes the
+latest Home language, even when Match or Settings reuses a store. Resuming
+play or swapping colors keeps the original opening, including its absence
+on a direct visit. The opening, the start of the round and the successful
+undo must all use the same language. Practice games skip the reply.
 The shared viewer recognizes the finished Guide example by its canonical
 fragment. Its reply belongs to that viewer's playback controls. Neither
 exchange writes to a saved match, language preference or sharing link.

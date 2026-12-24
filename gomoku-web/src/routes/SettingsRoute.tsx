@@ -231,7 +231,7 @@ export function SettingsRoute() {
                     onClick={() => {
                       if (!confirmLocalMatchReplacement(t.replaceGame)) return;
                       const started = startLocalMatchWithSavedSetup();
-                      story?.startRound(started, language);
+                      story?.startRound(started, language, "new");
                       navigate("/match/local");
                     }}
                     type="button"

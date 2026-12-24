@@ -194,6 +194,10 @@
   color: #1f1f1f;
 }
 
+.scrubber {
+  display: contents;
+}
+
 .playbackHeader {
   display: flex;
   align-items: center;
@@ -440,6 +444,17 @@
 @media (min-width: 981px) {
   .statusDetail {
     /* Keep playback in place when the explanation changes from one line to two. */
+    min-block-size: 2lh;
+  }
+
+  .replayDeck:has(.exampleLine) .statusSection {
+    container: example-verdict / inline-size;
+  }
+}
+
+/* At large text sizes, the penultimate verdict wraps but the result does not. */
+@container example-verdict (max-width: 12.5rem) {
+  .statusText {
     min-block-size: 2lh;
   }
 }
@@ -916,10 +931,95 @@
 }
 
 .exampleLine {
-  grid-column: 1 / -1;
-  min-block-size: 1lh;
+  display: grid;
+  align-items: center;
+  min-width: 0;
   margin: 0;
   color: var(--text);
   text-align: center;
-  font: var(--type-body)/1.45 var(--font-body);
+  font: var(--type-body)/1.2 var(--font-body);
+}
+
+/* Size the same grid cell to both lines, even on the silent frame.
+   Wrapped text must not move the button under the player's finger. */
+.exampleLine::before,
+.exampleLine::after,
+.exampleLine span {
+  grid-area: 1 / 1;
+}
+
+.exampleLine::before {
+  content: attr(data-opening);
+  visibility: hidden;
+}
+
+.exampleLine::after {
+  content: attr(data-reply);
+  visibility: hidden;
+}
+
+/* Keep the reason for the disabled continuation in the same viewport. */
+@media (min-width: 981px) and (max-height: 719px) {
+  .replayDeck:has(.exampleLine) {
+    .matchLabel,
+    .statusSection :global(.uiSectionLabel) {
+      display: none;
+    }
+
+    .deckSection {
+      gap: 8px;
+      padding-block: 5px;
+    }
+
+    .metaRows {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+    }
+  }
+}
+
+/* On phones the heading is hidden. Share the timeline row instead of
+   pushing the step controls down, and wrap it for very large text. */
+@media (max-width: 720px) and (orientation: portrait),
+  (min-width: 560px) and (max-width: 980px) and (max-height: 500px) and (orientation: landscape) {
+  .replayDeck .scrubber:has(.exampleLine) {
+    display: flex;
+    flex-wrap: wrap;
+    grid-row: 3;
+    order: -1;
+    align-items: center;
+    gap: 6px 12px;
+
+    .playbackHeader {
+      display: contents;
+    }
+
+    .timeline {
+      --timeline-track-top: 13px;
+      flex: 4 1 6rem;
+      margin: 0;
+      padding-top: 0;
+      width: auto;
+    }
+
+    .exampleLine {
+      order: 1;
+      flex: 1 1 11.5rem;
+    }
+  }
+}
+
+/* With room for a square board and the controls, keep the full track. */
+@media (max-width: 720px) and (min-height: calc(100vw + 15rem)) {
+  .replayDeck .scrubber:has(.exampleLine) .timeline {
+    flex-basis: 100%;
+  }
+}
+
+@media (min-width: 560px) and (max-width: 980px) and (max-height: 500px) and (orientation: landscape) {
+  .replayDeck .scrubber:has(.exampleLine) {
+    grid-row: auto;
+    margin: 0 10px 8px;
+  }
 }

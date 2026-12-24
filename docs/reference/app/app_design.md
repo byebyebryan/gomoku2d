@@ -133,9 +133,14 @@ reader's language.
 
 老程 keeps the ordinary game controls. Its Home heading reads 老程的五子棋
 and the Home footer opens 关于这个五子棋. The first successful undo in a
-matching local game answers the Home line. In the finished Guide example
-the player can step back one move and forward one move to read a second
-line. Seeking, autoplay and practice from a replay leave that reply out.
+matching local game answers the Home line. Starting a new game picks up
+the latest Home line. Resuming a game keeps its original opening.
+
+In the finished Guide example, step back one move and forward one move
+to read the second line beside the playback controls. Both lines share
+the same space so the buttons stay put. Controls that cannot move at a
+replay boundary are disabled. Seeking, autoplay and practice from a
+replay leave the reply out.
 
 A player link can explicitly request a language for one visit. For
 example, `/guide/?lang=zh#examples` opens the examples in Chinese even
