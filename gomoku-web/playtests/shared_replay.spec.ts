@@ -81,6 +81,30 @@ test("real counters and blocks survive in replay and live play when neither side
   await expectCellColour(page.locator("canvas"), 7, 6, [255, 122, 182]);
 });
 
+test("when both sides have a four, the opponent's winning points are not instructions to block", async ({ page }) => {
+  // B5 G2 C5 G3 D5 G4 E5 G5 | F5. Blocking either end of White's four loses.
+  const moves = [61, 21, 62, 36, 63, 51, 64, 66, 65];
+  await page.goto(sharedLink({ m: Buffer.from(moves).toString("base64url"), at: 8 }));
+  await page.getByRole("button", { name: "Play from here", exact: true }).click();
+  await expect(page.getByRole("gridcell", { name: /^(A5|F5): empty, winning move$/ })).toHaveCount(2);
+  await expect(page.getByRole("gridcell", { name: /^(G1|G6): empty, White can win here$/ })).toHaveCount(2);
+  await expect(page.getByRole("gridcell", { name: /White stone, part of White’s winning threat/ })).toHaveCount(4);
+  await page.getByRole("gridcell", { name: /^F5:/ }).press("Enter");
+  await expect(page.getByTestId("match-status")).toHaveText("Guest wins");
+});
+
+test("when White is to move, the Chinese hints name Black's winning point", async ({ page }) => {
+  // A1 B5 B1 C5 C1 D5 D1 | E5 O15 F5.
+  const moves = [0, 61, 1, 62, 2, 63, 3, 64, 224, 65];
+  const url = sharedLink({ m: Buffer.from(moves).toString("base64url"), at: 7 });
+  await page.goto(url.replace("/#", "/?lang=laocheng#"));
+  await page.getByRole("button", { name: "从这里接着下" }).click();
+  await expect(page.getByRole("gridcell", { name: "E1，空位，黑棋可在此连五" })).toBeEnabled();
+  await expect(page.getByRole("gridcell", { name: /黑子，与黑棋胜着相关的棋子/ })).toHaveCount(4);
+  await page.getByRole("link", { name: "设置", exact: true }).click();
+  await expect(page.getByText("标出双方能一手取胜的位置。")).toBeVisible();
+});
+
 test("a forbidden Renju block describes White's win without telling Black to play there", async ({ page }) => {
   // C3 D4 H6 E5 H7 F6 F8 G7 G8 A15 | A14 H8.
   const moves = [32, 48, 82, 64, 97, 80, 110, 96, 111, 210, 195, 112];

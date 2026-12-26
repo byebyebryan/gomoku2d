@@ -77,14 +77,14 @@ export function browserLanguage(preferences: readonly string[]): BaseId {
 export interface LanguageChoice {
   id: LanguageId;
   automatic: boolean;
-  temporary: boolean;
+  source: "preference" | "link" | "unsaved";
 }
 
-function choice(override: LanguageId | null, temporary = false): LanguageChoice {
+function choice(override: LanguageId | null, source: LanguageChoice["source"] = "preference"): LanguageChoice {
   return {
     id: override ?? browserLanguage(navigator.languages?.length ? navigator.languages : [navigator.language]),
     automatic: override === null,
-    temporary,
+    source,
   };
 }
 
@@ -102,7 +102,7 @@ export function takeLanguageFromUrl(): LanguageChoice | null {
   if (!id) return null;
   url.searchParams.delete("lang");
   window.history.replaceState(window.history.state, "", url);
-  return choice(id);
+  return choice(id, "link");
 }
 
 export function readLanguage(): LanguageChoice {
@@ -121,6 +121,6 @@ export function saveLanguage(override: LanguageId | null): LanguageChoice {
     else window.localStorage.setItem(LANGUAGE_KEY, override);
     return choice(override);
   } catch {
-    return choice(override, true);
+    return choice(override, "unsaved");
   }
 }

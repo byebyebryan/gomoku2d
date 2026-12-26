@@ -1,4 +1,4 @@
-import { createContext, useContext, useLayoutEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useId, useLayoutEffect, useState, type ReactNode } from "react";
 
 import {
   catalog, languages, locales, readLanguage, saveLanguage,
@@ -11,7 +11,7 @@ interface LanguageState extends LanguageChoice {
 }
 
 const Language = createContext<LanguageState>({
-  id: "en", automatic: true, temporary: false, select: () => {},
+  id: "en", automatic: true, source: "preference", select: () => {},
 });
 
 export function useLanguageId(): LanguageId {
@@ -30,12 +30,14 @@ const labels = catalog({
   en: {
     language: "Interface language",
     automatic: "Use browser language",
-    temporary: "Couldn’t save the language. This choice lasts until you reload.",
+    linked: (label: string) => `This link sets the language for this visit. Select ${label} again to save it.`,
+    unsaved: "Couldn’t save the language. This choice lasts until you reload.",
   },
   "zh-Hans": {
     language: "界面语言",
     automatic: "跟随浏览器",
-    temporary: "语言设置未能保存，刷新前仍然有效。",
+    linked: (label) => `链接只会临时切换语言。再选一次「${label}」就能保存。`,
+    unsaved: "语言设置未能保存，刷新前仍然有效。",
   },
 });
 
@@ -64,13 +66,18 @@ export function LanguageProvider({ player, initialLanguage, children }: {
 }
 
 export function LanguageNotice() {
-  const { id, temporary } = useContext(Language);
-  return temporary ? <p role="status" className={styles.notice}>{labels[id].temporary}</p> : null;
+  const { id, source } = useContext(Language);
+  return source === "unsaved" ? <p role="status" className={styles.notice}>{labels[id].unsaved}</p> : null;
 }
 
 export function LanguagePicker({ variant = "compact" }: { variant?: "home" | "settings" | "compact" }) {
-  const { id, automatic, select } = useContext(Language);
+  const { id, automatic, source, select } = useContext(Language);
   const t = labels[id];
+  const settings = variant === "settings";
+  const noteId = useId();
+  // A link doesn't read preferences on entry. Only Settings needs to know
+  // whether this pack is already the player's explicit choice.
+  const [preference] = useState(() => settings && source === "link" ? readLanguage() : null);
   if (variant === "compact") {
     const target = languages.length === 2 && languages.find((language) => language.id !== id);
     if (target) {
@@ -93,13 +100,16 @@ export function LanguagePicker({ variant = "compact" }: { variant?: "home" | "se
       </select>
     );
   }
-  const settings = variant === "settings";
+  const linked = source === "link" && preference && (preference.automatic || preference.id !== id)
+    ? languages.find((language) => language.id === id)
+    : undefined;
   return (
     <div className={settings ? styles.settings : styles.home} role="group" aria-label={t.language}>
       {settings && <span>{t.language}</span>}
       <div className={styles.options}>
         {languages.map((language) => (
           <button
+            aria-describedby={linked?.id === language.id ? noteId : undefined}
             aria-pressed={id === language.id && !(settings && automatic)}
             key={language.id}
             lang={language.locale}
@@ -113,6 +123,7 @@ export function LanguagePicker({ variant = "compact" }: { variant?: "home" | "se
           <button aria-pressed={automatic} onClick={() => select(null)} type="button">{t.automatic}</button>
         )}
       </div>
+      {linked && <p className={styles.linkNote} id={noteId}>{t.linked(linked.label)}</p>}
     </div>
   );
 }

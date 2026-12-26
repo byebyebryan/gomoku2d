@@ -20,12 +20,15 @@ their own section.
   The game keeps the same rules, board and saved games.
 - Switch between English, 中文 and 老程 using the compact language menu
   without moving the replay board. Browser detection still chooses a base
-  language.
+  language. Settings explains how to keep a language opened from a link.
 - Keep the replay controls in place as the example text changes. Disable
   steps that cannot move and automatic playback at the end of a game.
+  If the button you used with the keyboard becomes disabled, focus returns
+  to the timeline.
 - When you can win in one move, show the winning points and leave out
-  lower-priority defenses. Recalculate older replay analysis on demand
-  while keeping saved games.
+  lower-priority defenses. Board accessibility labels say where your
+  opponent can win, even when you can win first. Recalculate
+  older replay analysis on demand while keeping saved games.
 - Give public pages their own search metadata. On the production site,
   count anonymous openings of Home, Guide, Rules and the developer area
   and starts of new local games. The privacy page describes these counts.

@@ -124,6 +124,49 @@ for (const from of ["match", "settings"]) {
   });
 }
 
+test("replay boundaries return keyboard focus without taking it from another control or pointer", async ({ page }) => {
+  await page.goto("/guide/?lang=laocheng#examples");
+  await link(page, "打开棋谱 · 白棋怎么赢？").click();
+  const timeline = page.getByRole("slider");
+  const press = async (...keys: string[]) => {
+    for (const key of keys) await page.keyboard.press(key);
+  };
+  await timeline.focus();
+  await press("Tab", "Tab");
+  await expect(button(page, "退一手")).toBeFocused();
+  await press("Enter", "Tab", "Tab");
+  await expect(button(page, "进一手")).toBeFocused();
+  await press("Enter");
+  await expect(page.getByText(again)).toBeVisible();
+  await expect(timeline).toBeFocused();
+  await press("Enter");
+  await expect(timeline).toHaveValue("28");
+
+  await press("Home", "ArrowRight", "Tab");
+  await expect(button(page, "退两手")).toBeFocused();
+  await press("Enter");
+  await expect(timeline).toHaveValue("0");
+  await expect(timeline).toBeFocused();
+
+  await press("End", "ArrowLeft", "Tab", "Tab", "Tab");
+  await expect(button(page, "自动回放")).toBeFocused();
+  await press("Enter");
+  await expect(timeline).toHaveValue("28");
+  await expect(timeline).toBeFocused();
+
+  // Moving away from autoplay before it finishes keeps that new focus.
+  await press("ArrowLeft", "Tab", "Tab", "Tab", "Enter", "Shift+Tab");
+  await expect(timeline).toHaveValue("28");
+  await expect(button(page, "退一手")).toBeFocused();
+
+  // A pointer can activate a button that still has keyboard focus.
+  await press("Enter", "Tab", "Tab");
+  await expect(button(page, "进一手")).toBeFocused();
+  await clickInPlace(page, "进一手");
+  await expect(timeline).toHaveValue("28");
+  await expect(timeline).not.toBeFocused();
+});
+
 test("attempting to advance at the end preserves the example's opening and reply", async ({ page }) => {
   await page.goto("/guide/?lang=laocheng#examples");
   await link(page, "打开棋谱 · 白棋怎么赢？").click();
@@ -137,6 +180,7 @@ test("attempting to advance at the end preserves the example's opening and reply
   await expect(button(page, "自动回放")).toBeEnabled();
   await clickInPlace(page, "进一手");
   await expect(page.getByText(again)).toBeVisible();
+  await expect(page.getByRole("slider")).not.toBeFocused();
   await clickInPlace(page, "进一手");
   await expect(page.getByText(again)).toBeVisible();
 });

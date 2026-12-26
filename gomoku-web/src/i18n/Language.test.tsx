@@ -43,7 +43,13 @@ describe("player language", () => {
       const remove = vi.spyOn(localStorage, "removeItem");
       const choice = takeLanguageFromUrl();
       expect(choice?.id).toBe(id);
-      render(<LanguageProvider player initialLanguage={choice}><LanguageNotice /></LanguageProvider>);
+      render(
+        <LanguageProvider player initialLanguage={choice}>
+          <LanguageNotice />
+          <LanguagePicker variant="home" />
+          <LanguagePicker />
+        </LanguageProvider>,
+      );
       expect(document.documentElement.lang).toBe(locale);
       expect(screen.queryByRole("status")).toBeNull();
       expect(read).not.toHaveBeenCalled();
@@ -91,7 +97,7 @@ describe("player language", () => {
   it.each(["constructor", "__proto__", "toString"])("ignores an unregistered ID %s", (id) => {
     vi.spyOn(navigator, "languages", "get").mockReturnValue(["zh-CN"]);
     localStorage.setItem(LANGUAGE_KEY, id);
-    expect(readLanguage()).toEqual({ id: "zh-Hans", automatic: true, temporary: false });
+    expect(readLanguage()).toEqual({ id: "zh-Hans", automatic: true, source: "preference" });
     expect(localStorage.getItem(LANGUAGE_KEY)).toBe(id);
   });
 
@@ -109,11 +115,33 @@ describe("player language", () => {
     fireEvent.click(screen.getByText("English"));
     expect(screen.getByLabelText("en")).toBe(input);
     expect(input).toHaveValue("棋谱 🎯");
-    expect(readLanguage()).toEqual({ id: "en", automatic: false, temporary: false });
+    expect(readLanguage()).toEqual({ id: "en", automatic: false, source: "preference" });
     fireEvent.click(screen.getByText("Use browser language"));
     expect(document.documentElement.lang).toBe("zh-Hans");
     expect(localStorage.getItem(LANGUAGE_KEY)).toBeNull();
     expect(localStorage.getItem("other")).toBe("untouched");
+  });
+
+  it("distinguishes a linked language from browser detection and a failed save", () => {
+    vi.spyOn(navigator, "languages", "get").mockReturnValue(["zh-CN"]);
+    history.replaceState(null, "", "/settings/?lang=zh");
+    render(
+      <LanguageProvider player initialLanguage={takeLanguageFromUrl()}>
+        <LanguageNotice />
+        <LanguagePicker variant="settings" />
+      </LanguageProvider>,
+    );
+    const chinese = screen.getByRole("button", { name: "中文", pressed: true });
+    expect(chinese).toHaveAccessibleDescription(/再选一次「中文」/);
+    expect(screen.queryByRole("status")).toBeNull();
+    vi.spyOn(localStorage, "setItem").mockImplementationOnce(() => { throw new Error("quota"); });
+    fireEvent.click(chinese);
+    expect(screen.getByRole("status")).toHaveTextContent("未能保存");
+    expect(chinese).not.toHaveAttribute("aria-describedby");
+    expect(localStorage.getItem(LANGUAGE_KEY)).toBeNull();
+    fireEvent.click(chinese);
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(localStorage.getItem(LANGUAGE_KEY)).toBe("zh-Hans");
   });
 
   it("keeps temporary changes across a trip to Dev and isolates the first Dev load", () => {

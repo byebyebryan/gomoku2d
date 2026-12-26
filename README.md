@@ -42,6 +42,10 @@ The game removes `lang` from the address and keeps that language as you
 play. Reload to return to your usual preference. To save a choice, use
 Home or Settings. The Chinese link also accepts `?lang=zh-Hans`.
 
+Choose **老程** on Home or in Settings for **老程的五子棋**. You can also
+open `/?lang=laocheng` for one visit. In the first Guide example, step
+back one move and forward again to read 老程’s reply.
+
 ## Analyze
 
 When a game has a winner, Replay Analysis works backward from the last stone.

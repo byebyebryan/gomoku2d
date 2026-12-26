@@ -51,8 +51,16 @@ and switching without replacing an input element. The selectors display
 English, 中文 and 老程. The stored Simplified Chinese ID remains `zh-Hans`.
 Check that `/?lang=zh`, `/?lang=zh-Hans` and `/?lang=laocheng` override a saved English
 choice for one visit. Reload the cleaned URL to recover the saved choice.
+In Settings, check the prompt to save a linked language, including when
+browser detection would select it. An explicit saved choice of the same
+language needs no prompt. A failed write should show the storage warning.
 Verify the Guide anchor, shared replay fragment, public return page and
 copied links. Developer entries should ignore the parameter.
+
+For replay boundaries, start on the timeline and use Tab and Enter
+without refocusing the buttons between steps. Check both ends and
+autoplay, then click a button after tabbing to it. Only a disabled
+keyboard target should return focus to the timeline.
 
 After Chinese copy or font changes, run
 `uv run --script scripts/build_chinese_fonts.py --check` in `gomoku-web`.

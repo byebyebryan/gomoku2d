@@ -114,6 +114,9 @@ the preference. Empty, unknown and repeated values are ignored.
 Replacing the current history entry preserves its state, other query
 parameters and fragment, including `#g2r1=…`. Internal navigation and
 generated replay and profile links do not propagate the parameter.
+Settings reads the preference when it opens with a link override. It can
+then skip the prompt if the linked language is already saved. A failed save
+replaces the link prompt with the existing storage warning.
 
 [The registry](../../../gomoku-web/src/i18n/languages.ts) defines the
 selectable packs. The English and 中文 options keep the stable IDs `en`

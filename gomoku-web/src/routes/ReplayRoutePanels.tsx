@@ -172,6 +172,18 @@ export function ReplayPlaybackPanel({
   useLayoutEffect(() => {
     if (beat === "reply") exampleLine.current?.scrollIntoView?.({ block: "nearest" });
   }, [beat]);
+  const timeline = useRef<HTMLInputElement>(null);
+  const controls = useRef<HTMLDivElement>(null);
+  // Clicking the same button after tabbing to it can leave :focus-visible
+  // set, even when the click starts autoplay and the last step comes later.
+  const pointerClick = useRef(false);
+  useLayoutEffect(() => {
+    // Before the browser blurs a newly disabled key target, move focus to
+    // the slider. Holding Enter must not trigger a step in the other direction.
+    if (!pointerClick.current && controls.current?.querySelector("button:disabled:focus-visible")) {
+      timeline.current?.focus();
+    }
+  }, [frame.moveIndex]);
   const playable = canResumeReplay(frame, replayFloor);
   const firstPosition = firstPlayableReplayPosition(replayFloor);
   const hint = firstPosition >= match.move_count
@@ -214,6 +226,7 @@ export function ReplayPlaybackPanel({
             ) : null}
           </div>
           <input
+            ref={timeline}
             aria-label={t.timeline}
             aria-valuetext={t.timelineValue(frame.moveIndex, match.move_count)}
             className={styles.timelineInput}
@@ -230,7 +243,13 @@ export function ReplayPlaybackPanel({
         </div>
       </div>
 
-      <div className={styles.controlsRow} data-testid="replay-step-controls">
+      <div
+        ref={controls}
+        className={styles.controlsRow}
+        data-testid="replay-step-controls"
+        onFocus={() => { pointerClick.current = false; }}
+        onClickCapture={(event) => { pointerClick.current = event.detail > 0; }}
+      >
         <button
           aria-label={t.prev2}
           disabled={frame.moveIndex === 0}

@@ -59,8 +59,14 @@ describe("opt-in language packs", () => {
   it("can open a registered variant by URL without saving its ID or its base", () => {
     localStorage.setItem(LANGUAGE_KEY, "en");
     history.replaceState(null, "", "/?lang=test_copy");
-    render(<LanguageProvider player initialLanguage={takeLanguageFromUrl()}><Probe /></LanguageProvider>);
+    render(
+      <LanguageProvider player initialLanguage={takeLanguageFromUrl()}>
+        <Probe />
+        <LanguagePicker variant="settings" />
+      </LanguageProvider>,
+    );
     expect(screen.getByRole("combobox")).toHaveValue("test_copy");
+    expect(screen.getByRole("button", { name: "测试语" })).toHaveAccessibleDescription(/再选一次「测试语」/);
     expect(screen.getByRole("status")).toHaveTextContent("试读");
     expect(document.documentElement.lang).toBe("zh-Hans");
     expect(localStorage.getItem(LANGUAGE_KEY)).toBe("en");
@@ -83,7 +89,7 @@ describe("opt-in language packs", () => {
     expect(screen.getByRole("status")).toHaveTextContent("首页 · 标题 · 说明 · 27 手 · 甲 · 乙");
 
     fireEvent.change(picker, { target: { value: "test_copy" } });
-    expect(readLanguage()).toEqual({ id: "test_copy", automatic: false, temporary: false });
+    expect(readLanguage()).toEqual({ id: "test_copy", automatic: false, source: "preference" });
     expect(screen.getByRole("status")).toHaveTextContent("首页 · 试读 · 说明 · 手数 27 · 丙");
     expect(document.documentElement.lang).toBe("zh-Hans");
     expect(screen.getByLabelText("zh-Hans")).toBe(input);
@@ -110,7 +116,7 @@ describe("opt-in language packs", () => {
     expect(screen.getByRole("button", { name: "测试语", pressed: true })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "跟随浏览器" }));
     expect(localStorage.getItem(LANGUAGE_KEY)).toBeNull();
-    expect(readLanguage()).toEqual({ id: "zh-Hans", automatic: true, temporary: false });
+    expect(readLanguage()).toEqual({ id: "zh-Hans", automatic: true, source: "preference" });
     expect(screen.getByRole("button", { name: "测试语", pressed: false })).toBeInTheDocument();
   });
 });

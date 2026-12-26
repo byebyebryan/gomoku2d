@@ -49,6 +49,28 @@ test("choosing a language after following a link takes precedence, including bro
   expect(await saved()).toBeNull();
 });
 
+test("Settings distinguishes a one-visit language from a saved choice", async ({ page }) => {
+  await page.goto("/");
+  await button(page, "English").click();
+  await page.goto("/?lang=laocheng");
+  await link(page, "设置").click();
+  const note = page.getByText(/再选一次「老程」/);
+  await expect(note).toBeVisible();
+  await expect(button(page, "老程")).toHaveAccessibleDescription(/再选一次「老程」/);
+  expect(await page.evaluate((key) => localStorage.getItem(key), preference)).toBe("en");
+  await page.reload();
+  await expect(button(page, "English")).toHaveAttribute("aria-pressed", "true");
+
+  await page.goto("/settings/?lang=laocheng");
+  await button(page, "老程").click();
+  await expect(note).toHaveCount(0);
+  await page.reload();
+  await expect(button(page, "老程")).toHaveAttribute("aria-pressed", "true");
+  await page.goto("/settings/?lang=laocheng");
+  await expect(button(page, "老程")).toHaveAttribute("aria-pressed", "true");
+  await expect(note).toHaveCount(0);
+});
+
 test("a developer entry leaves its language query alone", async ({ page }) => {
   await page.goto("/dev/?lang=zh");
   await expect(page.getByRole("heading", { name: "Inside Gomoku2D", exact: true })).toBeVisible();

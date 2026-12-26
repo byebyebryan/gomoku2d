@@ -106,6 +106,11 @@ explains winning moves, red explains immediate threats, pink explains imminent
 threats, and purple explains counter-threats. Forbidden move overlays are
 rule-legality feedback and remain always on.
 
+In the accessible grid, name the opponent who can win at each red point
+and on the corresponding evidence stones. The player may be able to win
+first. A red point can also be forbidden to Black, so keep the independent
+forbidden label and avoid instructing the player to block there.
+
 Forbidden cells are not active threats for Black. If a raw Black shape looks
 dangerous but the required continuation is forbidden by Renju, the live board
 should render the forbidden state, not a green/red "play here" warning. If a

@@ -28,6 +28,7 @@ export function Board(props: BoardProps) {
   const model = props.model;
   const interactive = model.interaction.kind === "play" && model.interaction.interactive;
   const sideToMove = model.position.currentPlayer === 1 ? t.black : t.white;
+  const opponent = model.position.currentPlayer === 1 ? t.white : t.black;
   const positionStatus = model.position.status === "playing"
     ? props.botThinking ? t.thinking(sideToMove) : t.turn(sideToMove)
     : t[model.position.status];
@@ -160,7 +161,7 @@ export function Board(props: BoardProps) {
                     const placeable = interactive && stone === null && !forbidden;
                     const annotations = model.overlays
                       .filter((overlay) => overlay.cell.row === rowIndex && overlay.cell.col === colIndex)
-                      .map((overlay) => overlayDescription(overlay, t, { forbidden, occupied: stone !== null }))
+                      .map((overlay) => overlayDescription(overlay, t, { opponent, occupied: stone !== null }))
                       .filter(Boolean);
                     return (
                       <button
@@ -218,7 +219,7 @@ function cellNotation(row: number, col: number): string {
 function overlayDescription(
   overlay: BoardOverlay,
   t: typeof board.en,
-  { forbidden, occupied }: { forbidden: boolean; occupied: boolean },
+  { opponent, occupied }: { opponent: string; occupied: boolean },
 ): string {
   if (overlay.kind === "analysis") {
     if (overlay.marker) return t[overlay.marker];
@@ -229,8 +230,11 @@ function overlayDescription(
       : t[role];
     return occupied ? t.evidence(label) : label;
   }
-  if (forbidden && overlay.kind === "hint" && overlay.role === "immediateThreat") return t.forbiddenBlock;
   if (overlay.kind === "hint" || overlay.kind === "evidence") {
+    // A threat can coexist with a win for the player to move or a forbidden block.
+    if (overlay.role === "immediateThreat") {
+      return overlay.kind === "hint" ? t.canWin(opponent) : t.threatEvidence(opponent);
+    }
     const label = t[overlay.role];
     return overlay.kind === "evidence" ? t.evidence(label) : label;
   }

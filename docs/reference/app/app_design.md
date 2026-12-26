@@ -139,15 +139,19 @@ the latest Home line. Resuming a game keeps its original opening.
 In the finished Guide example, step back one move and forward one move
 to read the second line beside the playback controls. Both lines share
 the same space so the buttons stay put. Controls that cannot move at a
-replay boundary are disabled. Seeking, autoplay and practice from a
-replay leave the reply out.
+replay boundary are disabled. When a button with keyboard focus becomes
+disabled, return focus to the timeline. Leave pointer use and focus on
+other controls alone. Seeking, autoplay and practice from a replay leave
+the reply out.
 
 A player link can explicitly request a language for one visit. For
 example, `/guide/?lang=zh#examples` opens the examples in Chinese even
 if the reader usually plays in English. The language stays active while
-navigating in the app. Choosing a language or **Use browser language**
-takes effect immediately and updates the preference as usual. Reloading
-the cleaned address uses the saved choice or browser preferences.
+navigating in the app. Unless that language is already explicitly saved,
+Settings explains how to keep it by selecting it again. Choosing a
+language or **Use browser language** takes effect immediately and updates
+the preference as usual. Reloading the cleaned address uses the saved
+choice or browser preferences.
 
 With no valid override, walk the browser's language list in order. Choose
 English for English, Simplified Chinese for explicit Hans or scriptless
