@@ -368,21 +368,36 @@ async function seedProfileWin(page: Page) {
   });
 }
 
-for (const lang of ["en", "zh"]) {
+for (const lang of ["en", "zh", "laocheng"]) {
   test(`short desktop profile opens a game and restores focus at 200% text (${lang})`, async ({ page }) => {
     await page.setViewportSize({ width: 1366, height: 480 });
     await page.goto("/");
     await seedProfileWin(page);
-    await page.goto(`/profile/?lang=${lang}`);
-    await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
-    const inspect = page.getByRole("button", { name: lang === "zh" ? /^复盘，/ : /^Inspect game / });
-    await expect(inspect).toBeVisible();
-    await page.evaluate(() => document.fonts.ready);
-    await inspect.scrollIntoViewIfNeeded();
+
+    // WebKit can finish checking the account after the guest has scrolled.
+    // Hold the optional sign-in script until the local replay is in view.
+    let resume!: () => void;
+    const paused = new Promise<void>((resolve) => { resume = resolve; });
+    await page.route("https://apis.google.com/js/api.js*", async (route) => {
+      await paused;
+      await route.abort();
+    });
+    const inspect = page.getByRole("button", { name: lang === "en" ? /^Inspect game / : /^复盘，/ });
+    try {
+      await page.goto(`/profile/?lang=${lang}`, { waitUntil: "domcontentloaded" });
+      await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+      await expect(inspect).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      await inspect.scrollIntoViewIfNeeded();
+      await expect(inspect).toBeInViewport({ ratio: 0.99 });
+    } finally {
+      resume();
+    }
+    await expect(page.getByRole("button", { name: lang === "en" ? "Sign in" : "登录", exact: true })).toBeVisible();
     await expect(inspect).toBeInViewport({ ratio: 0.99 });
     await inspect.click();
     await expect(page.getByTestId("replay-move-count")).toHaveText(/9 \/ 9$/);
-    await page.getByRole("link", { name: lang === "zh" ? "我的对局" : "My games", exact: true }).click();
+    await page.getByRole("link", { name: lang === "en" ? "My games" : "我的对局", exact: true }).click();
     await expect(inspect).toBeFocused();
     await expect(inspect).toBeInViewport({ ratio: 0.99 });
     await inspect.press("Enter");

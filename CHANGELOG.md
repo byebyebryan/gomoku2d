@@ -36,6 +36,8 @@ their own section.
   steps that cannot move and automatic playback at the end of a game.
   If the button you used with the keyboard becomes disabled, focus returns
   to the timeline.
+- Keep a scrolled game in view when account checks finish and totals
+  appear in My games, including in short windows with enlarged text.
 - When you can win in one move, show the winning points and leave out
   lower-priority defenses. Board accessibility labels say where your
   opponent can win, even when you can win first. Recalculate
