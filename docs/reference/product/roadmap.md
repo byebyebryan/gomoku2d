@@ -26,7 +26,7 @@ revised the player instructions. A language link now opens a game or
 example in English or Chinese without changing the saved preference.
 
 The [language registry](../app/architecture.md#adding-a-language-pack)
-supports full translations and opt-in variants. The `0.8.2` candidate adds
+supports full translations and opt-in variants. Version `0.8.2` adds
 **老程** (`laocheng`, 《老程的五子棋》). It inherits Simplified Chinese
 and adds its own title, a short story on Home, a reply to the first undo
 and a pair of lines in the first Guide example. A notebook theme remains

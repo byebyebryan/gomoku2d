@@ -12,6 +12,17 @@ their own section.
 
 ## [Unreleased]
 
+## [0.8.2] - 2026-12-25
+
+**Theme: 老程的五子棋**
+
+这个五子棋本来是不能悔棋的。
+
+打开[老程的五子棋](https://gomoku2d.byebyebryan.com/?lang=laocheng)，
+下一手，等电脑下完，试试「悔棋」。
+也可以去看[例局](https://gomoku2d.byebyebryan.com/guide/?lang=laocheng#examples)，
+选「白棋怎么赢？」，退一手，再进一手。
+
 ### Web
 
 - Choose 老程 on Home or in Settings for 《老程的五子棋》, or open
@@ -1566,7 +1577,8 @@ together in one canvas-driven surface. That lesson drove the `v0.2.1` rewrite.
   concerns blurred together.
 - Expressive UI language, but not scalable beyond one canvas.
 
-[Unreleased]: https://github.com/byebyebryan/gomoku2d/compare/v0.8.1...HEAD
+[Unreleased]: https://github.com/byebyebryan/gomoku2d/compare/v0.8.2...HEAD
+[0.8.2]: https://github.com/byebyebryan/gomoku2d/compare/v0.8.1...v0.8.2
 [0.8.1]: https://github.com/byebyebryan/gomoku2d/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/byebyebryan/gomoku2d/compare/v0.7.2...v0.8.0
 [0.7.2]: https://github.com/byebyebryan/gomoku2d/compare/v0.7.1...v0.7.2

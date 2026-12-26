@@ -9,6 +9,8 @@ point and try a different move.
 
 [用中文下五子棋](https://gomoku2d.byebyebryan.com/?lang=zh) · 还是小时候那盘棋。
 
+[老程的五子棋](https://gomoku2d.byebyebryan.com/?lang=laocheng) · 这个五子棋本来是不能悔棋的。
+
 [Rules](https://gomoku2d.byebyebryan.com/rules/) ·
 [Guide](https://gomoku2d.byebyebryan.com/guide/) ·
 [Docs](docs/README.md)
@@ -24,7 +26,7 @@ clip and [project status](#project-status) for the current release.
 
 ## Play
 
-- Play in English or 中文 (Simplified Chinese). Choose on Home or in Settings.
+- Choose English, 中文 (Simplified Chinese) or 老程 on Home or in Settings.
 - Choose an Easy, Normal or Hard bot.
 - Play Freestyle or Renju. In Renju, the game checks for forbidden moves.
 - Tune bot depth, width, scoring, and proof options through advanced settings.
@@ -42,9 +44,9 @@ The game removes `lang` from the address and keeps that language as you
 play. Reload to return to your usual preference. To save a choice, use
 Home or Settings. The Chinese link also accepts `?lang=zh-Hans`.
 
-Choose **老程** on Home or in Settings for **老程的五子棋**. You can also
-open `/?lang=laocheng` for one visit. In the first Guide example, step
-back one move and forward again to read 老程’s reply.
+**老程** gives the game a Chinese storyteller. Open
+[老程的五子棋](https://gomoku2d.byebyebryan.com/?lang=laocheng) for one
+visit. Try undoing your first move, or open 关于这个五子棋 on Home.
 
 ## Analyze
 
@@ -139,19 +141,16 @@ lists checks by area.
 
 ## Project status
 
-`v0.8.1` is live. Try
+`v0.8.2` adds 老程 and makes immediate wins easier to spot. Try
 [Find White’s winning move](https://gomoku2d.byebyebryan.com/guide/?lang=en#examples).
 Step back to move 27 and switch languages. You can keep playing from that
 position or share it with someone who prefers another language.
 
-打开[中文例局](https://gomoku2d.byebyebryan.com/guide/?lang=zh#examples)，
-选「白棋怎么赢？」，再退一手。轮到白棋了，你会下在哪儿？
-
-The [release record](docs/archive/v0_8_1_release.md) covers deployment,
-browser checks and remaining acceptance limits.
+打开[老程的例局](https://gomoku2d.byebyebryan.com/guide/?lang=laocheng#examples)，
+选「白棋怎么赢？」，退一手，再进一手。看看老程怎么说。
 
 [Published releases](https://github.com/byebyebryan/gomoku2d/releases/latest) ·
-[v0.8.1 changelog](CHANGELOG.md#081---2026-12-21) ·
+[v0.8.2 changelog](CHANGELOG.md#082---2026-12-25) ·
 [Roadmap](docs/reference/product/roadmap.md)
 
 ## Project references
