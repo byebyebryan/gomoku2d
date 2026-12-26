@@ -7,11 +7,13 @@ records, and evidence used by the Dev site.
 
 ## Current Status
 
-`v0.8.1` adds Chinese pixel lettering and a choice of language when you
-open a link. Try the same example in
+`v0.8.2` adds [老程的五子棋](https://gomoku2d.byebyebryan.com/?lang=laocheng).
+The board now highlights immediate wins before lower-priority defenses.
+Open the same example in
+[老程](https://gomoku2d.byebyebryan.com/guide/?lang=laocheng#examples),
 [中文](https://gomoku2d.byebyebryan.com/guide/?lang=zh#examples) or
 [English](https://gomoku2d.byebyebryan.com/guide/?lang=en#examples).
-The [release record](archive/v0_8_1_release.md) covers replay compatibility,
+The [release record](archive/v0_8_2_release.md) covers replay compatibility,
 production checks and recovery. The
 [language pack guide](reference/app/architecture.md#adding-a-language-pack)
 explains how to add another language.

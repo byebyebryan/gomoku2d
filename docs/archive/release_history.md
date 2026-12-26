@@ -174,3 +174,10 @@ A language in the URL applies to one visit. Copied replay links still
 open in the recipient’s language. The update also kept board input
 aligned through font changes and restored access to game records in
 short windows with large text. [Release record](v0_8_1_release.md)
+
+`v0.8.2` added 老程 as a choice alongside 中文 and English. His story on
+Home continues when the player undoes an opening move or steps through
+the first example. Board hints and replay analysis now put a win in one
+move ahead of lower-priority defenses. The timeline regains keyboard
+focus when a step reaches the end of the replay.
+[Release record](v0_8_2_release.md)

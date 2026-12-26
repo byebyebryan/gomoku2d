@@ -141,7 +141,8 @@ lists checks by area.
 
 ## Project status
 
-`v0.8.2` adds 老程 and makes immediate wins easier to spot. Try
+`v0.8.2` is live. Choose 老程 for a story on Home and a reply when you undo
+your opening move. Try
 [Find White’s winning move](https://gomoku2d.byebyebryan.com/guide/?lang=en#examples).
 Step back to move 27 and switch languages. You can keep playing from that
 position or share it with someone who prefers another language.
@@ -150,6 +151,7 @@ position or share it with someone who prefers another language.
 选「白棋怎么赢？」，退一手，再进一手。看看老程怎么说。
 
 [Published releases](https://github.com/byebyebryan/gomoku2d/releases/latest) ·
+[Release record](docs/archive/v0_8_2_release.md) ·
 [v0.8.2 changelog](CHANGELOG.md#082---2026-12-25) ·
 [Roadmap](docs/reference/product/roadmap.md)
 

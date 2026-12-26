@@ -6,9 +6,9 @@ behavior live in the reference contracts; completed work lives in
 
 ## Current Status
 
-`v0.8.1` was published on December 21, 2026. The
-[release record](../../archive/v0_8_1_release.md) covers the Chinese
-presentation, browser checks, replay compatibility and remaining
+`v0.8.2` was published on December 25, 2026. The
+[release record](../../archive/v0_8_2_release.md) covers 老程的五子棋,
+winning moves, replay compatibility, production checks and remaining
 account, device and accessibility limits.
 
 ## `0.8` Languages
@@ -26,7 +26,7 @@ revised the player instructions. A language link now opens a game or
 example in English or Chinese without changing the saved preference.
 
 The [language registry](../app/architecture.md#adding-a-language-pack)
-supports full translations and opt-in variants. Version `0.8.2` adds
+supports full translations and opt-in variants. [0.8.2](../../archive/v0_8_2_release.md) added
 **老程** (`laocheng`, 《老程的五子棋》). It inherits Simplified Chinese
 and adds its own title, a short story on Home, a reply to the first undo
 and a pair of lines in the first Guide example. A notebook theme remains
