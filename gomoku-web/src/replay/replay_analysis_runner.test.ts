@@ -34,8 +34,10 @@ class FakeWorker extends EventTarget {
     this.dispatchEvent(new MessageEvent("message", { data: message }));
   }
 
-  emitError(message: string): void {
-    this.dispatchEvent(new ErrorEvent("error", { message }));
+  emitError(message: string): ErrorEvent {
+    const event = new ErrorEvent("error", { message, cancelable: true });
+    this.dispatchEvent(event);
+    return event;
   }
 }
 
@@ -72,6 +74,40 @@ function createRunner(fakeWorker: FakeWorker): ReplayAnalysisRunner {
 }
 
 describe("ReplayAnalysisRunner", () => {
+  it("reports a handled startup failure once and can start a fresh worker", () => {
+    const workers: FakeWorker[] = [];
+    const runner = new ReplayAnalysisRunner(() => {
+      const worker = new FakeWorker();
+      workers.push(worker);
+      return worker as unknown as Worker;
+    });
+    const onError = vi.fn();
+    runner.analyze(localMatch(), { onError });
+    const event = workers[0].emitError("Load failed");
+    expect(onError).toHaveBeenCalledExactlyOnceWith(new Error("Load failed"));
+    expect(event.defaultPrevented).toBe(true);
+    expect(workers[0].terminated).toBe(true);
+
+    const id = runner.analyze(localMatch());
+    workers[1].emit({ type: "ready" });
+    expect(workers[1].messages).toMatchObject([{ requestId: id }]);
+    expect(workers[0].emitError("stale").defaultPrevented).toBe(false);
+    expect(onError).toHaveBeenCalledOnce();
+  });
+
+  it("leaves unhandled startup errors and runtime exceptions visible to the browser", () => {
+    const unobserved = new FakeWorker();
+    createRunner(unobserved).analyze(localMatch());
+    expect(unobserved.emitError("Load failed").defaultPrevented).toBe(false);
+
+    const running = new FakeWorker();
+    const onError = vi.fn();
+    createRunner(running).analyze(localMatch(), { onError });
+    running.emit({ type: "ready" });
+    expect(running.emitError("crash").defaultPrevented).toBe(false);
+    expect(onError).toHaveBeenCalledExactlyOnceWith(new Error("crash"));
+  });
+
   it.each(["complete", "error"] as const)("keeps an analysis started inside a %s callback active", (eventType) => {
     const workers: FakeWorker[] = [];
     const runner = new ReplayAnalysisRunner(() => {

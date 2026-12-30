@@ -33,6 +33,30 @@ test("reduced motion keeps replay cues visible and still, including a live prefe
   await expect.poll(async () => (await canvas.screenshot()).equals(still)).toBe(false);
 });
 
+test("a replay worker startup failure is shown once and a reload restores analysis", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto("/");
+  await seedLocalSavedMatch(page, {
+    id: "worker-startup", displayName: "Guest", moves: winningMoves,
+    preferredVariant: "freestyle", variant: "freestyle", status: "black_won", savedAt: "2026-10-15T00:00:00Z",
+  });
+  const worker = "**/assets/replay_analysis_worker-*.js";
+  await page.route(worker, (route) => route.fulfill({
+    contentType: "text/javascript",
+    body: 'throw new TypeError("Load failed");',
+  }));
+  await page.goto("/replay/worker-startup");
+  await expect(page.getByText("Analysis failed", { exact: true })).toBeVisible();
+  await expect(page.getByTestId("replay-move-count")).toHaveText("Move 9 / 9");
+  await page.unroute(worker);
+  await page.reload();
+  await expect(page.getByTestId("replay-move-count")).toHaveText("Move 9 / 9");
+  await expect(page.getByTestId("replay-analysis-detail")).toHaveText("Open four");
+  await expect(page.getByTestId("replay-analysis-status")).toHaveText("Black wins");
+  expect(errors).toEqual([]);
+});
+
 test("a failed player session download recovers on reload", async ({ page }) => {
   // A failed modulepreload can poison WebKit's cache across reloads.
   const session = "**/assets/player-session-*.js";

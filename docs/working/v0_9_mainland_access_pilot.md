@@ -194,10 +194,16 @@ origin. It does not exercise a production DNS switch.
 ### Local 0.9.0 build
 
 The local 0.9.0 build has 619 files. Its tree digest is
-`4cc28e696ed06e25345d88e74a8933820a35a413236bd205c3f8093620154cd8`.
+`d442c80d34f489b307f2853fa5b485713bac5113574f3e0a9689ca8b7807239d`.
 The Shanghai measurements above belong to the earlier preview. When a
 tag is published, compare the actual Pages artifact before promotion.
 
+- In a local comparison, a test paused the full Firebase SDK download
+  in each production bundle. After eight seconds 0.8.2 was still waiting
+  for Play in Chromium, Firefox and WebKit. It completed a turn once the
+  download resumed. In all three engines 0.9.0 completed the turn while
+  the download was still paused. This isolates the startup dependency.
+  It does not predict mainland load times.
 - The [popup test](../../gomoku-web/cloudtests/popup.spec.ts) exercises
   the public sign-in policy with Firebase emulators. In Chromium, Firefox
   and WebKit a touch-enabled session signed in and saved a replay.
@@ -220,6 +226,14 @@ tag is published, compare the actual Pages artifact before promotion.
   a fresh context. The upgrade retains 49 older files and the rollback
   retains 41 newer ones. These checks cover package contents and routing.
   Publishing still requires [live verification](../../scripts/edge/README.md#publish-production).
+- All three engines reloaded a private replay through the Worker's 404
+  fallback, finished a branch and kept both games in My games. WebKit
+  had also reported a cancelled Wasm download as an uncaught exception
+  during three immediate reloads. The replay now handles startup errors
+  once. Three immediate reloads and three deliberate cancellations passed
+  without an uncaught exception. The [browser test](../../gomoku-web/playtests/reconciliation.spec.ts)
+  also checks that a genuine startup failure displays “Analysis failed”
+  and reloading restores the analysis at the same move.
 
 ## Results from December 27
 

@@ -29,6 +29,9 @@ bot and keep a replay in your browser while the game checks your account.
   account from **Saved replays**.
 - Load the opening fonts earlier and group related files to reduce
   round trips on long-distance connections.
+- Handle an interrupted analysis download inside the replay. If analysis
+  cannot start, the replay still shows the moves and result. Reload to
+  try again.
 
 ### Hosting
 

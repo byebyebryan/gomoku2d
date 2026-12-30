@@ -62,9 +62,7 @@ export class ReplayAnalysisRunner {
   private createWorker(): ReadyQueueWorker<ReplayAnalysisWorkerRequest, ReplayAnalysisWorkerResponse> {
     return new ReadyQueueWorker({
       factory: this.workerFactory,
-      onError: (error) => {
-        this.handleWorkerError(new Error(error.message || "replay analysis worker failed"));
-      },
+      onError: (error) => this.handleWorkerError(error),
       onMessage: (message) => this.handleWorkerMessage(message),
     });
   }
@@ -88,11 +86,13 @@ export class ReplayAnalysisRunner {
     }
   }
 
-  private handleWorkerError(error: Error): void {
+  private handleWorkerError(error: Error): boolean {
     const callbacks = this.activeCallbacks;
     this.activeRequestId = null;
     this.activeCallbacks = null;
-    callbacks?.onError?.(error);
+    if (!callbacks?.onError) return false;
+    callbacks.onError(error);
+    return true;
   }
 
   private handleWorkerMessage(message: ReplayAnalysisWorkerResponse): void {

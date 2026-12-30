@@ -3,7 +3,8 @@ export type WorkerFactory = () => Worker;
 export interface ReadyQueueWorkerOptions<TResponse extends { type: string }> {
   factory: WorkerFactory;
   isReadyMessage?: (message: TResponse) => boolean;
-  onError: (error: Error) => void;
+  // Return true when the caller has surfaced a startup failure to the user.
+  onError: (error: Error) => boolean | void;
   onMessage: (message: TResponse) => void;
 }
 
@@ -66,11 +67,15 @@ export class ReadyQueueWorker<TRequest, TResponse extends { type: string }> {
         return;
       }
 
+      const wasReady = this.workerReady;
       worker.terminate();
       this.worker = null;
       this.workerReady = false;
       this.outgoing = [];
-      this.options.onError(new Error(event.message || "worker failed"));
+      const handled = this.options.onError(new Error(event.message || "worker failed"));
+      // A cancelled Wasm download can also surface as an uncaught page
+      // exception on reload. Runtime faults still reach the browser.
+      if (!wasReady && handled === true) event.preventDefault();
     });
     return worker;
   }
