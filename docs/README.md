@@ -7,6 +7,11 @@ records, and evidence used by the Dev site.
 
 ## Current Status
 
+The [0.9.0 access work](reference/product/roadmap.md#090-mainland-access)
+moved the released game to Cloudflare. GitHub Pages remains the fallback.
+The [startup candidate](working/v0_9_mainland_access_pilot.md#local-090-build)
+lets guests play and save replays while their account loads.
+
 `v0.8.2` adds [老程的五子棋](https://gomoku2d.byebyebryan.com/?lang=laocheng).
 The board now highlights immediate wins before lower-priority defenses.
 Open the same example in

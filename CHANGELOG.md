@@ -12,6 +12,33 @@ their own section.
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-30
+
+**Theme: Play while your account connects**
+
+Open the [game](https://gomoku2d.byebyebryan.com/) or a shared replay
+even when Google services are slow to respond. You can play against the
+bot and keep a replay in your browser while the game checks your account.
+
+### Web
+
+- Start the board and local replay library without waiting for Firebase.
+  The game requests Google's sign-in helper when you choose **Sign in**.
+- Choose **Save in this browser** while your account loads. That copy
+  stays in the guest library. Once signed in, you can copy it to your
+  account from **Saved replays**.
+- Load the opening fonts earlier and group related files to reduce
+  round trips on long-distance connections.
+
+### Hosting
+
+- Moved the frontend from GitHub Pages to Cloudflare worldwide to improve
+  access from mainland China. Your game address, saved games, replay links
+  and Firebase account stay the same.
+- Keep GitHub Pages as a fallback. During an upgrade or rollback, the
+  Cloudflare package includes files that tabs opened on the previous
+  version may still need.
+
 ## [0.8.2] - 2026-12-25
 
 **Theme: 老程的五子棋**
@@ -1579,7 +1606,8 @@ together in one canvas-driven surface. That lesson drove the `v0.2.1` rewrite.
   concerns blurred together.
 - Expressive UI language, but not scalable beyond one canvas.
 
-[Unreleased]: https://github.com/byebyebryan/gomoku2d/compare/v0.8.2...HEAD
+[Unreleased]: https://github.com/byebyebryan/gomoku2d/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/byebyebryan/gomoku2d/compare/v0.8.2...v0.9.0
 [0.8.2]: https://github.com/byebyebryan/gomoku2d/compare/v0.8.1...v0.8.2
 [0.8.1]: https://github.com/byebyebryan/gomoku2d/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/byebyebryan/gomoku2d/compare/v0.7.2...v0.8.0

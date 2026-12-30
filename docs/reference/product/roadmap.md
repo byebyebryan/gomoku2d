@@ -11,6 +11,27 @@ behavior live in the reference contracts; completed work lives in
 winning moves, replay compatibility, production checks and remaining
 account, device and accessibility limits.
 
+## `0.9.0` Mainland access
+
+This release is in progress. The goal is to make it easier to reach the
+game from mainland China and start playing while account services load.
+
+- **Frontend migration — live.** On December 30 we moved the existing
+  0.8.2 files to Cloudflare Workers Static Assets worldwide. The game URL,
+  local saves and shared links stayed the same. GitHub Pages remains the
+  [verified fallback](../../../scripts/edge/README.md#recover-production).
+- **Guest startup — in preview.** Guests can play, open a shared replay
+  and save locally while Firebase is slow or unavailable. The
+  [local 0.9.0 build](../../working/v0_9_mainland_access_pilot.md#local-090-build)
+  passed browser rollback and emulated session checks. Real Google
+  sign-in, reload, sync and sign-out remain open for the
+  [release decision](../ops/release.md#release-prep).
+
+Google sign-in and Firestore stay on Firebase. The
+[access pilot](../../working/v0_9_mainland_access_pilot.md) closed the
+Tencent hosting and backend experiments for this use case. No data
+migration is planned.
+
 ## `0.8` Languages
 
 Players can switch during a replay, keep an unfinished draft and send
