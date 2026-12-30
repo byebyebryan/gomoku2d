@@ -122,6 +122,7 @@ Release ${TAG} prepared locally.
   Push:    git push origin main && git push origin ${TAG}
 
 Pushing main updates the release commit without publishing the site. Pushing
-the tag fires the GitHub Release, Pages deploy, and Firestore rules deploy
-workflows.
+the tag starts the GitHub Release, Pages fallback, and Firestore workflows.
+After verifying them, publish the same Pages artifact to Cloudflare and
+check the public game using scripts/edge/README.md.
 EOF

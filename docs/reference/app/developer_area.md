@@ -251,8 +251,9 @@ fresh locked dependency installation or a production release.
 
 Publish only that prepared export with the shared report publisher for private
 review. Adding a record to the public catalog remains a deliberate source change
-and goes through the normal release process. Ordinary Pages publishing uses the
-same repo/package/artifact and custom domain; no new host or credentials.
+and goes through the [game release process](../ops/release.md#public-host).
+The Dev site ships in the same artifact as the game on Cloudflare and in the
+GitHub Pages fallback.
 Use the shared report host's browser URL across viewing machines. A static
 review does not need a per-project preview port or per-device SSH forwarding.
 

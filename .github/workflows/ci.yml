@@ -60,6 +60,11 @@ jobs:
       - name: Release validation fixtures
         run: node --test scripts/tests/release_validation.test.mjs
 
+      - name: Static release and rollback tests
+        run: |
+          python3 -IB -m unittest discover -s scripts/edge
+          node --test scripts/edge/worker.test.mjs
+
       - name: Install wasm-pack
         run: |
           bash scripts/install-ci-wasm-pack.sh "$RUNNER_TEMP/gomoku-bin"

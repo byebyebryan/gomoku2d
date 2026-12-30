@@ -188,9 +188,11 @@ event endpoint before loading the first page.
 Release and local-preview details live in
 [`../docs/reference/ops/release.md`](../docs/reference/ops/release.md).
 
-Production deploys to GitHub Pages when a `v*` tag is pushed. Normal commits to
-`main` run CI but do not publish the site. The deploy workflow builds wasm,
-sets `GOMOKU_BASE_PATH=/` for the custom domain, and publishes `dist/`.
+Cloudflare Workers Static Assets serves the public game. A `v*` tag builds
+Wasm, sets `GOMOKU_BASE_PATH=/` and publishes `dist/` to GitHub Pages as the
+fallback. After verifying that deployment, [publish the same artifact to
+Cloudflare](../scripts/edge/README.md#publish-production). Normal commits to
+`main` run CI and leave both sites unchanged.
 
 ## Reference Docs
 

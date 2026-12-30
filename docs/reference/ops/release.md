@@ -14,8 +14,16 @@ Canonical URL:
 https://gomoku2d.byebyebryan.com/
 ```
 
-GitHub Pages serves the custom domain root. Production builds use
-`GOMOKU_BASE_PATH=/`.
+Cloudflare Workers Static Assets serves the root worldwide through
+`gomoku2d-web`. Production builds use `GOMOKU_BASE_PATH=/`. Firebase
+still handles optional accounts. The [hosting decision](../../working/v0_9_mainland_access_pilot.md)
+applies to Gomoku2D alone.
+
+GitHub Pages is the fallback. The tag workflow publishes there. **The
+public Worker has a separate publish step.** Follow the
+[Cloudflare procedure](../../../scripts/edge/README.md#publish-production)
+with the same Pages artifact. A green Pages run alone leaves the previous
+version live on Cloudflare.
 
 ## Local Preview
 
@@ -120,21 +128,27 @@ independently. Each tag-triggered workflow runs the shared package/tag/changelog
 validator before creating the Release, building the Pages artifact, or
 authenticating to Google Cloud. The version is matched exactly, including any
 SemVer prerelease identifier or build metadata. The exact-SHA CI check above
-remains a pre-tag operator gate. Wait for all three workflows to succeed before
-treating publication as complete.
-After deployment, verify the public URL with the applicable browser journeys and
-read-only checks; record any remaining manual acceptance deferrals.
+remains a pre-tag operator gate. Wait for all three workflows to succeed.
+Download the Pages artifact for that SHA and attempt. Verify the fallback
+directly, publish those bytes to Cloudflare and verify the public URL
+against the package. Run the applicable browser journeys and record any
+remaining manual acceptance deferrals.
 
 ## Recovery
 
-A code push is not deployment. Record the Pages deployment run/tag/SHA and the
-Firestore workflow's previous/current ruleset IDs at release time. After a
+A code push is not deployment. Record the Pages deployment run/tag/SHA,
+the Cloudflare artifact digest and active and fallback Worker versions,
+and the Firestore workflow's previous/current ruleset IDs at release time. After a
 release, verify Home, direct public routes, and a fresh local finish/replay/branch
 against the public origin. Record an account-level cloud round trip separately
 when performed; otherwise retain its explicit acceptance deferral.
 
-For a web regression, dispatch the Pages workflow at the previously accepted
-tag/ref and verify its deployment/SHA and public behavior. A manual dispatch
+For a web regression, [restore the Worker](../../../scripts/edge/README.md#recover-production)
+and check it against the accepted package. For a routing problem, verify
+the Pages origin and its certificate before restoring the DNS-only CNAME.
+If the fallback itself needs a previous build, dispatch the Pages workflow
+at the previously accepted tag/ref and verify its deployment/SHA and bytes
+directly at the origin. A manual dispatch
 at a tag runs the shared release validator before building. To use the current
 Pages workflow with an existing release, dispatch it on `main` with
 `release_tag` and the full tagged commit as `expected_sha`. It verifies that
@@ -143,7 +157,7 @@ restore the recorded previous Firestore ruleset
 release pointer through the authenticated operational path and read it back;
 redeploying main is not a rollback. Coordinate web/rules compatibility before
 choosing either. No rollback or deployment is performed by the reconciliation
-pass. Private replay URLs use Pages' `404.html` SPA fallback and can return HTTP
+pass. Private replay URLs use the packaged `404.html` SPA fallback and can return HTTP
 404 on direct entry even when the client route works; public static routes have
 copied `index.html` entries.
 
