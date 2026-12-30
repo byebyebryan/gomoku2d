@@ -53,7 +53,8 @@ export function SaveReplayButton({ replay, fingerprint, moveIndex }: {
 }) {
   const t = useMessages(library);
   const owner = useOwner();
-  const authStatus = useStore(cloudAuthStore, (state) => state.status);
+  const checkingAccount = useStore(cloudAuthStore, (state) => state.status === "loading");
+  const restoringUser = useStore(cloudAuthStore, (state) => state.status === "loading" && !!state.user);
   const bucket = useStore(replayLibraryStore, (state) => state.owners[owner]);
   const readOnly = useStore(replayLibraryStore, (state) => state.readOnly);
   const volatile = useStore(replayLibraryStore, (state) => state.sessionOnly);
@@ -65,6 +66,8 @@ export function SaveReplayButton({ replay, fingerprint, moveIndex }: {
   const sessionOnly = !cloudSaved && (saved ? bucket?.durable === false : volatile);
   const storageError = useStorageIssue(sessionOnly);
   const awayFromEnd = (moveIndex ?? replay.viewPly ?? replay.moves.length) < replay.moves.length;
+  const action = checkingAccount && !volatile ? t.saveWhileWaiting : t.saveReplay;
+  const label = saved ? sessionOnly ? t.session : t.saved : busy ? t.saving : action;
   let saveMessage = "";
   if (cloudSaved) {
     saveMessage = t.savedAccount;
@@ -87,12 +90,19 @@ export function SaveReplayButton({ replay, fingerprint, moveIndex }: {
     }
   }
   return <section className={styles.panel} aria-label={t.saveReplay}>
-    <button className="uiAction uiActionSecondary" type="button" disabled={saved || busy || readOnly || authStatus === "loading"}
+    <button className="uiAction uiActionSecondary" type="button" disabled={saved || busy || readOnly || restoringUser}
       onClick={async () => {
+        // The label describes the owner at render time. If the account
+        // changed before the click, never redirect a local save to it.
+        const current = cloudAuthStore.getState();
+        if (currentReplayLibraryOwner() !== owner || (current.status === "loading" && current.user)) {
+          setError("saveFailed");
+          return;
+        }
         setBusy(true); setError(null);
         try { await saveReplayCopy(replay); } catch (failure) { setError(failure instanceof LibraryActionError ? failure.issue : "saveFailed"); }
         finally { setBusy(false); }
-      }}><Icon name="save" /><span className="uiActionLabel">{saved ? sessionOnly ? t.session : t.saved : busy ? t.saving : t.saveReplay}</span></button>
+      }}><Icon name="save" /><span className="uiActionLabel">{label}</span></button>
     {!saved && !readOnly && !volatile && <div className={styles.saveScope}>
       <span className="uiSectionLabel">{t.privateCopy}</span>
       <span className={styles.saveTarget}>{owner === "guest" ? t.browser : t.account}</span>
@@ -229,7 +239,7 @@ export function ReplayLibraryPanel() {
   const bucket = useStore(replayLibraryStore, (state) => state.owners[owner]);
   const readOnly = useStore(replayLibraryStore, (state) => state.readOnly);
   const volatile = useStore(replayLibraryStore, (state) => state.sessionOnly);
-  const storageError = useStorageIssue(volatile && !checkingAccount);
+  const storageError = useStorageIssue(volatile);
   const guestCount = useStore(replayLibraryStore, (state) => state.owners.guest?.entries.length ?? 0);
   const sync = useStore(replayLibrarySync.store, (state) => uid ? state.users[uid] ?? EMPTY_LIBRARY_SYNC : EMPTY_LIBRARY_SYNC);
   const [error, setError] = useState<LibraryIssue | null>(null);
@@ -277,7 +287,7 @@ export function ReplayLibraryPanel() {
   return <section className={styles.panel} aria-label={t.savedReplays}>
     <h2>{t.savedReplays}</h2>
     <p>{t.description}</p>
-    {checkingAccount ? <p role="status">{t.loading}</p> : uid ? <>
+    {checkingAccount && !hasCopies ? <p role="status">{t.loading}</p> : uid ? <>
       <p role="status">{status}</p>
       <div className={styles.actions}>
         <button className="uiAction uiActionSecondary" type="button" disabled={busy} onClick={() => {
@@ -329,6 +339,6 @@ export function ReplayLibraryPanel() {
       ? t.guestTemporary
       : t.guestBrowser}{t.guestImport}</p>}
     {problem && <p role="alert">{t[problem]}</p>}
-    {!checkingAccount && <ReplayLibraryEntries key={owner} canConfirmEmpty={canConfirmEmpty} />}
+    <ReplayLibraryEntries key={owner} canConfirmEmpty={canConfirmEmpty} />
   </section>;
 }

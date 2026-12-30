@@ -51,6 +51,37 @@ afterEach(() => {
 });
 
 describe("replay save persistence messages", () => {
+  it("shows only local replays while the account is unknown", async () => {
+    const { createReplayLibraryStore, ReplayLibraryPanel, fingerprint } = await setup();
+    const { cloudAuthStore } = await import("../cloud/auth_store");
+    act(() => cloudAuthStore.setState({ status: "loading", user: null }));
+    fireEvent.click(screen.getByRole("button", { name: "Save in this browser" }));
+    expect(await screen.findByText("Saved in this browser.")).toBeInTheDocument();
+    render(<MemoryRouter><ReplayLibraryPanel /></MemoryRouter>);
+    expect(screen.getByRole("link", { name: /^Replay “/ })).toBeVisible();
+    expect(screen.getByText(/Guest replays stay in this browser/)).toBeVisible();
+    expect(createReplayLibraryStore().getState().owners.guest?.entries[0]?.fingerprint).toBe(fingerprint);
+    expect(sharing.loadPrivateLibrary).not.toHaveBeenCalled();
+    expect(sharing.savePrivateLibrary).not.toHaveBeenCalled();
+  });
+
+  it("does not redirect a pending device save into an account", async () => {
+    const { replayLibraryStore } = await setup();
+    const { cloudAuthStore } = await import("../cloud/auth_store");
+    act(() => cloudAuthStore.setState({ status: "loading", user: null }));
+    const button = screen.getByRole("button", { name: "Save in this browser" });
+    act(() => {
+      fireEvent.click(button);
+      cloudAuthStore.setState({ status: "signed_in", user: {
+        uid: "returning", displayName: "Reader", avatarUrl: null, email: null, providerIds: [],
+      } });
+    });
+    await waitFor(() => expect(screen.getByRole("button", { name: "Save replay" })).toBeEnabled());
+    expect(replayLibraryStore.getState().owners["user:returning"]).toBeUndefined();
+    expect(sharing.loadPrivateLibrary).not.toHaveBeenCalled();
+    expect(sharing.savePrivateLibrary).not.toHaveBeenCalled();
+  });
+
   it("confirms a device save only when the replay can be restored from storage", async () => {
     const { createReplayLibraryStore, fingerprint } = await setup();
     fireEvent.click(screen.getByRole("button", { name: "Save replay" }));

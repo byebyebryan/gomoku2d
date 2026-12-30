@@ -29,6 +29,21 @@ export default defineConfig(() => ({
   build: {
     // Wasm loading uses native top-level await, including in ES workers.
     target: "esnext",
+    // Keep the entry and player session in separate static graphs. Grouping
+    // their small shared modules saves serial requests on long-distance links.
+    // The developer entry must never pull in the player session or Firebase.
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            { name: "shell", tags: ["$initial"], priority: 3 },
+            // /visuals and /lab share these values with the game.
+            { name: "game-config", test: /\/src\/(?:board\/constants|core\/bot_config)\.ts$/, priority: 2 },
+            { name: "player-session", test: /\/src\/cloud\/CloudSessionController\.tsx$/, priority: 1 },
+          ],
+        },
+      },
+    },
     modulePreload: {
       // Failed modulepreloads can poison WebKit's cache across reloads:
       // https://bugs.webkit.org/show_bug.cgi?id=270357

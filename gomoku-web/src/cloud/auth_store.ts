@@ -1,15 +1,7 @@
 import { createStore, type StoreApi } from "zustand/vanilla";
-import {
-  getRedirectResult as firebaseGetRedirectResult,
-  onAuthStateChanged,
-  signInWithPopup as firebaseSignInWithPopup,
-  signInWithRedirect as firebaseSignInWithRedirect,
-  signOut as firebaseSignOut,
-  type Unsubscribe,
-  type User,
-} from "firebase/auth";
+import type { Unsubscribe } from "firebase/auth";
 
-import { getFirebaseClients, type FirebaseClients } from "./firebase";
+import { firebaseEmulatorsFromEnv, isFirebaseConfigured } from "./firebase_config";
 
 export interface CloudAuthUserProvider {
   avatarUrl: string | null;
@@ -51,168 +43,7 @@ export interface CloudAuthState {
 
 export interface CloudAuthStoreOptions {
   backend?: CloudAuthBackend | null;
-  createBackend?: () => CloudAuthBackend | null;
-}
-
-export interface CloudAuthSignInEnvironment {
-  embedded: boolean;
-  maxTouchPoints: number;
-  pointerCoarse: boolean;
-  userAgentMobile: boolean;
-}
-
-export interface FirebaseAuthBackendOptions {
-  getRedirectResult?: typeof firebaseGetRedirectResult;
-  prefersRedirectSignIn?: () => boolean;
-  popupErrorShouldFallbackToRedirect?: (error: unknown) => boolean;
-  redirectSignInSupported?: () => boolean;
-  signInWithPopup?: typeof firebaseSignInWithPopup;
-  signInWithRedirect?: typeof firebaseSignInWithRedirect;
-}
-
-function displayNameForUser(user: Pick<CloudAuthUser, "displayName" | "email">): string {
-  return user.displayName.trim() || user.email?.split("@")[0]?.trim() || "Player";
-}
-
-export function cloudAuthUserFromFirebaseUser(user: User): CloudAuthUser {
-  return {
-    avatarUrl: user.photoURL,
-    displayName: displayNameForUser({
-      displayName: user.displayName ?? "",
-      email: user.email,
-    }),
-    email: user.email,
-    providers: user.providerData.map((provider) => ({
-      avatarUrl: provider.photoURL,
-      displayName: provider.displayName,
-      provider: provider.providerId,
-    })),
-    providerIds: user.providerData.map((provider) => provider.providerId),
-    uid: user.uid,
-  };
-}
-
-function embeddedWindow(): boolean {
-  if (typeof window === "undefined") {
-    return false;
-  }
-
-  try {
-    return window.self !== window.top;
-  } catch {
-    return true;
-  }
-}
-
-export function currentSignInEnvironment(): CloudAuthSignInEnvironment {
-  const navigatorLike = globalThis.navigator as (Navigator & {
-    userAgentData?: { mobile?: boolean };
-  }) | undefined;
-
-  return {
-    embedded: embeddedWindow(),
-    maxTouchPoints: navigatorLike?.maxTouchPoints ?? 0,
-    pointerCoarse: typeof window !== "undefined"
-      && typeof window.matchMedia === "function"
-      && window.matchMedia("(pointer: coarse)").matches,
-    userAgentMobile: navigatorLike?.userAgentData?.mobile === true,
-  };
-}
-
-export function shouldPreferRedirectSignIn(
-  environment: CloudAuthSignInEnvironment = currentSignInEnvironment(),
-): boolean {
-  return environment.embedded
-    || environment.userAgentMobile
-    || (environment.maxTouchPoints > 0 && environment.pointerCoarse);
-}
-
-export function redirectSignInSupported(
-  authDomain: string,
-  locationLike: Pick<Location, "hostname"> | null = typeof window === "undefined" ? null : window.location,
-): boolean {
-  const currentHost = locationLike?.hostname.trim().toLowerCase();
-  const configuredAuthHost = authDomain.trim().toLowerCase();
-
-  if (!currentHost || !configuredAuthHost) {
-    return false;
-  }
-
-  if (currentHost === configuredAuthHost) {
-    return true;
-  }
-
-  return currentHost === "localhost" || currentHost === "127.0.0.1" || currentHost === "::1";
-}
-
-function authErrorCode(error: unknown): string | null {
-  if (typeof error !== "object" || error === null || !("code" in error)) {
-    return null;
-  }
-
-  const code = (error as { code?: unknown }).code;
-  return typeof code === "string" ? code : null;
-}
-
-export function popupErrorShouldFallbackToRedirect(error: unknown): boolean {
-  return [
-    "auth/operation-not-supported-in-this-environment",
-    "auth/popup-blocked",
-  ].includes(authErrorCode(error) ?? "");
-}
-
-export function createFirebaseAuthBackend(
-  clients: FirebaseClients,
-  options: FirebaseAuthBackendOptions = {},
-): CloudAuthBackend {
-  const getRedirectResult = options.getRedirectResult ?? firebaseGetRedirectResult;
-  const prefersRedirectSignIn = options.prefersRedirectSignIn ?? shouldPreferRedirectSignIn;
-  const popupShouldFallbackToRedirect = options.popupErrorShouldFallbackToRedirect ?? popupErrorShouldFallbackToRedirect;
-  const redirectSupported = options.redirectSignInSupported ?? (() => redirectSignInSupported(clients.authDomain));
-  const signInWithPopup = options.signInWithPopup ?? firebaseSignInWithPopup;
-  const signInWithRedirect = options.signInWithRedirect ?? firebaseSignInWithRedirect;
-
-  return {
-    completeRedirectSignIn: async () => {
-      if (redirectSupported()) {
-        await getRedirectResult(clients.auth);
-      }
-    },
-    onAuthStateChanged: (onUser, onError) =>
-      onAuthStateChanged(
-        clients.auth,
-        (user) => {
-          onUser(user ? cloudAuthUserFromFirebaseUser(user) : null);
-        },
-        onError,
-      ),
-    signInWithGoogle: async () => {
-      const canUseRedirect = redirectSupported();
-
-      if (canUseRedirect && prefersRedirectSignIn()) {
-        await signInWithRedirect(clients.auth, clients.providers.google);
-        return;
-      }
-
-      try {
-        await signInWithPopup(clients.auth, clients.providers.google);
-      } catch (error) {
-        if (!canUseRedirect || !popupShouldFallbackToRedirect(error)) {
-          throw error;
-        }
-
-        await signInWithRedirect(clients.auth, clients.providers.google);
-      }
-    },
-    signOut: async () => {
-      await firebaseSignOut(clients.auth);
-    },
-  };
-}
-
-function defaultBackendFactory(): CloudAuthBackend | null {
-  const clients = getFirebaseClients();
-  return clients ? createFirebaseAuthBackend(clients) : null;
+  createBackend?: () => CloudAuthBackend | null | Promise<CloudAuthBackend | null>;
 }
 
 function errorMessageFor(error: unknown): string {
@@ -225,120 +56,101 @@ export function createCloudAuthStore(
   let backend = options.backend ?? null;
   let unsubscribe: Unsubscribe | null = null;
 
-  const resolveBackend = () => {
-    if (backend) {
-      return backend;
+  let starting = false;
+  let generation = 0;
+
+  const store = createStore<CloudAuthState>((set, get) => {
+    function failedToStart(id: number, error: unknown) {
+      if (id !== generation) return;
+      starting = false;
+      set({ errorMessage: errorMessageFor(error), isConfigured: false, status: "error", user: null });
     }
 
-    backend = options.createBackend?.() ?? null;
-    return backend;
-  };
-
-  const store = createStore<CloudAuthState>((set, get) => ({
-    errorMessage: null,
-    isConfigured: false,
-    signInWithGoogle: async () => {
-      const activeBackend = resolveBackend();
-      if (!activeBackend) {
-        set({
-          errorMessage: "Cloud sign-in is not configured for this build.",
-          isConfigured: false,
-          status: "unconfigured",
-          user: null,
-        });
+    function subscribe(id: number, active: CloudAuthBackend | null) {
+      if (id !== generation) return;
+      starting = false;
+      backend = active;
+      if (!active) {
+        set({ errorMessage: null, isConfigured: false, status: "unconfigured", user: null });
         return;
       }
+      const onError = (error: unknown) => {
+        if (id !== generation) return;
+        set({ errorMessage: errorMessageFor(error), isConfigured: true, status: "error", user: null });
+      };
+      unsubscribe = active.onAuthStateChanged((user) => {
+        if (id !== generation) return;
+        set({ errorMessage: null, isConfigured: true, status: user ? "signed_in" : "signed_out", user });
+      }, onError);
+      void active.completeRedirectSignIn?.().catch(onError);
+    }
 
-      set({ errorMessage: null, isConfigured: true });
-
-      try {
-        await activeBackend.signInWithGoogle();
-      } catch (error) {
-        set({
-          errorMessage: errorMessageFor(error),
-          status: "error",
-        });
-      }
-    },
-    signOut: async () => {
-      const activeBackend = resolveBackend();
-      if (!activeBackend) {
-        return;
-      }
-
-      set({ errorMessage: null });
-
-      try {
-        await activeBackend.signOut();
-      } catch (error) {
-        set({
-          errorMessage: errorMessageFor(error),
-          status: "error",
-        });
-      }
-    },
-    start: () => {
-      if (unsubscribe) {
-        return;
-      }
-
-      const activeBackend = resolveBackend();
-      if (!activeBackend) {
-        set({
-          errorMessage: null,
-          isConfigured: false,
-          status: "unconfigured",
-          user: null,
-        });
-        return;
-      }
-
-      set({
-        errorMessage: null,
-        isConfigured: true,
-        status: "loading",
-        user: get().user,
-      });
-
-      unsubscribe = activeBackend.onAuthStateChanged(
-        (user) => {
-          set({
-            errorMessage: null,
-            isConfigured: true,
-            status: user ? "signed_in" : "signed_out",
-            user,
-          });
-        },
-        (error) => {
-          set({
-            errorMessage: errorMessageFor(error),
-            isConfigured: true,
-            status: "error",
-            user: null,
-          });
-        },
-      );
-
-      void activeBackend.completeRedirectSignIn?.().catch((error: unknown) => {
-        set({
-          errorMessage: errorMessageFor(error),
-          isConfigured: true,
-          status: "error",
-          user: null,
-        });
-      });
-    },
-    status: "loading",
-    stop: () => {
-      unsubscribe?.();
-      unsubscribe = null;
-    },
-    user: null,
-  }));
+    return {
+      errorMessage: null,
+      isConfigured: false,
+      status: "loading",
+      user: null,
+      start: () => {
+        if (starting || unsubscribe) return;
+        const id = ++generation;
+        starting = true;
+        set({ errorMessage: null, isConfigured: true, status: "loading" });
+        try {
+          const active = backend ?? options.createBackend?.() ?? null;
+          if (active instanceof Promise) {
+            void active.then((result) => subscribe(id, result)).catch((error) => failedToStart(id, error));
+          } else {
+            subscribe(id, active);
+          }
+        } catch (error) {
+          failedToStart(id, error);
+        }
+      },
+      stop: () => {
+        generation++;
+        starting = false;
+        unsubscribe?.();
+        unsubscribe = null;
+      },
+      signInWithGoogle: async () => {
+        if (get().status === "loading") return;
+        if (!backend) {
+          if (get().status === "unconfigured") {
+            set({ errorMessage: "Cloud sign-in is not configured for this build." });
+          }
+          return;
+        }
+        const id = generation;
+        set({ errorMessage: null });
+        try {
+          // Do not await a download before opening a popup. The provider has
+          // already loaded when this control becomes available.
+          await backend.signInWithGoogle();
+        } catch (error) {
+          if (id === generation) set({ errorMessage: errorMessageFor(error), status: "error" });
+        }
+      },
+      signOut: async () => {
+        if (!backend) return;
+        const id = generation;
+        set({ errorMessage: null });
+        try {
+          await backend.signOut();
+        } catch (error) {
+          if (id === generation) set({ errorMessage: errorMessageFor(error), status: "error" });
+        }
+      },
+    };
+  });
 
   return store;
 }
 
 export const cloudAuthStore = createCloudAuthStore({
-  createBackend: defaultBackendFactory,
+  createBackend: () => {
+    // Reject a mixed emulator/production environment even on unconfigured builds.
+    firebaseEmulatorsFromEnv(import.meta.env);
+    if (!isFirebaseConfigured()) return null;
+    return import("./firebase_auth").then(({ createConfiguredAuthBackend }) => createConfiguredAuthBackend());
+  },
 });

@@ -237,7 +237,7 @@ test("all history entries remain static public references without private state 
   }
   expect(
     requests.filter((url) =>
-      /\/assets\/(PlayerApp-|firebase-|cloud_|Board-|wasm_bridge-|bot_worker-|replay_analysis_worker-)|\.wasm(?:$|\?)/.test(
+      /\/assets\/(PlayerApp-|player-session-|firebase[-_]|cloud_|Board-|wasm_bridge-|bot_worker-|replay_analysis_worker-)|\.wasm(?:$|\?)/.test(
         url,
       ),
     ),

@@ -1,8 +1,4 @@
-import {
-  doc,
-  getDoc,
-  type Firestore,
-} from "firebase/firestore";
+import type { Firestore } from "firebase/firestore";
 
 import { savedMatchIsAfterReset, type SavedMatchV2 } from "../match/saved_match";
 import type { ProfileSettings } from "../profile/profile_settings";
@@ -17,7 +13,6 @@ import {
   type CloudProfile,
   type CloudProfileDocument,
 } from "./cloud_profile";
-import { getFirebaseClients } from "./firebase";
 import { writeCloudSnapshot } from "./cloud_snapshot_write";
 
 export const CLOUD_HISTORY_LIMIT = CLOUD_REPLAY_MATCHES_LIMIT;
@@ -37,7 +32,17 @@ export interface CloudSaveHistoryResult {
   profile: CloudProfile;
 }
 
-function createFirestoreCloudHistoryBackend(user: CloudAuthUser, firestore: Firestore, expected?: CloudProfile): CloudHistoryBackend {
+async function resolveCloudHistoryBackend(user: CloudAuthUser, options: CloudHistoryOptions, expected?: CloudProfile): Promise<CloudHistoryBackend> {
+  if (options.backend) {
+    return options.backend;
+  }
+
+  const { doc, getDoc, getFirebaseClients } = await import("./firebase");
+  const firestore = options.firestore ?? getFirebaseClients()?.firestore;
+  if (!firestore) {
+    throw new Error("Cloud history is not configured for this build.");
+  }
+
   const profileRef = doc(firestore, "profiles", user.uid);
 
   return {
@@ -51,19 +56,6 @@ function createFirestoreCloudHistoryBackend(user: CloudAuthUser, firestore: Fire
   };
 }
 
-function resolveCloudHistoryBackend(user: CloudAuthUser, options: CloudHistoryOptions, expected?: CloudProfile): CloudHistoryBackend {
-  if (options.backend) {
-    return options.backend;
-  }
-
-  const firestore = options.firestore ?? getFirebaseClients()?.firestore;
-  if (!firestore) {
-    throw new Error("Cloud history is not configured for this build.");
-  }
-
-  return createFirestoreCloudHistoryBackend(user, firestore, expected);
-}
-
 export function cloudHistoryFromProfile(
   profile: Pick<CloudProfile, "matchHistory" | "resetAt">,
   historyResetAt: string | null | undefined = profile.resetAt,
@@ -75,7 +67,7 @@ export async function loadCloudHistory(
   user: CloudAuthUser,
   options: CloudHistoryOptions & { historyResetAt?: string | null } = {},
 ): Promise<SavedMatchV2[]> {
-  const backend = resolveCloudHistoryBackend(user, options);
+  const backend = await resolveCloudHistoryBackend(user, options);
   const document = await backend.loadProfile();
   const profile = cloudProfileFromDocument(user, undefined, document);
   return cloudHistoryFromProfile(profile, options.historyResetAt);
@@ -91,7 +83,7 @@ export async function saveCloudHistorySnapshot(
   },
   options: CloudHistoryOptions = {},
 ): Promise<CloudSaveHistoryResult> {
-  const backend = resolveCloudHistoryBackend(user, options, input.cloudProfile);
+  const backend = await resolveCloudHistoryBackend(user, options, input.cloudProfile);
   const { matchHistory } = projectCloudMatchHistory({
     existing: input.cloudProfile.matchHistory,
     matches: input.matches,

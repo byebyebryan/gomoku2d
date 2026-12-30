@@ -18,6 +18,8 @@ release or after core/rules/search work, run the full relevant lane.
 | Capture/export/audit tool contracts | `(cd gomoku-web && npm run test:tools)` |
 | Web production dependency audit | `(cd gomoku-web && npm audit --omit=dev)` |
 | Firestore rules | `(cd gomoku-web && npm run test:rules)` |
+| Static release packages and rollback | `python3 -IB -m unittest discover -s scripts/edge` |
+| Cloudflare routes and Wasm ranges | `node --test scripts/edge/worker.test.mjs` |
 | Production build/direct routes | `(cd gomoku-web && GOMOKU_BASE_PATH=/ npm run build)` |
 | Local browser smoke | `(cd gomoku-web && npm run playtest:smoke)` |
 | Full local browser flows | `(cd gomoku-web && npm run playtest)` |
@@ -105,6 +107,25 @@ and supported embedded redirect. CI also repeats the conflict, account-switch,
 and reset cases five times with fresh state. The
 [unattended evidence ledger](../../archive/reconciliation_2026_10/v0_5_unattended_evidence.md) records
 scenarios, fixture-only timestamp eligibility, and the difference from real OAuth.
+
+The [startup suite](../../../gomoku-web/cloudtests/startup.spec.ts) also
+holds and aborts the built SDK request. Keep the request-count assertion
+when changing chunk names. The tests need to reach a bot reply, save and
+reopen a guest replay, then prove an account restore leaves that copy local.
+The regular browser suite covers reload after a failed player-session
+download and checks that developer routes never open player storage.
+
+The [popup test](../../../gomoku-web/cloudtests/popup.spec.ts) visits the built
+preview on `localhost` with `127.0.0.1` as its configured Auth domain. That
+selects the public site's popup policy. Both emulator windows stay on the
+same loopback host. The test checks for a quiet guest startup, saves a replay,
+reloads without the Google helper, verifies the same replay in a second
+browser context and signs out. A second test blocks the Google helper,
+plays a turn after the sign-in error and retries in the same tab. A real
+Google account return still needs separate verification.
+
+CI runs the offline [static release tests](../../../scripts/edge/README.md).
+Verify the live Worker and Pages origin separately when publishing.
 
 On Linux hosts missing WebKit libraries, `npm run test:cloud -- --container`
 keeps Java/emulators on the host and runs Playwright in the qualified Ubuntu

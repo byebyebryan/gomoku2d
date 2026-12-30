@@ -33,6 +33,17 @@ test("reduced motion keeps replay cues visible and still, including a live prefe
   await expect.poll(async () => (await canvas.screenshot()).equals(still)).toBe(false);
 });
 
+test("a failed player session download recovers on reload", async ({ page }) => {
+  // A failed modulepreload can poison WebKit's cache across reloads.
+  const session = "**/assets/player-session-*.js";
+  await page.route(session, (route) => route.abort());
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Page unavailable" })).toBeVisible();
+  await page.unroute(session);
+  await page.getByRole("button", { name: "Reload", exact: true }).click();
+  await expect(page.getByRole("link", { name: "Play", exact: true })).toBeVisible();
+});
+
 for (const chunk of ["LocalMatchRoute", "wasm_bridge"]) {
   test(`a failed ${chunk} download offers recovery without losing navigation`, async ({ page }) => {
     await page.route(`**/assets/${chunk}-*.js`, (route) => route.abort());

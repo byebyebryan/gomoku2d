@@ -35,10 +35,15 @@ location is a foundational project decision.
 | `firestore.rules` | Owner-scoped profile/history plus public-sharing and private-library rules |
 | `firestore.indexes.json` | Index config; exempts profile and bounded sharing payload fields |
 | `gomoku-web/.env.example` | Public Vite Firebase config template |
-| `gomoku-web/src/cloud/firebase.ts` | Optional browser Firebase bootstrap |
+| `gomoku-web/src/cloud/firebase_config.ts` | Public build settings, loopback checks and redirect policy |
+| `gomoku-web/src/cloud/firebase.ts` | Lazy SDK initialization and cached clients |
+| `gomoku-web/src/cloud/firebase_auth.ts` | Session observer and interactive provider calls |
 
 The browser bootstrap stays inert until every required `VITE_FIREBASE_*` value
-is present.
+is present. The [candidate site](../../../scripts/edge/README.md)
+uses the public web configuration in a different browser origin. Check the
+authorized domain list before a provider test. A successful guest journey
+there says nothing about authorization or session return.
 
 ## Verify Project State
 

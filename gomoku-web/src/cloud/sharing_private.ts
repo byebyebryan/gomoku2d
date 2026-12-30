@@ -1,13 +1,5 @@
 import {
-  doc,
-  getDocFromServer,
-  runTransaction,
-  serverTimestamp,
-  type DocumentReference,
-  type Firestore,
-} from "firebase/firestore";
-
-import {
+  PRIVATE_LIBRARY_SCHEMA_VERSION,
   SHARING_PRIVATE_JSON_LIMIT,
   SHARING_PRIVATE_LIBRARY_LIMIT,
   SHARING_PAYLOAD_LIMIT,
@@ -18,7 +10,6 @@ import {
   hasExactKeys,
   isRecord,
   nextRevision,
-  resolveSharingFirestore,
   timestampIso,
   validatePrivateLibraryEntries as validateLegacyPrivateLibraryEntries,
   decodePrivateLibraryJson,
@@ -31,7 +22,7 @@ import {
   type PrivateReplayMetadata,
 } from "../replay/private_replay_metadata.js";
 
-export const PRIVATE_LIBRARY_SCHEMA_VERSION = 2;
+export { PRIVATE_LIBRARY_SCHEMA_VERSION };
 
 export interface PrivateLibraryEntry extends LegacyPrivateLibraryEntry {
   metadata: PrivateReplayMetadata;
@@ -226,20 +217,6 @@ function parseV1Entries(value: unknown): PrivateLibraryEntry[] {
   return legacy.map((entry) => ({ ...entry, metadata: { ...DEFAULT_PRIVATE_REPLAY_METADATA } }));
 }
 
-export function privateLibraryRef(firestore: Firestore, uid: string): DocumentReference {
-  return doc(firestore, "replay_libraries", uid);
-}
-
-export function privateLibraryDocument(uid: string, revision: number, entriesJson: string) {
-  return {
-    schema_version: PRIVATE_LIBRARY_SCHEMA_VERSION,
-    uid,
-    revision,
-    updated_at: serverTimestamp(),
-    entries_json: entriesJson,
-  };
-}
-
 export function parsePrivateLibrarySnapshot(value: unknown, uid: string): PrivateLibrarySnapshot {
   if (!isRecord(value) || !hasExactKeys(value, ["schema_version", "uid", "revision", "updated_at", "entries_json"])
     || (value.schema_version !== 1 && value.schema_version !== PRIVATE_LIBRARY_SCHEMA_VERSION)
@@ -259,6 +236,9 @@ export async function loadPrivateLibrary(
   uid: string,
   options: SharingFirestoreOptions = {},
 ): Promise<PrivateLibrarySnapshot | null> {
+  const {
+    getDocFromServer, privateLibraryRef, resolveSharingFirestore,
+  } = await import("./sharing_firestore.js");
   const firestore = resolveSharingFirestore(options);
   const snapshot = await getDocFromServer(privateLibraryRef(firestore, uid));
   return snapshot.exists() ? parsePrivateLibrarySnapshot(snapshot.data(), uid) : null;
@@ -273,6 +253,9 @@ export async function savePrivateLibrary(
 ): Promise<PrivateLibrarySnapshot> {
   assertExpectedRevision(expectedRevision, "Expected private library revision");
   const entriesJson = privateLibraryV2Json(entries);
+  const {
+    privateLibraryDocument, privateLibraryRef, resolveSharingFirestore, runTransaction,
+  } = await import("./sharing_firestore.js");
   const firestore = resolveSharingFirestore(options);
   const libraryRef = privateLibraryRef(firestore, uid);
   let result: PrivateLibrarySnapshot | null = null;

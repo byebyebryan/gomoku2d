@@ -1,10 +1,4 @@
 import {
-  doc,
-  runTransaction,
-  serverTimestamp,
-} from "firebase/firestore";
-
-import {
   SHARING_PAGE_IDS,
   SHARING_SCHEMA_VERSION,
   validateCatalogPageCounts,
@@ -13,7 +7,6 @@ import {
   nextRevision,
   parseCatalogPageSnapshot,
   parsePublicProfileSnapshot,
-  resolveSharingFirestore,
   type PublicCatalogPageSnapshot,
   type PublicProfileSnapshot,
   type SharingFirestoreOptions,
@@ -21,8 +14,6 @@ import {
 } from "./sharing_common.js";
 import {
   parsePrivateLibrarySnapshot,
-  privateLibraryDocument,
-  privateLibraryRef,
   privateLibraryV2Json,
   type PrivateLibrarySnapshot,
 } from "./sharing_private.js";
@@ -46,6 +37,10 @@ export async function clearSharingData(
   uid: string,
   options: SharingFirestoreOptions = {},
 ): Promise<ClearSharingDataResult> {
+  const {
+    doc, privateLibraryDocument, privateLibraryRef, resolveSharingFirestore, runTransaction,
+    serverTimestamp,
+  } = await import("./sharing_firestore.js");
   const firestore = resolveSharingFirestore(options);
   const rootRef = doc(firestore, "public_profiles", uid);
   const pageRefs = SHARING_PAGE_IDS.map((pageId) => doc(firestore, "public_profiles", uid, "pages", pageId));

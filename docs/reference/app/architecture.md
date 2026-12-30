@@ -88,6 +88,27 @@ deliberately distinctive, and the tokens are documented in
 A utility framework would add machinery and fight the retro/chunky visual
 direction. Decided after the first screen builds landed.
 
+## Player startup
+
+The player starts the [account observer](../../../gomoku-web/src/cloud/auth_store.ts)
+in the background. The signed-out game, replay parser and local library
+can run while the Firebase SDK is still downloading. Configuration checks
+run without importing the SDK. Public data reads can start independently
+of the observer. Both paths use the same cached Firebase clients.
+
+On a host with a separate Firebase helper domain, restore any stored
+session locally and pass the popup resolver on the sign-in gesture.
+Redirect-capable hosts still check the redirect result at startup.
+A production build on loopback follows the same hostname rule as the
+live game. The Vite development server also permits local redirects.
+Leaving the player invalidates pending observer callbacks.
+
+Until the owner is known, an explicit local save goes to the guest
+library. Restoring an account switches the visible owner. Moving a
+guest replay into that account requires the existing reviewed copy
+action. The [startup tests](../../../gomoku-web/cloudtests/startup.spec.ts)
+hold or fail the SDK request and check both browser and emulator state.
+
 ## Public developer boundary
 
 `App.tsx` has no eager player/cloud imports. Developer references load a separate

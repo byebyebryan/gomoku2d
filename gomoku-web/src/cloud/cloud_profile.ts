@@ -1,11 +1,4 @@
-import {
-  deleteDoc,
-  doc,
-  getDoc,
-  serverTimestamp,
-  setDoc,
-  type Firestore,
-} from "firebase/firestore";
+import type { FieldValue, Firestore } from "firebase/firestore";
 
 import type { GameVariant } from "../core/bot_protocol";
 import {
@@ -33,7 +26,6 @@ import {
 
 import type { CloudAuthUser } from "./auth_store";
 import { createCloudSavedMatch } from "./cloud_match";
-import { getFirebaseClients } from "./firebase";
 
 import {
   REPLAY_MATCHES_LIMIT as CLOUD_REPLAY_MATCHES_LIMIT,
@@ -592,9 +584,9 @@ export function cloudProfileFromDocument(
 
 export function newCloudProfileWrite(
   user: CloudAuthUser,
-  settings: ProfileSettings = createDefaultProfileSettings(),
+  settings: ProfileSettings,
+  now: FieldValue,
 ) {
-  const now = serverTimestamp();
   const nextSettings = cloudSettingsFromProfileSettings(settings);
 
   return {
@@ -658,10 +650,7 @@ export function existingCloudProfileUpdate(
     return null;
   }
 
-  return {
-    ...patch,
-    updated_at: serverTimestamp(),
-  };
+  return patch;
 }
 
 export function existingCloudProfileLoadUpdate(
@@ -682,9 +671,9 @@ export function existingCloudProfileLoadUpdate(
 
 export function resetCloudProfileUpdate(
   user: CloudAuthUser,
-  settings: ProfileSettings = createDefaultProfileSettings(),
+  settings: ProfileSettings,
+  now: FieldValue,
 ) {
-  const now = serverTimestamp();
   const nextSettings = cloudSettingsFromProfileSettings(settings);
   const update: Record<string, unknown> = {
     auth: authDocument(authForUser(user)),
@@ -706,7 +695,6 @@ export function cloudProfileSnapshotUpdate(input: {
   settings: ProfileSettings;
   user: CloudAuthUser;
 }): Record<string, unknown> {
-  const now = serverTimestamp();
   const settings = cloudSettingsFromProfileSettings(input.settings);
   const update: Record<string, unknown> = {
     auth: authDocument(authForUser(input.user)),
@@ -715,7 +703,6 @@ export function cloudProfileSnapshotUpdate(input: {
     schema_version: CLOUD_PROFILE_SCHEMA_VERSION,
     settings: cloudSettingsDocument(settings),
     uid: input.user.uid,
-    updated_at: now,
   };
 
   return update;
@@ -772,6 +759,7 @@ export async function ensureCloudProfile(
   settings: ProfileSettings = createDefaultProfileSettings(),
   options: EnsureCloudProfileOptions = {},
 ): Promise<CloudProfile> {
+  const { doc, getDoc, getFirebaseClients, serverTimestamp, setDoc } = await import("./firebase");
   const firestore = options.firestore ?? getFirebaseClients()?.firestore;
   if (!firestore) {
     throw new Error("Cloud profile is not configured for this build.");
@@ -787,11 +775,12 @@ export async function ensureCloudProfile(
       return cloudProfileFromDocument(user, settings, data);
     }
 
-    await setDoc(profileRef, update, { merge: true });
-    return cloudProfileFromDocument(user, settings, { ...data, ...update });
+    const patch = { ...update, updated_at: serverTimestamp() };
+    await setDoc(profileRef, patch, { merge: true });
+    return cloudProfileFromDocument(user, settings, { ...data, ...patch });
   }
 
-  const profile = newCloudProfileWrite(user, settings);
+  const profile = newCloudProfileWrite(user, settings, serverTimestamp());
   await setDoc(profileRef, profile);
   return cloudProfileFromDocument(user, settings, profile);
 }
@@ -801,6 +790,7 @@ export async function resetCloudProfile(
   settings: ProfileSettings = createDefaultProfileSettings(),
   options: EnsureCloudProfileOptions = {},
 ): Promise<CloudProfile> {
+  const { doc, getDoc, getFirebaseClients, serverTimestamp, setDoc } = await import("./firebase");
   const firestore = options.firestore ?? getFirebaseClients()?.firestore;
   if (!firestore) {
     throw new Error("Cloud profile reset is not configured for this build.");
@@ -810,7 +800,7 @@ export async function resetCloudProfile(
   const snapshot = await getDoc(profileRef);
   if (!snapshot.exists()) {
     const profile = {
-      ...newCloudProfileWrite(user, settings),
+      ...newCloudProfileWrite(user, settings, serverTimestamp()),
       reset_at: serverTimestamp(),
     };
     await setDoc(profileRef, profile);
@@ -822,7 +812,7 @@ export async function resetCloudProfile(
     );
   }
 
-  const update = resetCloudProfileUpdate(user, settings);
+  const update = resetCloudProfileUpdate(user, settings, serverTimestamp());
   await setDoc(profileRef, update, { merge: true });
   const refreshed = await getDoc(profileRef);
   const fallback = {
@@ -841,6 +831,7 @@ export async function deleteCloudProfile(
   user: CloudAuthUser,
   options: EnsureCloudProfileOptions = {},
 ): Promise<void> {
+  const { deleteDoc, doc, getFirebaseClients } = await import("./firebase");
   const firestore = options.firestore ?? getFirebaseClients()?.firestore;
   if (!firestore) {
     throw new Error("Cloud profile deletion is not configured for this build.");

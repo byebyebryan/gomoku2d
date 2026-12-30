@@ -1,8 +1,7 @@
 import type { Firestore } from "firebase/firestore";
 
-import { getFirebaseClients } from "./firebase.js";
-
 export const SHARING_SCHEMA_VERSION = 1;
+export const PRIVATE_LIBRARY_SCHEMA_VERSION = 2;
 export const SHARING_PUBLIC_PAGE_COUNT = 4;
 export const SHARING_CATALOG_PAGE_LIMIT = 8;
 export const SHARING_PRIVATE_LIBRARY_LIMIT = 64;
@@ -89,14 +88,6 @@ export class SharingConflictError extends Error {
     super(message);
     this.name = "SharingConflictError";
   }
-}
-
-export function resolveSharingFirestore(options: SharingFirestoreOptions = {}): Firestore {
-  const firestore = options.firestore ?? getFirebaseClients()?.firestore;
-  if (!firestore) {
-    throw new SharingDataError("Sharing is not configured for this build.");
-  }
-  return firestore;
 }
 
 export function isRecord(value: unknown): value is Record<string, unknown> {

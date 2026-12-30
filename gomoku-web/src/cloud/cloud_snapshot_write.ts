@@ -1,4 +1,4 @@
-import { doc, runTransaction, type Firestore } from "firebase/firestore";
+import type { Firestore } from "firebase/firestore";
 
 import type { CloudAuthUser } from "./auth_store";
 import { cloudProfileFromDocument, type CloudProfile, type CloudProfileDocument } from "./cloud_profile";
@@ -29,6 +29,7 @@ export async function writeCloudSnapshot(
   patch: Record<string, unknown>,
 ): Promise<void> {
   if (!expected || expected.uid !== user.uid) throw new Error("Load the cloud profile before syncing.");
+  const { doc, runTransaction, serverTimestamp } = await import("./firebase");
   const ref = doc(firestore, "profiles", user.uid);
   await runTransaction(firestore, async (transaction) => {
     const current = await transaction.get(ref);
@@ -37,6 +38,6 @@ export async function writeCloudSnapshot(
     )) !== snapshotState(expected)) {
       throw new CloudSnapshotConflict("Cloud profile changed on another device. Reload this page before syncing again.");
     }
-    transaction.set(ref, patch, { merge: true });
+    transaction.set(ref, { ...patch, updated_at: serverTimestamp() }, { merge: true });
   });
 }

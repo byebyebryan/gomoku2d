@@ -1,3 +1,4 @@
+import { serverTimestamp } from "firebase/firestore";
 import { describe, expect, it } from "vitest";
 
 import type { CloudAuthUser } from "./auth_store";
@@ -182,7 +183,7 @@ describe("cloudProfileFromDocument", () => {
 
 describe("cloud profile writes", () => {
   it("creates a complete profile document for first sign-in", () => {
-    expect(newCloudProfileWrite(authUser, settingsFor("renju"))).toMatchObject({
+    expect(newCloudProfileWrite(authUser, settingsFor("renju"), serverTimestamp())).toMatchObject({
       auth: {
         providers: [
           {
@@ -356,7 +357,7 @@ describe("cloud profile writes", () => {
   });
 
   it("resets profile-owned fields and writes a history reset barrier", () => {
-    expect(resetCloudProfileUpdate(authUser, settingsFor("freestyle"))).toMatchObject({
+    expect(resetCloudProfileUpdate(authUser, settingsFor("freestyle"), serverTimestamp())).toMatchObject({
       auth: {
         providers: [
           {
@@ -377,9 +378,9 @@ describe("cloud profile writes", () => {
       },
       uid: "uid-1",
     });
-    expect(resetCloudProfileUpdate(authUser, settingsFor("freestyle"))).toHaveProperty("reset_at");
-    expect(resetCloudProfileUpdate(authUser, settingsFor("freestyle"))).not.toHaveProperty("email");
-    expect(resetCloudProfileUpdate(authUser, settingsFor("freestyle"))).not.toHaveProperty("username");
+    expect(resetCloudProfileUpdate(authUser, settingsFor("freestyle"), serverTimestamp())).toHaveProperty("reset_at");
+    expect(resetCloudProfileUpdate(authUser, settingsFor("freestyle"), serverTimestamp())).not.toHaveProperty("email");
+    expect(resetCloudProfileUpdate(authUser, settingsFor("freestyle"), serverTimestamp())).not.toHaveProperty("username");
   });
 
   it("uses a 5-minute sync interval for settled profile snapshots", () => {

@@ -1,15 +1,5 @@
 import {
-  doc,
-  getDocFromServer,
-  runTransaction,
-  serverTimestamp,
-  type DocumentReference,
-  type Firestore,
-} from "firebase/firestore";
-
-import {
   SHARING_PAGE_IDS,
-  SHARING_SCHEMA_VERSION,
   SharingConflictError,
   SharingDataError,
   assertExpectedRevision,
@@ -17,11 +7,9 @@ import {
   nextRevision,
   parseCatalogPageSnapshot,
   parsePublicProfileSnapshot,
-  resolveSharingFirestore,
   validateCatalogPageCounts,
   validateCatalogEntries,
   validatePublicProfileStatsCounters,
-  type PublicCatalogEntry,
   type PublicCatalogPageCounts,
   type PublicCatalogPageSnapshot,
   type PublicProfileSnapshot,
@@ -41,14 +29,6 @@ export type {
   PublicProfileStatsSnapshot,
   SaveCatalogPageResult,
 } from "./sharing_common.js";
-
-function publicProfileRef(firestore: Firestore, uid: string): DocumentReference {
-  return doc(firestore, "public_profiles", uid);
-}
-
-function catalogPageRef(firestore: Firestore, uid: string, pageId: SharingPageId): DocumentReference {
-  return doc(firestore, "public_profiles", uid, "pages", String(pageId));
-}
 
 function publicName(value: string, enabled: boolean): string {
   if (!enabled) return "";
@@ -79,60 +59,6 @@ function readPage(data: unknown, uid: string, pageId: SharingPageId): PublicCata
   return parseCatalogPageSnapshot(data, uid, pageId);
 }
 
-const EMPTY_CATALOG_PAGE_COUNTS: PublicCatalogPageCounts = [0, 0, 0, 0];
-
-function newProfileDocument(uid: string, displayName: string, enabled: boolean, generation: number, revision: number) {
-  return {
-    schema_version: SHARING_SCHEMA_VERSION,
-    uid,
-    display_name: displayName,
-    enabled,
-    generation,
-    revision,
-    updated_at: serverTimestamp(),
-    shared_stats: null,
-    catalog_page_counts: EMPTY_CATALOG_PAGE_COUNTS,
-  };
-}
-
-function updatedProfileDocument(
-  current: Record<string, unknown>,
-  uid: string,
-  displayName: string,
-  enabled: boolean,
-  generation: number,
-  revision: number,
-  overrides: { sharedStats?: unknown; catalogPageCounts?: unknown } = {},
-) {
-  const document: Record<string, unknown> = {
-    ...current,
-    schema_version: SHARING_SCHEMA_VERSION,
-    uid,
-    display_name: displayName,
-    enabled,
-    generation,
-    revision,
-    updated_at: serverTimestamp(),
-  };
-  if (Object.prototype.hasOwnProperty.call(overrides, "sharedStats")) document.shared_stats = overrides.sharedStats;
-  if (Object.prototype.hasOwnProperty.call(overrides, "catalogPageCounts")) document.catalog_page_counts = overrides.catalogPageCounts;
-  return document;
-}
-
-function pageDocument(generation: number, revision: number, entries: PublicCatalogEntry[]) {
-  return {
-    schema_version: SHARING_SCHEMA_VERSION,
-    generation,
-    revision,
-    updated_at: serverTimestamp(),
-    entries,
-  };
-}
-
-function emptyPageDocument(generation: number, revision: number) {
-  return pageDocument(generation, revision, []);
-}
-
 function timestampNow(): string {
   return new Date().toISOString();
 }
@@ -141,6 +67,9 @@ export async function loadPublicProfile(
   uid: string,
   options: SharingFirestoreOptions = {},
 ): Promise<PublicProfileSnapshot | null> {
+  const {
+    getDocFromServer, publicProfileRef, resolveSharingFirestore,
+  } = await import("./sharing_firestore.js");
   const firestore = resolveSharingFirestore(options);
   const snapshot = await getDocFromServer(publicProfileRef(firestore, uid));
   return snapshot.exists() ? readProfile(snapshot.data(), uid) : null;
@@ -152,6 +81,9 @@ export async function loadCatalogPage(
   options: SharingFirestoreOptions = {},
 ): Promise<PublicCatalogPageSnapshot | null> {
   assertPageId(pageId);
+  const {
+    catalogPageRef, getDocFromServer, resolveSharingFirestore,
+  } = await import("./sharing_firestore.js");
   const firestore = resolveSharingFirestore(options);
   const snapshot = await getDocFromServer(catalogPageRef(firestore, uid, pageId));
   return snapshot.exists() ? readPage(snapshot.data(), uid, pageId) : null;
@@ -170,6 +102,10 @@ export async function setPublicProfile(
 ): Promise<PublicProfileSnapshot> {
   assertExpectedRevision(expectedRootRevision, "Expected public profile revision");
   const normalizedName = publicName(displayName, enabled);
+  const {
+    EMPTY_CATALOG_PAGE_COUNTS, catalogPageRef, emptyPageDocument, newProfileDocument,
+    publicProfileRef, resolveSharingFirestore, runTransaction, updatedProfileDocument,
+  } = await import("./sharing_firestore.js");
   const firestore = resolveSharingFirestore(options);
   const rootRef = publicProfileRef(firestore, uid);
   let result: PublicProfileSnapshot | null = null;
@@ -274,6 +210,10 @@ export async function saveCatalogPage(
   assertExpectedRevision(expectedGeneration, "Expected public profile generation");
   assertExpectedRevision(expectedPageRevision, "Expected catalog page revision");
   const normalizedEntries = validateCatalogEntries(entries);
+  const {
+    catalogPageRef, pageDocument, publicProfileRef, resolveSharingFirestore, runTransaction,
+    updatedProfileDocument,
+  } = await import("./sharing_firestore.js");
   const firestore = resolveSharingFirestore(options);
   const rootRef = publicProfileRef(firestore, uid);
   const pageRef = catalogPageRef(firestore, uid, pageId);
@@ -369,6 +309,10 @@ export async function editPublishedReplay(
   if (!details || typeof details.title !== "string") throw new SharingDataError("Published replay title must be text.");
   const normalizedTitle = publicCatalogTitle(details.title);
 
+  const {
+    catalogPageRef, pageDocument, publicProfileRef, resolveSharingFirestore, runTransaction,
+    updatedProfileDocument,
+  } = await import("./sharing_firestore.js");
   const firestore = resolveSharingFirestore(options);
   const rootRef = publicProfileRef(firestore, uid);
   const pageRef = catalogPageRef(firestore, uid, pageId);
@@ -485,6 +429,10 @@ export async function setPublicProfileStats(
 ): Promise<PublicProfileSnapshot> {
   assertExpectedRevision(expectedRootRevision, "Expected public profile revision");
   const normalizedStats = stats === null ? null : validatePublicProfileStatsCounters(stats);
+  const {
+    publicProfileRef, resolveSharingFirestore, runTransaction, serverTimestamp,
+    updatedProfileDocument,
+  } = await import("./sharing_firestore.js");
   const firestore = resolveSharingFirestore(options);
   const rootRef = publicProfileRef(firestore, uid);
   let result: PublicProfileSnapshot | null = null;
@@ -521,4 +469,3 @@ export async function setPublicProfileStats(
   if (!result) throw new SharingDataError("Public statistics update completed without a result.");
   return result;
 }
-

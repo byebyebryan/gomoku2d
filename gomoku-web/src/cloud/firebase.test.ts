@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { firebaseConfigFromEnv, firebaseEmulatorsFromEnv } from "./firebase";
+import { firebaseConfigFromEnv, firebaseEmulatorsFromEnv } from "./firebase_config";
 
 const emulatorEnv = {
   VITE_FIREBASE_API_KEY: "fake-key", VITE_FIREBASE_APP_ID: "fake-app",

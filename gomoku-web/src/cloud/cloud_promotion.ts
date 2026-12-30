@@ -21,7 +21,6 @@ import {
   type CloudProfileSettings,
   type CloudProfile,
 } from "./cloud_profile";
-import { getFirebaseClients } from "./firebase";
 import { writeCloudSnapshot } from "./cloud_snapshot_write";
 
 export interface LocalProfilePromotionInput {
@@ -89,15 +88,16 @@ function createFirestorePromotionBackend(user: CloudAuthUser, firestore: Firesto
   };
 }
 
-function resolvePromotionBackend(
+async function resolvePromotionBackend(
   user: CloudAuthUser,
   options: PromoteLocalProfileToCloudOptions,
   source?: CloudProfile,
-): CloudPromotionBackend {
+): Promise<CloudPromotionBackend> {
   if (options.backend) {
     return options.backend;
   }
 
+  const { getFirebaseClients } = await import("./firebase");
   const firestore = options.firestore ?? getFirebaseClients()?.firestore;
   if (!firestore) {
     throw new Error("Cloud promotion is not configured for this build.");
@@ -151,7 +151,7 @@ export async function promoteLocalProfileToCloud(
   input: LocalProfilePromotionInput,
   options: PromoteLocalProfileToCloudOptions = {},
 ): Promise<LocalProfilePromotionResult> {
-  const backend = resolvePromotionBackend(input.user, options, input.sourceProfile);
+  const backend = await resolvePromotionBackend(input.user, options, input.sourceProfile);
   const { matchHistory, localMatchesSynced } = planPromotedMatchHistory(input);
   const cloudMatchHistory = input.sourceProfile?.matchHistory ?? input.cloudMatchHistory ?? emptyCloudMatchHistory();
   const profileUpdate = cloudProfilePromotionUpdate(input);

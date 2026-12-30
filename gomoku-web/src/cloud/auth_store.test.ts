@@ -1,13 +1,14 @@
+import { browserPopupRedirectResolver } from "firebase/auth";
 import { describe, expect, it, vi } from "vitest";
 
-import type { CloudAuthBackend, CloudAuthUser, FirebaseAuthBackendOptions } from "./auth_store";
+import { createCloudAuthStore, type CloudAuthBackend, type CloudAuthUser } from "./auth_store";
+import { redirectSignInSupported } from "./firebase_config";
 import {
-  createCloudAuthStore,
+  type FirebaseAuthBackendOptions,
   createFirebaseAuthBackend,
   popupErrorShouldFallbackToRedirect,
-  redirectSignInSupported,
   shouldPreferRedirectSignIn,
-} from "./auth_store";
+} from "./firebase_auth";
 import type { FirebaseClients } from "./firebase";
 
 const bryanUser: CloudAuthUser = {
@@ -61,6 +62,64 @@ function fakeFirebaseClients(): FirebaseClients {
 }
 
 describe("createCloudAuthStore", () => {
+  it("ignores a late factory after stop and never opens a popup in a loading session", async () => {
+    const slow = createFakeBackend();
+    const current = createFakeBackend();
+    let resolve!: (backend: CloudAuthBackend) => void;
+    const pending = new Promise<CloudAuthBackend>((done) => { resolve = done; });
+    const createBackend = vi.fn().mockReturnValueOnce(pending).mockReturnValueOnce(current);
+    const store = createCloudAuthStore({ createBackend });
+    store.getState().start();
+    store.getState().start();
+    expect(store.getState().status).toBe("loading");
+    expect(createBackend).toHaveBeenCalledOnce();
+    await store.getState().signInWithGoogle();
+    store.getState().stop();
+    store.getState().start();
+    current.emitUser(bryanUser);
+    resolve(slow);
+    await pending;
+    expect(store.getState().user).toBe(bryanUser);
+    expect(slow.completeRedirectSignIn).not.toHaveBeenCalled();
+    expect(slow.signInWithGoogle).not.toHaveBeenCalled();
+    store.getState().stop();
+    current.emitError(new Error("expired observer"));
+    expect(store.getState().user).toBe(bryanUser);
+    expect(current.unsubscribe).toHaveBeenCalledOnce();
+  });
+
+  it("handles a failed download without starting a session and can restart", async () => {
+    const backend = createFakeBackend();
+    const createBackend = vi.fn().mockRejectedValueOnce(new Error("unreachable")).mockResolvedValueOnce(backend);
+    const store = createCloudAuthStore({ createBackend });
+    store.getState().start();
+    await vi.waitFor(() => expect(store.getState()).toMatchObject({
+      isConfigured: false, status: "error", errorMessage: "unreachable", user: null,
+    }));
+    store.getState().start();
+    await vi.waitFor(() => expect(backend.completeRedirectSignIn).toHaveBeenCalledOnce());
+    backend.emitUser(null);
+    expect(store.getState()).toMatchObject({ isConfigured: true, status: "signed_out", errorMessage: null });
+  });
+
+  it("contains synchronous configuration errors and stale redirect failures", async () => {
+    const backend = createFakeBackend();
+    let reject!: (error: Error) => void;
+    backend.completeRedirectSignIn.mockReturnValueOnce(new Promise<void>((_, fail) => { reject = fail; }));
+    const createBackend = vi.fn().mockImplementationOnce(() => { throw new Error("mixed config"); })
+      .mockReturnValueOnce(backend);
+    const store = createCloudAuthStore({ createBackend });
+    store.getState().start();
+    expect(store.getState()).toMatchObject({ isConfigured: false, status: "error" });
+    store.getState().start();
+    store.getState().stop();
+    store.getState().start();
+    backend.emitUser(bryanUser);
+    reject(new Error("previous redirect failed"));
+    await Promise.resolve();
+    expect(store.getState()).toMatchObject({ status: "signed_in", user: bryanUser });
+  });
+
   it("stays unconfigured when no Firebase backend is available", async () => {
     const store = createCloudAuthStore({ createBackend: () => null });
 
@@ -153,6 +212,18 @@ describe("Firebase auth sign-in strategy", () => {
     })).toBe(true);
   });
 
+  it("uses the public host policy for a built loopback preview", () => {
+    vi.stubEnv("DEV", false);
+    try {
+      for (const hostname of ["localhost", "127.0.0.1", "[::1]", "::1"]) {
+        expect(redirectSignInSupported("auth.example.test", { hostname })).toBe(false);
+        expect(redirectSignInSupported(hostname, { hostname })).toBe(true);
+      }
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("identifies environments that would prefer redirect when redirect support is safe", () => {
     expect(shouldPreferRedirectSignIn({
       embedded: true,
@@ -210,7 +281,8 @@ describe("Firebase auth sign-in strategy", () => {
   it("uses popup first when redirect is not safe for the current host", async () => {
     const signInWithPopup = vi.fn().mockResolvedValue(undefined);
     const signInWithRedirect = vi.fn().mockResolvedValue(undefined);
-    const backend = createFirebaseAuthBackend(fakeFirebaseClients(), {
+    const clients = fakeFirebaseClients();
+    const backend = createFirebaseAuthBackend(clients, {
       getRedirectResult: vi.fn().mockResolvedValue(null) as FirebaseAuthBackendOptions["getRedirectResult"],
       prefersRedirectSignIn: () => true,
       redirectSignInSupported: () => false,
@@ -221,6 +293,7 @@ describe("Firebase auth sign-in strategy", () => {
     await backend.signInWithGoogle();
 
     expect(signInWithPopup).toHaveBeenCalledTimes(1);
+    expect(signInWithPopup).toHaveBeenCalledWith(clients.auth, clients.providers.google, browserPopupRedirectResolver);
     expect(signInWithRedirect).not.toHaveBeenCalled();
   });
 
