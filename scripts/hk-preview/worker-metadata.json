@@ -1,0 +1,30 @@
+{
+  "main_module": "worker.mjs",
+  "compatibility_flags": [
+    "global_fetch_strictly_public"
+  ],
+  "compatibility_date": "2026-12-30",
+  "bindings": [
+    {
+      "name": "MODE",
+      "type": "plain_text",
+      "text": "geo"
+    }
+  ],
+  "tags": [
+    "preview-09-hk",
+    "static-comparison"
+  ],
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 0.01,
+      "invocation_logs": false
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.01
+    }
+  }
+}

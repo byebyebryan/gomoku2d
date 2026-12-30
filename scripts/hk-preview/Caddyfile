@@ -1,0 +1,47 @@
+{
+	servers {
+		protocols h1 h2
+		strict_sni_host on
+	}
+}
+
+(preview) {
+	root * /srv/web-preview/{args[0]}/current
+	header {
+		X-Robots-Tag "noindex, nofollow, noarchive"
+		X-Preview-Origin "hong-kong"
+		Referrer-Policy "no-referrer"
+		X-Content-Type-Options "nosniff"
+		Content-Security-Policy "default-src 'self' data: blob:; script-src 'self' 'wasm-unsafe-eval' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; form-action 'none'; frame-src 'none'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
+		Cache-Control "no-cache"
+		-Server
+	}
+
+	@notRead not method GET HEAD
+	@metadata path /CNAME /.nojekyll /.git /.git/*
+	@robots path /robots.txt
+	route {
+		respond @notRead 405
+		respond @metadata 404
+		header @robots Content-Type "text/plain; charset=utf-8"
+		respond @robots <<ROBOTS
+		User-agent: *
+		Disallow: /
+
+		ROBOTS
+		encode gzip
+		file_server
+	}
+}
+
+gomoku2d-hk.byebyebryan.com {
+	import preview gomoku2d
+	handle_errors 404 {
+		rewrite * /404.html
+		file_server
+	}
+}
+
+yupu-hk.byebyebryan.com {
+	import preview yupu
+}
