@@ -128,16 +128,18 @@ One region cannot establish convergence everywhere.
 
 3. Use the same status, publish and stable verification commands as in the
    rehearsal with `--target production` and **production** version IDs.
-   Read status first. The initial 0.8.2 deployment contains only the 627
-   released files. Before the next change install the current build plus
+   Read status first. Use the accepted release as the primary tree.
+   Before each change install the current build plus
    the new hashed chunks (`back`) as a rollback version, then publish
    `next`. Preserve the two version receipts outside the repository.
 4. Confirm the active version serves 100% and verify two full public
    passes with the same command **without** `--pages-origin`.
    Check an open tab, guest saves, shared links, HTTPS and indexing.
-   For the 0.9.0 session changes verify a consenting Google
-   sign-in, reload, sync and sign-out on an authorized origin. The guest
-   candidate uses separate storage and lacks Firebase domain authorization.
+   For session changes, test Google sign-in, reload, sync and sign-out
+   with a consenting account on an authorized origin. Record the result or
+   [explicit deferral](../../docs/reference/ops/release.md#release-prep).
+   The guest candidate uses separate storage and lacks Firebase domain
+   authorization.
 
 ## Recover production
 

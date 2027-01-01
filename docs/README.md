@@ -7,18 +7,20 @@ records, and evidence used by the Dev site.
 
 ## Current Status
 
-The [0.9.0 access work](reference/product/roadmap.md#090-mainland-access)
-moved the released game to Cloudflare. GitHub Pages remains the fallback.
-The [startup candidate](working/v0_9_mainland_access_pilot.md#local-090-build)
-lets guests play and save replays while their account loads.
+[0.9.0 is live](archive/v0_9_0_release.md). Guests can play, save locally
+and open portable replays while Firebase connects. Cloudflare serves the
+game worldwide with GitHub Pages as the fallback. See the
+[0.9 roadmap](reference/product/roadmap.md#09-infrastructure) for the
+distinction between guest play, [public profiles](working/v0_9_1_public_read_spike.md)
+and account sync.
 
-`v0.8.2` adds [老程的五子棋](https://gomoku2d.byebyebryan.com/?lang=laocheng).
+`v0.8.2` added [老程的五子棋](https://gomoku2d.byebyebryan.com/?lang=laocheng).
 The board now highlights immediate wins before lower-priority defenses.
 Open the same example in
 [老程](https://gomoku2d.byebyebryan.com/guide/?lang=laocheng#examples),
 [中文](https://gomoku2d.byebyebryan.com/guide/?lang=zh#examples) or
 [English](https://gomoku2d.byebyebryan.com/guide/?lang=en#examples).
-The [release record](archive/v0_8_2_release.md) covers replay compatibility,
+The [0.8.2 record](archive/v0_8_2_release.md) covers replay compatibility,
 production checks and recovery. The
 [language pack guide](reference/app/architecture.md#adding-a-language-pack)
 explains how to add another language.

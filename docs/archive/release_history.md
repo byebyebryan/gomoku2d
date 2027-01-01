@@ -181,3 +181,10 @@ the first example. Board hints and replay analysis now put a win in one
 move ahead of lower-priority defenses. The timeline regains keyboard
 focus when a step reaches the end of the replay.
 [Release record](v0_8_2_release.md)
+
+## `v0.9` Infrastructure
+
+`v0.9.0` moved the game to Cloudflare worldwide and kept GitHub Pages as
+a fallback. Guests can play the bot, open a portable replay and keep a
+local copy while Firebase connects. The game still uses the same URL,
+account service and database. [Release record](v0_9_0_release.md)

@@ -6,10 +6,10 @@ behavior live in the reference contracts; completed work lives in
 
 ## Current Status
 
-`v0.8.2` was published on December 25, 2026. The
-[release record](../../archive/v0_8_2_release.md) covers 老程的五子棋,
-winning moves, replay compatibility, production checks and remaining
-account, device and accessibility limits.
+[0.9.0](../../archive/v0_9_0_release.md) shipped on January 1, 2027 UTC.
+The game, guest saves and portable replays work while Firebase connects.
+A [public profile experiment](../../working/v0_9_1_public_read_spike.md)
+succeeded on the preview host. Production still reads profiles directly.
 
 ## `0.9` Infrastructure
 
@@ -21,19 +21,15 @@ this line.
 
 ### `0.9.0` Mainland access
 
-This release is in progress. The goal is to make it easier to reach the
-game from mainland China and start playing while account services load.
+Cloudflare Workers Static Assets serves the game worldwide. We moved
+0.8.2 first to check the new host, then published 0.9.0. The URL, local
+saves and shared links stayed the same. GitHub Pages remains the
+[verified fallback](../../../scripts/edge/README.md#recover-production).
 
-- **Frontend migration — live.** On December 30 we moved the existing
-  0.8.2 files to Cloudflare Workers Static Assets worldwide. The game URL,
-  local saves and shared links stayed the same. GitHub Pages remains the
-  [verified fallback](../../../scripts/edge/README.md#recover-production).
-- **Guest startup — in preview.** Guests can play, open a shared replay
-  and save locally while Firebase is slow or unavailable. The
-  [local 0.9.0 build](../../working/v0_9_mainland_access_pilot.md#local-090-build)
-  passed browser rollback and emulated session checks. Real Google
-  sign-in, reload, sync and sign-out remain open for the
-  [release decision](../ops/release.md#release-prep).
+Guests can play the bot, open a shared replay and save in the browser
+while Firebase is slow or unavailable. They can later choose to copy a
+saved replay to an account. The [release record](../../archive/v0_9_0_release.md)
+separates the guest and emulator checks from deferred real-account testing.
 
 The [backend](../backend/backend.md#current-deployed-backend) still uses
 Firebase Auth with Google sign-in and Firestore in `us-central1`. The
@@ -43,20 +39,23 @@ migration is planned.
 
 ### Proposed follow-ups
 
-Only `0.9.0` is scheduled. Fix any access or save regressions first.
+Prioritize any access or save regressions. The following scopes are proposals.
 
-- **`0.9.1` candidate — public profile access.** A portable link carries
-  the game. A [public profile](../backend/sharing_data.md#public-profile-and-catalog)
-  needs current data, even for a signed-out visitor. Compare direct Firestore
-  reads with a read-only route on the game domain using anonymous requests
-  subject to the existing rules. Test a populated profile from mainland China
-  and the US, then withdraw it. Ship only if access improves, withdrawn data
-  stays unavailable and the Pages fallback still works. Keep private data,
-  writes and shared caches out of the experiment.
-- **`0.9.2` decision — account continuity.** If mainland players need
-  cross-device saves, test sign-in, session renewal, private sync and sign-out
-  together without requiring the browser to reach Google. A second login
-  button alone leaves the [database connection](../../working/v0_9_mainland_access_pilot.md#access-from-shanghai-and-the-us)
+- **`0.9.1` — public profile access.** A portable link carries the game.
+  A [public profile](../backend/sharing_data.md#public-profile-and-catalog)
+  needs current data. In the [preview comparison](../../working/v0_9_1_public_read_spike.md)
+  a read-only Worker opened the published replay on all six Shanghai
+  visits. Direct reads failed on all six attempts with each client.
+  Use the same anonymous route for visitors worldwide, subject to existing
+  Firestore rules. Limit it to a profile and its catalog pages. Keep
+  owner controls, writes, private data and shared caches out of scope.
+  Before shipping, test the final client against GitHub Pages, check all
+  catalog formats and confirm withdrawal and rollback again.
+- **`0.9.2` — decide on account continuity.** If mainland players need
+  cross-device saves, test sign-in, session renewal, private sync, sign-out
+  and isolation between accounts without requiring the browser to reach
+  Google. A second login button alone leaves the
+  [database connection](../../working/v0_9_mainland_access_pilot.md#access-from-shanghai-and-the-us)
   unresolved. Keep one identity and one writer per account across regions.
   Otherwise keep Firebase and leave the slot open.
 

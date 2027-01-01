@@ -18,6 +18,10 @@ records the later integration matrix, sync repair and fixed desktop workloads.
 
 ## Release Records
 
+The [0.9.0 release record](v0_9_0_release.md) covers guest play while
+Firebase connects, the Cloudflare upgrade, the GitHub Pages fallback,
+Shanghai browser checks and the [published file manifest](v0_9_0_release_manifest.json).
+
 The [0.8.2 release record](v0_8_2_release.md) covers 老程的五子棋,
 immediate wins, keyboard focus in replays, the upgrade from earlier
 0.8 builds and the [published file manifest](v0_8_2_release_manifest.json).

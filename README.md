@@ -141,18 +141,18 @@ lists checks by area.
 
 ## Project status
 
-`v0.8.2` is live. Choose 老程 for a story on Home and a reply when you undo
-your opening move. Try
-[Find White’s winning move](https://gomoku2d.byebyebryan.com/guide/?lang=en#examples).
-Step back to move 27 and switch languages. You can keep playing from that
-position or share it with someone who prefers another language.
+`v0.9.0` is live. Play against the bot or open a shared replay while
+the game checks your account. Choose **Save in this browser** to keep a
+local copy. Once you sign in, you can copy it to your account from
+**Saved replays**.
 
 打开[老程的例局](https://gomoku2d.byebyebryan.com/guide/?lang=laocheng#examples)，
-选「白棋怎么赢？」，退一手，再进一手。看看老程怎么说。
+选「白棋怎么赢？」，退一手，再进一手。登录服务暂时连不上也能看棋谱、下棋，
+还可以把棋谱保存在当前浏览器里。
 
 [Published releases](https://github.com/byebyebryan/gomoku2d/releases/latest) ·
-[Release record](docs/archive/v0_8_2_release.md) ·
-[v0.8.2 changelog](CHANGELOG.md#082---2026-12-25) ·
+[Release record](docs/archive/v0_9_0_release.md) ·
+[v0.9.0 changelog](CHANGELOG.md#090---2027-01-01) ·
 [Roadmap](docs/reference/product/roadmap.md)
 
 ## Project references

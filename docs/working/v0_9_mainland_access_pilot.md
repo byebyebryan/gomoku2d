@@ -1,9 +1,16 @@
 # 0.9.0 mainland access decision and pilot
 
+## Release follow-up, January 1, 2027 UTC
+
+The [0.9.0 release record](../archive/v0_9_0_release.md) covers the live
+upgrade, Shanghai guest visits, fallback and remaining acceptance limits.
+The [public profile comparison](v0_9_1_public_read_spike.md) was a separate
+preview experiment. The measurements below describe earlier builds.
+
 ## Production decision, December 30, 2026 UTC
 
 The frontend migration was the first part of [0.9.0](../reference/product/roadmap.md#090-mainland-access)
-to go live. Cloudflare Workers Static Assets now serves [Gomoku2D](https://gomoku2d.byebyebryan.com/)
+to go live. Cloudflare Workers Static Assets began serving [Gomoku2D](https://gomoku2d.byebyebryan.com/)
 worldwide using the [released 0.8.2 files](../archive/v0_8_2_release_manifest.json).
 This let us verify the new host before changing the game code.
 GitHub Pages is the fallback. The game, AI, guest library and
@@ -20,14 +27,11 @@ free tier at this scale. Neither the Hong Kong VM nor Shanghai CloudBase
 is a production dependency or failover target. Retain the experiments
 below as dated evidence. Earlier recommendations apply to those trials.
 
-The [0.9.0 guest startup changes](https://gomoku2d-rc.byebyebryan.com/?lang=zh-Hans)
-are still in preview. The [local session checks](#local-090-build)
-cover the emulator and Google's account entry screen. For a live account
-test, use a consenting account to sign in, reload, sync and sign out.
-Record the result or any [explicit deferral](../reference/ops/release.md#release-prep)
-with the release decision.
-The earlier full-game measurements used test hostnames before the switch.
-The production check below measures the first HTML download only.
+At the time of this decision the guest changes ran on a preview.
+The [local session checks](#local-090-build) covered the emulator and
+Google's account entry screen. Earlier full-game measurements used
+test hostnames before the switch. The December 30 production check
+below measured the first HTML download only.
 
 ### Hosting checks
 
