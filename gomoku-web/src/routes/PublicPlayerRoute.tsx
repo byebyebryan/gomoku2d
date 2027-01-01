@@ -1,8 +1,12 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from "react";
+import {
+  useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition,
+  type MouseEvent, type TransitionStartFunction,
+} from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import { LanguagePicker, useLocale, useMessages } from "../i18n/Language";
 import { publicPlayer } from "../i18n/public_player";
+import { PageLoading } from "../app/PageLoading";
 import { useDocumentTitle } from "../app/useDocumentTitle";
 import { loadVisitorPage, loadVisitorProfile } from "../cloud/sharing_visitor";
 import {
@@ -125,6 +129,16 @@ async function loadConsistentPages(profile: PublicProfileSnapshot, pageIds: read
 }
 
 export function PublicPlayerRoute() {
+  // Show progress during navigation without forcing a new Suspense fallback
+  // to stay on screen for fast loads. Back remounts the list so the title
+  // and focused row follow the restored history entry.
+  const [opening, startReplay] = useTransition();
+  return opening
+    ? <PageLoading message="loadingShared" />
+    : <PublicPlayer startReplay={startReplay} />;
+}
+
+function PublicPlayer({ startReplay }: { startReplay: TransitionStartFunction }) {
   const t = useMessages(publicPlayer);
   const g = useMessages(game);
   const st = useMessages(stats);
@@ -432,7 +446,9 @@ export function PublicPlayerRoute() {
     if (!origin) return;
     rememberPublicReplayReturnInCurrentHistory(origin);
     event.preventDefault();
-    navigate(publicReplayPath(payload, origin), { state: { publicReplayReturn: origin } });
+    startReplay(() => {
+      navigate(publicReplayPath(payload, origin), { state: { publicReplayReturn: origin } });
+    });
   };
 
   return (

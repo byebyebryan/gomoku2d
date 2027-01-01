@@ -83,9 +83,7 @@ export function PlayerApp() {
           <Route
             path="/replay/shared"
             element={
-              // Remount the boundary so the profile link is no longer
-              // clickable while the shared board downloads.
-              <Suspense key="shared-replay" fallback={<PageLoading message="loadingShared" />}>
+              <Suspense fallback={<PageLoading message="loadingShared" />}>
                 <SharedReplayRoute />
               </Suspense>
             }

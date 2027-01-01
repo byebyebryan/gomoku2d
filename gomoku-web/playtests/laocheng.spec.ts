@@ -221,7 +221,8 @@ test("wrapping the example and verdict keeps the step buttons under the pointer"
     await next.evaluate((el) => el.scrollIntoView({ block: "center" }));
     const before = await next.boundingBox();
     await clickInPlace(page, "退一手");
-    await expect(page.getByTestId("replay-analysis-status")).toHaveText("白棋有必胜走法");
+    // Allow the same analysis time as the Guide and language tests for this position.
+    await expect(page.getByTestId("replay-analysis-status")).toHaveText("白棋有必胜走法", { timeout: 15_000 });
     expect(await next.boundingBox()).toEqual(before);
     await clickInPlace(page, "进一手");
     await expect(page.getByText(again)).toBeInViewport({ ratio: 0.99 });
