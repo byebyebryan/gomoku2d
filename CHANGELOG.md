@@ -20,6 +20,12 @@ their own section.
 - Start loading the public profile screen and replay decoder together
   when you open a player link. This adds no database reads.
 
+### Tooling
+
+- Refresh development-only dependencies used by the browser tests and
+  Firebase tooling. The [maintenance notes](docs/working/dependency_maintenance.md)
+  track the remaining audit findings.
+
 ## [0.9.1] - 2027-01-01
 
 **Theme: Browse shared games through the game site**

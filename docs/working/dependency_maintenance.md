@@ -1,7 +1,27 @@
 # Dependency Maintenance Notes
 
 Owner: manual maintenance passes. Recheck these notes when updating Firebase
-or preparing a release. Last reviewed 2026-11-21 for the 0.7 candidate.
+or preparing a release. Last reviewed 2027-01-01 for the 0.9.1 website update.
+
+## 0.9.1 website update
+
+- Refreshed ten development-only lockfile entries within their existing
+  parent ranges. The package manifest, Firebase CLI, Playwright and
+  runtime dependencies stayed fixed. A clean install passed `npm ls --all`,
+  type checking, 710 unit tests, 50 tool checks and 51 rules tests. The
+  production build matched all 620 files from before the lockfile change.
+- `npm audit --omit=dev` reported zero findings. The full audit went from
+  12 entries (one critical, four high, six moderate and one low) to six
+  (one high and five moderate). These counts include affected parents.
+  Firebase CLI and node-gyp both request tar 7.x. The high finding
+  remains on 7.5.24. Recheck when both accept a patched release.
+  The remaining moderate entries involve the Firebase CLI, Pub/Sub,
+  OpenTelemetry, glob and minimatch. The audit suggests an older CLI
+  for this group. Keep the tested CLI while checking upstream ranges.
+- `cargo audit` reported zero vulnerabilities and four yanked versions
+  in the unchanged Rust lockfile. Recheck pin-project-lite 0.2.18 and
+  serde, serde_core and serde_derive 1.0.229 during Rust maintenance,
+  then rebuild and test the Wasm package with that lockfile.
 
 ## 0.7 Maintenance Pass
 
