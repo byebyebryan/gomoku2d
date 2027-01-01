@@ -22,6 +22,7 @@ TARGETS = {
 ORIGIN = "https://" + TARGETS["production"][1]
 HASHED = re.compile(r"assets/[\w.-]+-[a-zA-Z0-9_-]{8}\.(?:js|css|wasm|woff2|ttf|svg|png|webp)")
 MAX_WASM = 4 * 1024 * 1024
+VISITOR_ROUTE = "/api/public-profiles/*"
 ROBOTS = ("User-agent: *\nAllow: /\n\nSitemap: " + ORIGIN + "/sitemap.xml\n").encode()
 NO_INDEX = b"User-agent: *\nDisallow: /\n"
 
@@ -32,6 +33,7 @@ def check_artifact(root, evidence=None):
     if evidence:
         require(files == game_files(evidence.read_bytes()), "artifact does not match Pages evidence")
     for name in files:
+        require(not name.startswith("api/"), "reserved API path in static artifact")
         require(Path(name).suffix in MIME and name not in ("_headers", "_redirects"),
                 "unexpected artifact type: " + name)
     for name in ("index.html", "match/local/index.html", "profile/index.html",
@@ -77,7 +79,7 @@ def config(target, digest, wasm):
         "assets": {"config": {
             "html_handling": "none",
             "not_found_handling": "none",
-            "run_worker_first": sorted(wasm),
+            "run_worker_first": [VISITOR_ROUTE, *sorted(wasm)],
             "_headers": "/*\n" + "".join("  " + k + ": " + v + "\n" for k, v in headers.items()),
         }},
         "tags": ["gomoku2d", "gomoku2d-" + target],

@@ -112,8 +112,19 @@ def verify(package, target, expected, *, full=False, pages_origin=False):
     check_headers(headers)
     result = {"host": host, "artifact": expected, "publicReads": len(checks), "bytes": total,
               "wasm": len(wasm), "full": full}
+    # This out-of-range page must never reach Firestore. Only static hosting
+    # returns the unmarked HTML 404 that enables the browser's SDK fallback.
+    status, headers, body = read(host, "/api/public-profiles/check/pages/4", pages_origin=pages_origin)
     if pages_origin:
+        check_headers(headers)
+        require(status == 404 and not headers.get("X-Gomoku-Public") and headers.get_content_type() == "text/html"
+                and sha(body) == data["objects"][paths["/404.html"]["hash"]]["sha256"], "broken static API fallback")
         return {**result, "origin": PAGES}
+    require(status == 404 and body == b"{}" and headers.get("X-Gomoku-Public") == "1"
+            and headers.get("X-Gomoku-Build") == expected and headers.get_content_type() == "application/json"
+            and headers.get("Cache-Control") == "private, no-store"
+            and headers.get("Cross-Origin-Resource-Policy") == "same-origin"
+            and "noindex" in headers.get("X-Robots-Tag", ""), "broken visitor API boundary")
     for path in ["/", "/index.html", "/robots.txt?x=1&y=2", *wasm]:
         status, headers, _ = read(host, path, secure=False)
         require(status in (301, 308) and headers.get("Location") == "https://" + host + path,

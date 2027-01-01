@@ -19,7 +19,7 @@ release or after core/rules/search work, run the full relevant lane.
 | Web production dependency audit | `(cd gomoku-web && npm audit --omit=dev)` |
 | Firestore rules | `(cd gomoku-web && npm run test:rules)` |
 | Static release packages and rollback | `python3 -IB -m unittest discover -s scripts/edge` |
-| Cloudflare routes and Wasm ranges | `node --test scripts/edge/worker.test.mjs` |
+| Cloudflare routes, public reads and Wasm ranges | `node --test scripts/edge/worker.test.mjs` |
 | Production build/direct routes | `(cd gomoku-web && GOMOKU_BASE_PATH=/ npm run build)` |
 | Local browser smoke | `(cd gomoku-web && npm run playtest:smoke)` |
 | Full local browser flows | `(cd gomoku-web && npm run playtest)` |
@@ -160,6 +160,24 @@ main-heap metrics;
 worker/Wasm/GPU heap and physical-device performance require separate evidence.
 The [October review measurements](../../archive/reconciliation_2026_10/v0_5_review_evidence.md#browser-cost-and-worker-ownership)
 document the samples and their provisional diagnostic expectations.
+
+## Visitor reads
+
+Use a disposable public profile with four pages. Create only absent
+documents and require their last observed versions on updates and cleanup.
+Exercise an empty list, a sparse list, all 32 games, a legacy root and a
+changed generation. Confirm malformed or oversized responses never open
+a replay and a denial never retries through the SDK.
+
+On the candidate and production, allow the browser to reach only the game
+host. Check that a visible listing opens at the saved move. Reload after
+withdrawal and after disabling the profile. A portable link copied earlier
+must still open. On the direct Pages origin, allow Firestore too and
+confirm the unmarked HTML 404 selects the SDK. Rehearse a rollback and
+restore with open tabs. Remove the fixture and verify all five paths.
+
+Use the emulator for owner access to a disabled profile and for writes.
+Anonymous visitor tests cannot verify real Google sign-in or private sync.
 
 ## Dependency Maintenance
 

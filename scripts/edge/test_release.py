@@ -69,9 +69,17 @@ class Packages(unittest.TestCase):
         self.assertEqual(forward["release"]["retained"], ["assets/gomoku-1111abcd.wasm", "assets/main-1111abcd.js"])
         self.assertNotEqual(forward["manifest"]["/index.html"], bridge["manifest"]["/index.html"])
         self.assertNotEqual(forward["manifest"]["/assets/logo.png"], bridge["manifest"]["/assets/logo.png"])
-        self.assertEqual(len(forward["metadata"]["assets"]["config"]["run_worker_first"]), 2)
+        self.assertEqual(forward["metadata"]["assets"]["config"]["run_worker_first"], [
+            "/api/public-profiles/*", "/assets/gomoku-1111abcd.wasm", "/assets/gomoku-2222abcd.wasm",
+        ])
         self.assertEqual((out / "objects" / forward["manifest"]["/robots.txt"]["hash"]).read_bytes(), NO_INDEX)
         self.assertEqual((self.current / "robots.txt").read_bytes(), ROBOTS)
+
+    def test_static_assets_cannot_shadow_visitor_reads(self):
+        (self.current / "api/public-profiles").mkdir(parents=True)
+        (self.current / "api/public-profiles/index.html").write_text("not a published profile")
+        with self.assertRaisesRegex(ValueError, "reserved API path"):
+            self.bundle("production")
 
     def test_production_never_inherits_preview_policy(self):
         _, preview = self.bundle()
@@ -107,7 +115,7 @@ class Packages(unittest.TestCase):
             self.assertTrue(pages_origin)
             seen.add(path)
             status = 200
-            if path == "/replay/portable-not-a-real-id":
+            if path in ("/replay/portable-not-a-real-id", "/api/public-profiles/check/pages/4"):
                 status, path = 404, "/404.html"
             if path.endswith("/"):
                 path += "index.html"
@@ -123,6 +131,7 @@ class Packages(unittest.TestCase):
             self.assertEqual(result["wasm"], 1)
             self.assertIn("/assets/main-2222abcd.js", seen)
             self.assertIn("/profile/", seen)
+            self.assertIn("/api/public-profiles/check/pages/4", seen)
             self.assertIn("/replay/portable-not-a-real-id", seen)
             self.assertTrue(all("/" + name not in seen for name in data["release"]["retained"]))
             server = "cloudflare"

@@ -15,8 +15,9 @@ https://gomoku2d.byebyebryan.com/
 ```
 
 Cloudflare Workers Static Assets serves the root worldwide through
-`gomoku2d-web`. Production builds use `GOMOKU_BASE_PATH=/`. Firebase
-still handles optional accounts. The [hosting decision](../../working/v0_9_mainland_access_pilot.md)
+`gomoku2d-web`. That Worker also handles [anonymous player reads](../backend/sharing_data.md#visitor-reads).
+Production builds use `GOMOKU_BASE_PATH=/`. Firebase still handles optional
+accounts. The [hosting decision](../../working/v0_9_mainland_access_pilot.md)
 applies to Gomoku2D alone.
 
 GitHub Pages is the fallback. The tag workflow publishes there. **The
@@ -24,6 +25,10 @@ public Worker has a separate publish step.** Follow the
 [Cloudflare procedure](../../../scripts/edge/README.md#publish-production)
 with the same Pages artifact. A green Pages run alone leaves the previous
 version live on Cloudflare.
+
+Keep the matching Worker module and release tools with each artifact.
+For changes to public profiles, [test visitor reads](testing.md#visitor-reads)
+on the candidate, direct Pages and the public site.
 
 ## Local Preview
 

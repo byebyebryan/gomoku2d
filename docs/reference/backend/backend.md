@@ -2,7 +2,9 @@
 
 Purpose: document the current backend contract behind the web app.
 
-The current deployed backend is Firebase only. [P2P multiplayer research](p2p_multiplayer.md)
+Firebase owns identity and storage. A
+[Cloudflare Worker](sharing_data.md#visitor-reads) reads published profiles
+and games for visitors. [P2P multiplayer research](p2p_multiplayer.md)
 records a preferred signaling-only backend and browser-owned gameplay, deferred
 from v0.6. It is not implemented or deployed. Longer-term authoritative service
 ideas remain parked in [`future_cloud_run.md`](future_cloud_run.md).
@@ -23,6 +25,8 @@ publication round trip remains pending.
   private match history.
 - `public_profiles/{uid}` stores public identity and optional shared statistics.
   `public_profiles/{uid}/pages/{pageId}` holds the four bounded catalog pages.
+  Visitors use one same-origin read path worldwide. Editors, private reads
+  and every write still use the Firebase SDK.
 - `replay_libraries/{uid}` stores the owner's private replay library. The
   current writer uses schema 2 while legacy schema-1 data remains readable.
 - Firestore rules in this repo enforce ownership, schema shape, cooldowns,

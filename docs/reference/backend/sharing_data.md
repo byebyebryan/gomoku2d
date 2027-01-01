@@ -127,6 +127,33 @@ created by early v0.6 previews; these appear in the owner's My games and display
 statistics. New Play From Here completions use regular played-game history and
 its existing sync instead of adding private-library entries.
 
+## Visitor reads
+
+On the public game and its candidate, the
+[visitor reader](../../../gomoku-web/src/cloud/sharing_visitor.ts) calls
+`GET /api/public-profiles/{uid}` and `GET /api/public-profiles/{uid}/pages/{0..3}`.
+Each request asks the [Worker](../../../scripts/edge/worker.mjs) for one
+document. The Worker fixes the Firestore project and collection. It sends
+an [anonymous REST request](https://firebase.google.com/docs/firestore/use-rest-api#authentication_and_authorization)
+with no client headers, cookies, redirects or server credential.
+Firestore rules enforce visibility and generation on these reads.
+
+The Worker returns `{path, fields}` with only published fields, integer
+counters and [UTC timestamp strings](https://firebase.google.com/docs/firestore/reference/rest/v1/Value).
+Each side bounds the document at 128 KiB. The browser verifies the path
+and applies the existing profile, page and catalog consistency checks.
+The upstream fetch uses [no-store](https://developers.cloudflare.com/workers/runtime-apis/fetch/#parameters).
+Responses carry `X-Gomoku-Public: 1` and `Cache-Control: private, no-store`.
+Loaded pages stay in the current view until another read or reload.
+
+Denied and absent documents both return an empty JSON object with 404.
+A denial during paging clears the visible profile. Network errors,
+invalid data and upstream failures do not cause a second read via Firebase.
+Only a missing API route (an unmarked HTML 404 from GitHub Pages or the
+previous static Worker) selects the SDK fallback. Other hosts, emulators
+and independent Firebase projects use their configured SDK directly.
+The owner editor keeps the SDK for access to its own disabled profile.
+
 ## Client API and operational behavior
 
 `src/cloud/sharing_public.ts` exports `loadPublicProfile`, `loadCatalogPage`,

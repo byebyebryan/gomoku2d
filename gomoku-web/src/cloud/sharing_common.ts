@@ -10,6 +10,7 @@ export const SHARING_PRIVATE_JSON_LIMIT = 600_000;
 export const SHARING_REVISION_LIMIT = 2_147_483_647;
 export const SHARING_PUBLIC_STATS_LIMIT = 2_147_483_647;
 export const SHARING_PAGE_IDS = ["0", "1", "2", "3"] as const;
+export const PUBLIC_PLAYER_UID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
 
 export type SharingPageId = 0 | 1 | 2 | 3;
 

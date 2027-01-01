@@ -13,7 +13,7 @@ interface PolicyRouteProps {
 }
 
 const UPDATED: Record<PolicyPageKind, string> = {
-  privacy: "December 22, 2026",
+  privacy: "January 1, 2027",
   terms: "December 18, 2026",
 };
 
@@ -120,6 +120,13 @@ function PrivacyContent() {
             Your name in a published replay can differ from your public name and links to
             your public profile. The publisher supplies the player names and attribution.
             Gomoku2D does not independently verify them.
+          </p>
+          <p>
+            When you open a public profile, Cloudflare uses the player ID in the
+            link to read the public profile and game listings from Firestore.
+            Those requests omit sign-in credentials and use no shared cache.
+            On our backup site, your browser reads the records directly from
+            Firestore. An open tab can keep showing what it already loaded.
           </p>
           <p>
             If you turn on public statistics, your profile also shows totals from My games,

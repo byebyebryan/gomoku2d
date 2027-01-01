@@ -1,4 +1,4 @@
-export const PUBLIC_PLAYER_UID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
+import { PUBLIC_PLAYER_UID_PATTERN } from "../cloud/sharing_common";
 
 const PUBLIC_PROFILE_PAGE_COUNT = 4;
 const PUBLIC_REPLAY_FINGERPRINT_PATTERN = /^[A-Za-z0-9_-]{43}$/;

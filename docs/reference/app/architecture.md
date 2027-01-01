@@ -28,6 +28,9 @@ Current components, one repo:
 - **Firebase Auth + Firestore** are the deployed backend today: optional Google
   sign-in, owner-scoped profile documents, private settings/history sync,
   public profiles/catalogs, a private replay library, and hardened rules.
+- The [Cloudflare Worker](../../../scripts/edge/README.md) serves the game
+  and reads [public player pages](../backend/sharing_data.md#visitor-reads)
+  from Firestore anonymously. Account operations use the SDK directly.
 - Multiplayer remains deferred. [Casual multiplayer research](../backend/p2p_multiplayer.md)
   prefers peer-to-peer moves with a small joining and signaling service.
   [Trusted server authority](../backend/future_cloud_run.md) is a parked design.

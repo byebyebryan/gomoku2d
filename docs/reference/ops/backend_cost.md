@@ -242,6 +242,20 @@ account-library operations are deliberate,
 with no background polling or persistent application listener. SDK server reads
 may use a temporary Listen transport internally.
 
+For [public visits](../backend/sharing_data.md#visitor-reads), add one
+Worker invocation per requested document. That means one for an empty
+profile, two for a profile with games on one page and five for an older
+profile without counts. Each replaces a direct browser read. No shared
+cache is involved. Budget separately for retries, rule lookups and other
+Worker traffic such as Wasm range requests.
+
+On January 1, 2027 UTC the [Workers Free plan](https://developers.cloudflare.com/workers/platform/pricing/)
+listed 100,000 requests per day and 10 ms of CPU per invocation. The
+[Firestore free quota](https://firebase.google.com/docs/firestore/quotas#free_quota)
+listed 50,000 document reads per day. For example, 100 two-document
+visits add 200 Worker requests and use 200 primary document reads before
+rules and retries. These limits cover more than this one feature.
+
 Logical document operations for a successful, uncontended attempt:
 
 | Action | Client document reads | Writes | Notes |

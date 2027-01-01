@@ -4,12 +4,12 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { LanguagePicker, useLocale, useMessages } from "../i18n/Language";
 import { publicPlayer } from "../i18n/public_player";
 import { useDocumentTitle } from "../app/useDocumentTitle";
+import { loadVisitorPage, loadVisitorProfile } from "../cloud/sharing_visitor";
 import {
-  loadCatalogPage,
-  loadPublicProfile,
+  PUBLIC_PLAYER_UID_PATTERN,
   type PublicCatalogPageSnapshot,
   type PublicProfileSnapshot,
-} from "../cloud/sharing_public";
+} from "../cloud/sharing_common";
 import { game } from "../i18n/game";
 import { stats, winRateLabel } from "../i18n/stats";
 import { replayRowTitles } from "../replay/local_replay";
@@ -32,7 +32,6 @@ import {
   publicReplayReturnFromState,
   requestedPublicPage,
   rememberPublicReplayReturnInCurrentHistory,
-  PUBLIC_PLAYER_UID_PATTERN,
   type PublicReplayReturn,
 } from "./public_player_navigation";
 import styles from "./PublicPlayerRoute.module.css";
@@ -176,7 +175,7 @@ export function PublicPlayerRoute() {
 
     void (async () => {
       try {
-        const profile = await loadPublicProfile(uid);
+        const profile = await loadVisitorProfile(uid);
         if (!current()) return;
         if (!profile?.enabled || profile.uid !== uid) {
           setView(unavailableView(uid, "unavailableProfile", retryKey));
@@ -186,7 +185,7 @@ export function PublicPlayerRoute() {
         let counts: [number, number, number, number];
         let pageCache: Partial<Record<number, PublicCatalogPageSnapshot>> = {};
         if (profile.catalogPageCounts === null) {
-          const legacyPages = await Promise.all(PUBLIC_PAGE_IDS.map((pageId) => loadCatalogPage(uid, pageId)));
+          const legacyPages = await Promise.all(PUBLIC_PAGE_IDS.map((pageId) => loadVisitorPage(uid, pageId)));
           if (!current()) return;
           if (legacyPages.some((page, pageId) => (
             !pageIsConsistent(page, uid, profile.generation, pageId, page?.entries.length ?? -1)
@@ -291,7 +290,7 @@ export function PublicPlayerRoute() {
 
     void (async () => {
       try {
-        const loadedPages = await Promise.all(missingPageIds.map((pageId) => loadCatalogPage(uid, pageId)));
+        const loadedPages = await Promise.all(missingPageIds.map((pageId) => loadVisitorPage(uid, pageId)));
         if (!current()) return;
         if (loadedPages.some((page, index) => (
           !pageIsConsistent(

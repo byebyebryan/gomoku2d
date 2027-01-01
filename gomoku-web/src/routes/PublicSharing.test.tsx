@@ -358,6 +358,25 @@ describe("public profile routes and controls", () => {
     expect(sharing.loadCatalogPage).toHaveBeenCalledTimes(3);
   });
 
+  it("clears an open profile and its replay actions when the next page is no longer public", async () => {
+    const payload = replayPayload("uid-1");
+    sharing.loadPublicProfile.mockResolvedValue(publicProfile({ uid: "uid-1", catalogPageCounts: [8, 1, 0, 0] }));
+    sharing.loadCatalogPage
+      .mockResolvedValueOnce(page(0, Array.from({ length: 8 }, (_, i) => entry(i + 1, payload)), { uid: "uid-1" }))
+      .mockRejectedValueOnce(Object.assign(new Error("Unavailable"), { code: "permission-denied" }));
+    render(<MemoryRouter initialEntries={["/player/?id=uid-1"]}>
+      <PublicPageHistoryControls /><PublicPlayerRoute />
+    </MemoryRouter>);
+    await screen.findByRole("link", { name: "Replay Public game 1" });
+    fireEvent.click(screen.getByRole("button", { name: "Next page" }));
+    await screen.findByText("We couldn’t open this profile. Check the link with the player.");
+    expect(screen.queryByRole("heading", { name: "Public name" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Browser back" }));
+    expect(screen.queryByRole("link", { name: /^Replay Public game/ })).not.toBeInTheDocument();
+    expect(sharing.loadCatalogPage).toHaveBeenCalledTimes(2);
+    expect(sharing.loadPublicProfile).toHaveBeenCalledTimes(1);
+  });
+
   it("hides Firebase authorization details for unavailable public profiles", async () => {
     sharing.loadPublicProfile.mockRejectedValueOnce(Object.assign(
       new Error("private Firestore details"),

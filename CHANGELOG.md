@@ -12,6 +12,29 @@ their own section.
 
 ## [Unreleased]
 
+## [0.9.1] - 2027-01-01
+
+**Theme: Browse shared games through the game site**
+
+Open a player's public profile and play back a published game even when
+your browser can't reach Firestore directly. The same player link works
+worldwide, and you don't need to sign in to open it.
+
+### Web
+
+- Load public player details and published games through the game's
+  Cloudflare Worker. Owner controls, sign-in and private sync still use
+  Firebase directly.
+- Check visibility on each new read. If a player disables sharing while
+  you're loading another page, the profile closes. A replay link you
+  already copied still contains its own game.
+
+### Infrastructure
+
+- Limit the new route to anonymous reads of one public profile or one of
+  its four catalog pages. Keep Firestore's visibility rules and skip
+  response caching. GitHub Pages retains a direct Firestore fallback.
+
 ## [0.9.0] - 2027-01-01
 
 **Theme: Play while your account connects**
@@ -1611,7 +1634,8 @@ together in one canvas-driven surface. That lesson drove the `v0.2.1` rewrite.
   concerns blurred together.
 - Expressive UI language, but not scalable beyond one canvas.
 
-[Unreleased]: https://github.com/byebyebryan/gomoku2d/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/byebyebryan/gomoku2d/compare/v0.9.1...HEAD
+[0.9.1]: https://github.com/byebyebryan/gomoku2d/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/byebyebryan/gomoku2d/compare/v0.8.2...v0.9.0
 [0.8.2]: https://github.com/byebyebryan/gomoku2d/compare/v0.8.1...v0.8.2
 [0.8.1]: https://github.com/byebyebryan/gomoku2d/compare/v0.8.0...v0.8.1

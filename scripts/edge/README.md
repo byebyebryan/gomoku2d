@@ -1,4 +1,4 @@
-# Gomoku2D static releases
+# Gomoku2D Cloudflare releases
 
 [Production](https://gomoku2d.byebyebryan.com/) serves the released game on
 Cloudflare Workers Static Assets. [The candidate](https://gomoku2d-rc.byebyebryan.com/)
@@ -15,7 +15,11 @@ is an explicit step after the tag workflows.
 Each build carries its own assets. The [Worker](worker.mjs) adds directory
 routing, a real 404 with the client router and single byte ranges for
 bounded Wasm files. Ordinary file hits go to [Static Assets](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/).
-There is no origin fetch, country lookup, API proxy or private data binding.
+The [visitor API](../../docs/reference/backend/sharing_data.md#visitor-reads)
+reads one public profile or catalog page at a time. The Worker runs
+[before assets](https://developers.cloudflare.com/workers/static-assets/routing/worker-script/)
+on `/api/public-profiles/*` and the Wasm paths. Keep `api/` out of the
+asset tree. Only anonymous Firestore GETs leave the Worker.
 The candidate uses a dedicated custom domain, with workers.dev and preview
 URLs off. Its separate HTTP redirect matches only the candidate host and
 preserves the path and query. The publisher does not configure those settings.
@@ -40,13 +44,18 @@ artifact pass its archived manifest with `--evidence` to compare every byte.
 
 ```sh
 work=$(mktemp -d)
-python3 -IB scripts/edge/release.py --target candidate --artifact "$OLD" \
-  --evidence docs/archive/v0_8_2_release_manifest.json --retain "$NEW" --out "$work/back"
+git archive v0.9.0 scripts/edge | tar -x -C "$work"
+OLD_EDGE="$work/scripts/edge"
+python3 -IB "$OLD_EDGE/release.py" --target candidate --artifact "$OLD" \
+  --evidence docs/archive/v0_9_0_release_manifest.json --retain "$NEW" --out "$work/back"
 python3 -IB scripts/edge/release.py --target candidate --artifact "$NEW" \
   --retain "$OLD" --out "$work/next"
 ```
 
-The example assumes 0.8.2 is the old release. Save the printed `artifact`
+The example assumes 0.9.0 is the old release. Always build, publish and
+verify the rollback package with its matching release tools. Repackaging
+old assets with new code can leave the new API active during rollback.
+Save the printed `artifact`
 digests as `OLD_SHA` and `NEW_SHA`. They identify the unmodified Pages trees.
 Each package records the extra hashed files kept for already-open tabs.
 The old page needs the new chunks during rollback and the new page needs
@@ -64,9 +73,9 @@ files. It cannot lock out another operator.
 
 ```sh
 python3 -IB scripts/edge/deploy.py --target candidate status
-python3 -IB scripts/edge/deploy.py --target candidate publish \
+python3 -IB "$OLD_EDGE/deploy.py" --target candidate publish \
   --package "$work/back" --artifact-id "$OLD_SHA" --expect "$ACTIVE"
-python3 -IB scripts/edge/verify.py --target candidate --stable \
+python3 -IB "$OLD_EDGE/verify.py" --target candidate --stable \
   --package "$work/back" --artifact-id "$OLD_SHA"
 ```
 
@@ -88,7 +97,7 @@ same shared position in a fresh browser. Repeat across rollback.
 ```sh
 python3 -IB scripts/edge/deploy.py --target candidate rollback \
   --to "$BACK_VERSION" --artifact-id "$OLD_SHA" --expect "$NEW_VERSION"
-python3 -IB scripts/edge/verify.py --target candidate --stable \
+python3 -IB "$OLD_EDGE/verify.py" --target candidate --stable \
   --package "$work/back" --artifact-id "$OLD_SHA"
 ```
 
@@ -135,6 +144,9 @@ One region cannot establish convergence everywhere.
 4. Confirm the active version serves 100% and verify two full public
    passes with the same command **without** `--pages-origin`.
    Check an open tab, guest saves, shared links, HTTPS and indexing.
+   The verifier uses an invalid page number to test API routing without
+   fetching a document. For reader changes also run the
+   [visitor checks](../../docs/reference/ops/testing.md#visitor-reads).
    For session changes, test Google sign-in, reload, sync and sign-out
    with a consenting account on an authorized origin. Record the result or
    [explicit deferral](../../docs/reference/ops/release.md#release-prep).
