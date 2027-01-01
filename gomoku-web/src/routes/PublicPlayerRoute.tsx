@@ -143,6 +143,8 @@ export function PublicPlayerRoute() {
   const pageRef = useRef<HTMLElement>(null);
   const linkRef = useRef<HTMLInputElement>(null);
   const reloadRef = useRef<HTMLButtonElement>(null);
+  const pageErrorRef = useRef<HTMLDivElement>(null);
+  const retryPageRef = useRef<HTMLButtonElement>(null);
   const restorationRef = useRef({ key: location.key, done: false });
   const copyFallbackPendingRef = useRef(false);
   const locationRef = useRef(location);
@@ -236,10 +238,16 @@ export function PublicPlayerRoute() {
 
   const visibleView = view?.uid === uid && view.requestKey === retryKey ? view : null;
   const profileChanged = visibleView?.message === "changed";
+  const pageFailed = visibleView?.pageErrorIndex != null;
   useLayoutEffect(() => {
-    // The pager that initiated the request has been removed.
     if (profileChanged) reloadRef.current?.focus();
-  }, [profileChanged]);
+    if (pageFailed) {
+      // Restoring the previous rows can push the error below the viewport.
+      // Keep the explanation and retry action together.
+      retryPageRef.current?.focus({ preventScroll: true });
+      pageErrorRef.current?.scrollIntoView?.({ block: "center", inline: "nearest" });
+    }
+  }, [pageFailed, profileChanged]);
 
   const pageCount = visibleView?.counts ? publicLogicalPageCount(visibleView.counts) : 0;
   const visibleEntries = useMemo(() => (
@@ -365,8 +373,8 @@ export function PublicPlayerRoute() {
       && visibleView.pageIndex !== requestedLogicalPage(location.search, visibleView.counts)) return;
 
     restorationRef.current.done = true;
-    // The missing replay has been replaced by a focused Reload button.
-    if (profileChanged) return;
+    // Keep focus on the recovery action when the replay row is unavailable.
+    if (profileChanged || pageFailed) return;
     const title = document.getElementById("public-player-title");
     const scroller = profileScrollElement(pageRef.current);
     if (visibleView.status === "ready" && visibleView.pageIndex + 1 === returnOrigin.page) {
@@ -382,7 +390,7 @@ export function PublicPlayerRoute() {
       if (scroller) scroller.scrollTop = 0;
       title?.focus({ preventScroll: true });
     }
-  }, [location.key, location.state, profileChanged, returnOrigin, uid, visibleView]);
+  }, [location.key, location.state, pageFailed, profileChanged, returnOrigin, uid, visibleView]);
 
   useLayoutEffect(() => {
     if (!copyFallbackPendingRef.current || !detailsOpen || !linkRef.current) return;
@@ -629,13 +637,14 @@ export function PublicPlayerRoute() {
                 ) : null}
 
                 {visibleView.pageErrorIndex !== null ? (
-                  <div className={styles.pageError}>
-                    <p role="alert" className={styles.errorText}>{t.failed}</p>
+                  <div className={styles.pageError} ref={pageErrorRef}>
+                    <p role="alert" className={styles.errorText} id="public-page-error">{t.failed}</p>
                     <button className="uiAction uiActionNeutral" type="button"
                       onClick={() => setRetryKey((key) => key + 1)}>
                       {t.reload}
                     </button>
-                    <button className="uiAction uiActionNeutral" type="button"
+                    <button className="uiAction uiActionNeutral" type="button" ref={retryPageRef}
+                      aria-describedby="public-page-error"
                       onClick={() => navigate(publicProfilePath(uid, visibleView.pageErrorIndex!))}>
                       {t.retryPage}
                     </button>

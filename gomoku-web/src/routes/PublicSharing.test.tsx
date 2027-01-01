@@ -346,7 +346,7 @@ describe("public profile routes and controls", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Next page" }));
     await waitFor(() => expect(sharing.loadCatalogPage).toHaveBeenLastCalledWith("uid-1", 1));
-    expect(await screen.findByRole("button", { name: "Retry page" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Retry page" })).toHaveFocus();
     expect(screen.getByRole("alert")).toHaveTextContent("We couldn’t load these games. Try this page again.");
     fireEvent.click(screen.getByRole("button", { name: "Retry page" }));
     expect(await screen.findByText("Page 2 of 2")).toBeInTheDocument();
@@ -487,7 +487,7 @@ describe("public profile routes and controls", () => {
     render(<MemoryRouter initialEntries={["/player/?id=uid-1"]}>
       <PublicPlayerRoute />
     </MemoryRouter>);
-    expect(await screen.findByRole("button", { name: "Retry page" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Retry page" })).toHaveFocus();
     await act(async () => { await new Promise((resolve) => setTimeout(resolve, 30)); });
     expect(sharing.loadCatalogPage).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole("link", { name: /^Replay Public game/ })).not.toBeInTheDocument();
@@ -572,17 +572,21 @@ describe("public profile routes and controls", () => {
     },
   );
 
-  it("keeps focus on Reload if a changed catalog interrupts the return from a replay", async () => {
+  it.each([
+    ["changed catalog", "Reload public profile"],
+    ["temporary outage", "Retry page"],
+  ])("keeps focus on recovery after a %s interrupts the return from a replay", async (issue, action) => {
     const uid = "uid-1";
     sharing.loadPublicProfile.mockResolvedValue(publicProfile({ uid, catalogPageCounts: [8, 1, 0, 0] }));
-    sharing.loadCatalogPage.mockResolvedValue(page(1, [], { uid }));
+    if (issue === "changed catalog") sharing.loadCatalogPage.mockResolvedValue(page(1, [], { uid }));
+    else sharing.loadCatalogPage.mockRejectedValue(new Error("Network unavailable"));
     render(<MemoryRouter initialEntries={[{
       pathname: "/player/", search: "?id=uid-1&page=2",
       state: { publicReplayReturn: { uid, page: 2, scrollTop: 123, focusFingerprint: entry(9).fingerprint } },
     }]}>
       <PublicPlayerRoute />
     </MemoryRouter>);
-    expect(await screen.findByRole("button", { name: "Reload public profile" })).toHaveFocus();
+    expect(await screen.findByRole("button", { name: action })).toHaveFocus();
   });
 
   it("opens collapsed mobile details and selects the canonical URL when clipboard access is denied", async () => {

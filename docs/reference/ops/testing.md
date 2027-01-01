@@ -102,7 +102,7 @@ non-loopback identity/database requests. The SDK still loads Google's static
 GAPI library; cosmetic widget assets and generic telemetry/connectivity probes
 are fulfilled locally. All account and data writes stay in the emulators. The
 default run uses Chromium, Firefox, and WebKit for the continuity and sharing
-scenarios C1–C25, developer boundary cases D01–D02, mobile layout case M01,
+scenarios C1–C26, developer boundary cases D01–D02, mobile layout case M01,
 and supported embedded redirect. CI also repeats the conflict, account-switch,
 and reset cases five times with fresh state. The
 [unattended evidence ledger](../../archive/reconciliation_2026_10/v0_5_unattended_evidence.md) records
@@ -177,6 +177,12 @@ button receives focus and both pages show the new games after reloading.
 Test Back both before and after the delayed response. A late denial
 must clear the old list while preserving a newer profile or a different
 player. A late network failure must leave the restored page alone.
+
+In C26, make the second page temporarily unreadable. Before clicking
+anything else, check that the alert and focused **Retry page** button
+are both in the viewport. Keep the first eight games available. Restore
+the second page and press Enter to open game nine.
+
 The [browser startup tests](../../../gomoku-web/playtests/reconciliation.spec.ts)
 hold the player shell to check that a direct public link starts loading
 the route and decoder in parallel. Fail the optional preload and verify

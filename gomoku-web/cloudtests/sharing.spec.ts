@@ -1120,10 +1120,9 @@ test("C17: full public catalog and replay returns preserve logical page, scroll 
   expect(restoredBox!.y + restoredBox!.height).toBeLessThanOrEqual(845);
 });
 
-test("C25: replacing a nine-game catalog while a visitor turns the page invalidates every old link", async ({ page }) => {
-  const uid = fixtureId("public-replaced");
+function nineGamePublisher(uid: string) {
   const root = `public_profiles/${uid}`;
-  const publish = async (name: string, generation: number, revision = generation) => {
+  return async (name: string, generation: number, revision = generation) => {
     const fields = {
       schema_version: 1, generation, revision,
       updated_at: firestoreTimestamp(revision > generation ? "2026-10-23T00:01:00.000Z" : "2026-10-23T00:00:00.000Z"),
@@ -1142,6 +1141,11 @@ test("C25: replacing a nine-game catalog while a visitor turns the page invalida
       await seedFirestoreDocument(`${root}/pages/${pageId}`, { ...fields, entries });
     }
   };
+}
+
+test("C25: replacing a nine-game catalog while a visitor turns the page invalidates every old link", async ({ page }) => {
+  const uid = fixtureId("public-replaced");
+  const publish = nineGamePublisher(uid);
 
   await page.setViewportSize({ width: 390, height: 800 });
   await publish("Previous", 1);
@@ -1173,6 +1177,32 @@ test("C25: replacing a nine-game catalog while a visitor turns the page invalida
   await expect(page.locator('a[href*="#g2r1="]')).toHaveCount(0);
   await reload.click();
   await expect(page.getByRole("link", { name: "Replay Edited game 9" })).toBeVisible();
+});
+
+test("C26: a failed page read keeps the retry message and keyboard action in view", async ({ page }) => {
+  const uid = fixtureId("public-retry");
+  const publish = nineGamePublisher(uid);
+  await page.setViewportSize({ width: 320, height: 568 });
+  await publish("Original", 1);
+  await page.goto(`/player/?id=${uid}`);
+  const games = page.getByRole("link", { name: /^Replay Original game/ });
+  await expect(games).toHaveCount(8);
+
+  // A readable but malformed response exercises the retry path without
+  // waiting for the SDK's network timeout. The first page is still valid.
+  await seedFirestoreDocument(`public_profiles/${uid}/pages/1`, { generation: 1, entries: "unreadable" });
+  await page.getByRole("button", { name: "Next page" }).click();
+  const retry = page.getByRole("button", { name: "Retry page", exact: true });
+  await expect(retry).toBeFocused();
+  await expect(page.getByRole("alert")).toBeInViewport({ ratio: 1 });
+  await expect(retry).toBeInViewport({ ratio: 1 });
+  await expect(games).toHaveCount(8);
+
+  await publish("Original", 1);
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("link", { name: "Replay Original game 9" })).toBeVisible();
+  await expect(retry).toHaveCount(0);
+  await expect(page.getByRole("alert")).toHaveCount(0);
 });
 
 test("C18: public empty and changed-catalog states recover with a usable clipboard fallback", async ({ page }, testInfo) => {
