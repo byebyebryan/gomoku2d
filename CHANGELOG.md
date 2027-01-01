@@ -12,7 +12,7 @@ their own section.
 
 ## [Unreleased]
 
-## [0.9.0] - 2026-12-30
+## [0.9.0] - 2027-01-01
 
 **Theme: Play while your account connects**
 
@@ -24,6 +24,8 @@ bot and keep a replay in your browser while the game checks your account.
 
 - Start the board and local replay library without waiting for Firebase.
   The game requests Google's sign-in helper when you choose **Sign in**.
+- If the sign-in files fail to load, Profile tells you to reload the page.
+  You can keep playing and saving locally in the meantime.
 - Choose **Save in this browser** while your account loads. That copy
   stays in the guest library. Once signed in, you can copy it to your
   account from **Saved replays**.

@@ -11,7 +11,15 @@ behavior live in the reference contracts; completed work lives in
 winning moves, replay compatibility, production checks and remaining
 account, device and accessibility limits.
 
-## `0.9.0` Mainland access
+## `0.9` Infrastructure
+
+Keep the board, bots and portable replay links usable when account services
+are unreachable. Use one worldwide frontend and one source of account data.
+Measure public reads and signed-in sync separately before changing either.
+The [guest lesson](#later-curated-learning-through-replays) stays outside
+this line.
+
+### `0.9.0` Mainland access
 
 This release is in progress. The goal is to make it easier to reach the
 game from mainland China and start playing while account services load.
@@ -27,10 +35,30 @@ game from mainland China and start playing while account services load.
   sign-in, reload, sync and sign-out remain open for the
   [release decision](../ops/release.md#release-prep).
 
-Google sign-in and Firestore stay on Firebase. The
+The [backend](../backend/backend.md#current-deployed-backend) still uses
+Firebase Auth with Google sign-in and Firestore in `us-central1`. The
 [access pilot](../../working/v0_9_mainland_access_pilot.md) closed the
 Tencent hosting and backend experiments for this use case. No data
 migration is planned.
+
+### Proposed follow-ups
+
+Only `0.9.0` is scheduled. Fix any access or save regressions first.
+
+- **`0.9.1` candidate — public profile access.** A portable link carries
+  the game. A [public profile](../backend/sharing_data.md#public-profile-and-catalog)
+  needs current data, even for a signed-out visitor. Compare direct Firestore
+  reads with a read-only route on the game domain using anonymous requests
+  subject to the existing rules. Test a populated profile from mainland China
+  and the US, then withdraw it. Ship only if access improves, withdrawn data
+  stays unavailable and the Pages fallback still works. Keep private data,
+  writes and shared caches out of the experiment.
+- **`0.9.2` decision — account continuity.** If mainland players need
+  cross-device saves, test sign-in, session renewal, private sync and sign-out
+  together without requiring the browser to reach Google. A second login
+  button alone leaves the [database connection](../../working/v0_9_mainland_access_pilot.md#access-from-shanghai-and-the-us)
+  unresolved. Keep one identity and one writer per account across regions.
+  Otherwise keep Firebase and leave the slot open.
 
 ## `0.8` Languages
 

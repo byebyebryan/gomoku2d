@@ -438,7 +438,8 @@ export function ProfileRoute() {
   });
   const cloudBadge = cloudStateLabel(t, cloudAuth.status, cloudProfile.status);
   const cloudIdentity = cloudProfile.profile ?? null;
-  const cloudError = cloudAuth.errorMessage ? "authFailed"
+  const cloudError = cloudAuth.status === "error" && !cloudAuth.isConfigured ? "checkRetry"
+    : cloudAuth.errorMessage ? "authFailed"
     : cloudProfile.errorMessage ? "profileFailed"
       : (cloudPromotion.errorMessage && cloudPromotion.snapshotConflict)
         || (cloudHistory.errorMessage && cloudHistory.snapshotConflict) ? "snapshotConflict"

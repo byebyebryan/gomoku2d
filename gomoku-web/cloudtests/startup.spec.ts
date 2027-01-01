@@ -75,7 +75,17 @@ test("a failed Firebase chunk does not disable guest play or persistence", async
   await expect(page.getByText("Saved in this browser.", { exact: true })).toBeVisible();
   await page.goto("/profile/?tab=saved");
   await expect(page.getByRole("link", { name: /^Replay “/ })).toHaveCount(1);
-  await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeDisabled();
+  const signIn = page.getByRole("button", { name: "Sign in", exact: true });
+  const notice = page.getByText("We couldn’t check your account. Reload the page to try again.");
+  await expect(signIn).toBeDisabled();
+  await expect(notice).toBeVisible();
+  await expect(page.getByText("Check your connection and try signing in again.")).toHaveCount(0);
+
+  await page.unroute(firebaseScript);
+  await page.reload();
+  await expect(signIn).toBeEnabled();
+  await expect(notice).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /^Replay “/ })).toHaveCount(1);
   expect(errors).toEqual([]);
 });
 
