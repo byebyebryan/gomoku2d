@@ -116,6 +116,8 @@ hold or fail the SDK request and check both browser and emulator state.
 
 On a direct `/player/` visit, [the public route loader](../../../gomoku-web/src/app/public_player_entry.ts)
 starts loading the screen and replay decoder while the shell starts.
+The catalog imports the decoder directly, so a failure in the optional
+preload wrapper alone does not prevent the screen from opening.
 The route owns the data reads and checks visibility when it mounts.
 Other entry points leave the public route lazy.
 

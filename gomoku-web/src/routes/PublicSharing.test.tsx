@@ -222,7 +222,7 @@ describe("public profile routes and controls", () => {
         : pageId === 3
           ? Array.from({ length: 8 }, (_, index) => entry(31 + index))
           : [],
-      { uid },
+      { uid, updatedAt: "2026-10-20T00:00:00.000Z" },
     ));
     render(
       <MemoryRouter initialEntries={["/player/?id=uid-1"]}>
@@ -360,21 +360,22 @@ describe("public profile routes and controls", () => {
   });
 
   it.each([
-    ["the owner withdraws all games", 2, 0],
-    ["the owner re-enables an empty profile", 4, 0],
-    ["a new generation has the same page counts", 4, 1],
-  ] as const)("discards the whole cached catalog when %s", async (_, generation, count) => {
+    ["the owner withdraws all games", 2, 0, "2026-10-21T00:00:00.000Z"],
+    ["the owner re-enables an empty profile", 4, 0, "2026-10-21T00:00:00.000Z"],
+    ["a new generation has the same page counts", 4, 1, "2026-10-21T00:00:00.000Z"],
+    ["the page is newer than the profile with the same generation and counts", 2, 1, "2026-10-21T00:00:00.001Z"],
+  ] as const)("discards the whole cached catalog when %s", async (_, generation, count, updatedAt) => {
     const uid = "uid-1";
     const payload = replayPayload(uid);
     const entries = Array.from({ length: 8 }, (_, i) => entry(i + 1, payload));
     sharing.loadPublicProfile
       .mockResolvedValueOnce(publicProfile({ uid, catalogPageCounts: [8, 1, 0, 0] }))
       .mockResolvedValueOnce(publicProfile({
-        uid, generation, displayName: "Current name", catalogPageCounts: count ? [8, 1, 0, 0] : [0, 0, 0, 0],
+        uid, generation, updatedAt, displayName: "Current name", catalogPageCounts: count ? [8, 1, 0, 0] : [0, 0, 0, 0],
       }));
     sharing.loadCatalogPage
       .mockResolvedValueOnce(page(0, entries, { uid }))
-      .mockResolvedValueOnce(page(1, count ? [entry(18, payload)] : [], { uid, generation }));
+      .mockResolvedValueOnce(page(1, count ? [entry(18, payload)] : [], { uid, generation, updatedAt }));
     if (count) {
       sharing.loadCatalogPage.mockResolvedValueOnce(page(0, entries.map((_, i) => entry(i + 10, payload)), { uid, generation }));
     }
@@ -516,6 +517,72 @@ describe("public profile routes and controls", () => {
     expect(screen.getByText("Page 1 of 2")).toBeInTheDocument();
     expect(screen.queryByText("Public game 9")).not.toBeInTheDocument();
     expect(sharing.loadPublicProfile).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(["changed", "denied", "offline", "different player", "reloaded profile"])(
+    "handles a late %s page after Back without exposing an invalidated catalog",
+    async (result) => {
+      const uid = "uid-1";
+      const payload = replayPayload(uid);
+      let finish!: () => void;
+      const different = result === "different player";
+      const refreshed = result === "reloaded profile";
+      sharing.loadPublicProfile
+        .mockResolvedValueOnce(publicProfile({ uid, catalogPageCounts: [8, 1, 0, 0] }))
+        .mockResolvedValueOnce(publicProfile({ uid: different ? "uid-2" : uid, displayName: "New profile" }));
+      sharing.loadCatalogPage
+        .mockResolvedValueOnce(page(0, Array.from({ length: 8 }, (_, i) => entry(i + 1, payload)), { uid }))
+        .mockImplementationOnce(() => new Promise((resolve, reject) => {
+          finish = () => {
+            if (result === "offline") reject(new Error("Offline"));
+            else if (result === "denied") reject(Object.assign(new Error(), { code: "permission-denied" }));
+            else resolve(page(1, [], { uid }));
+          };
+        }))
+        .mockResolvedValueOnce(page(1, [], { uid }));
+      render(<MemoryRouter initialEntries={["/player/?id=uid-1"]}>
+        <PublicPageHistoryControls /><SwitchProfileButton /><PublicPlayerRoute />
+      </MemoryRouter>);
+      await screen.findByRole("link", { name: "Replay Public game 1" });
+      fireEvent.click(screen.getByRole("button", { name: "Next page" }));
+      await screen.findByText("Loading published games.");
+      fireEvent.click(screen.getByRole("button", { name: "Browser back" }));
+      await screen.findByRole("link", { name: "Replay Public game 1" });
+      if (different) {
+        fireEvent.click(screen.getByRole("button", { name: "Switch public player" }));
+      } else if (refreshed) {
+        fireEvent.click(screen.getByRole("button", { name: "Next page" }));
+        fireEvent.click(await screen.findByRole("button", { name: "Reload public profile" }));
+      }
+      if (different || refreshed) await screen.findByRole("heading", { name: "New profile" });
+      await act(async () => finish());
+      if (different || refreshed) {
+        expect(screen.getByRole("heading", { name: "New profile" })).toBeInTheDocument();
+      } else if (result === "offline") {
+        expect(screen.getByRole("link", { name: "Replay Public game 1" })).toBeInTheDocument();
+        expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      } else {
+        expect(screen.queryByRole("heading", { name: "Public name" })).not.toBeInTheDocument();
+        expect(screen.queryByRole("link", { name: /^Replay Public game/ })).not.toBeInTheDocument();
+        expect(screen.getByRole("button", { name: result === "changed" ? "Reload public profile" : "Try again" }))
+          .toBeInTheDocument();
+      }
+      expect(sharing.loadPublicProfile).toHaveBeenCalledTimes(different || refreshed ? 2 : 1);
+      expect(sharing.loadCatalogPage).toHaveBeenCalledTimes(refreshed ? 3 : 2);
+    },
+  );
+
+  it("keeps focus on Reload if a changed catalog interrupts the return from a replay", async () => {
+    const uid = "uid-1";
+    sharing.loadPublicProfile.mockResolvedValue(publicProfile({ uid, catalogPageCounts: [8, 1, 0, 0] }));
+    sharing.loadCatalogPage.mockResolvedValue(page(1, [], { uid }));
+    render(<MemoryRouter initialEntries={[{
+      pathname: "/player/", search: "?id=uid-1&page=2",
+      state: { publicReplayReturn: { uid, page: 2, scrollTop: 123, focusFingerprint: entry(9).fingerprint } },
+    }]}>
+      <PublicPlayerRoute />
+    </MemoryRouter>);
+    expect(await screen.findByRole("button", { name: "Reload public profile" })).toHaveFocus();
   });
 
   it("opens collapsed mobile details and selects the canonical URL when clipboard access is denied", async () => {

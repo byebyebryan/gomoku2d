@@ -109,7 +109,10 @@ async function loadConsistentPages(profile: PublicProfileSnapshot, pageIds: read
       // so it cannot hide a denial or a changed catalog in another response.
       return { error };
     }
+    // Each catalog write updates the root in the same commit. A newer
+    // document proves that even a same-size catalog has changed.
     if (!page || page.uid !== profile.uid || page.pageId !== pageId || page.generation !== profile.generation
+      || Date.parse(page.updatedAt) > Date.parse(profile.updatedAt)
       || (profile.catalogPageCounts && page.entries.length !== profile.catalogPageCounts[pageId])) {
       throw new PublishedGamesChanged();
     }
@@ -308,12 +311,18 @@ export function PublicPlayerRoute() {
           }
           : currentView);
       } catch (error) {
-        if (!current()) return;
         const issue = readIssue(error);
         if (issue !== "connection") {
-          setView(unavailableView(uid, issue, retryKey));
+          // Back cancels a page change, but a denial or mismatch still
+          // invalidates the snapshot that requested it. Never clear a
+          // different player or a newly loaded profile.
+          setView((currentView) => currentView?.status === "ready"
+            && currentView.profile === visibleView.profile && currentView.requestKey === retryKey
+            ? unavailableView(uid, issue, retryKey)
+            : currentView);
           return;
         }
+        if (!current()) return;
         setView((currentView) => currentView?.uid === uid && currentView.status === "ready"
           ? {
             ...currentView,
@@ -356,6 +365,8 @@ export function PublicPlayerRoute() {
       && visibleView.pageIndex !== requestedLogicalPage(location.search, visibleView.counts)) return;
 
     restorationRef.current.done = true;
+    // The missing replay has been replaced by a focused Reload button.
+    if (profileChanged) return;
     const title = document.getElementById("public-player-title");
     const scroller = profileScrollElement(pageRef.current);
     if (visibleView.status === "ready" && visibleView.pageIndex + 1 === returnOrigin.page) {
@@ -371,7 +382,7 @@ export function PublicPlayerRoute() {
       if (scroller) scroller.scrollTop = 0;
       title?.focus({ preventScroll: true });
     }
-  }, [location.key, location.state, returnOrigin, uid, visibleView]);
+  }, [location.key, location.state, profileChanged, returnOrigin, uid, visibleView]);
 
   useLayoutEffect(() => {
     if (!copyFallbackPendingRef.current || !detailsOpen || !linkRef.current) return;

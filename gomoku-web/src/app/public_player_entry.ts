@@ -4,12 +4,12 @@ import { matchRoutes } from "react-router-dom";
 export const publicPlayerPath = "/player";
 
 async function load() {
-  // Catalog rows already need the decoder. Starting it here avoids waiting for
-  // the route and catalog modules in sequence before discovering its Wasm.
-  const [route] = await Promise.all([
-    import("../routes/PublicPlayerRoute"),
-    import("../replay/portable_replay_codec"),
-  ]);
+  // Start discovery of the decoder's Wasm alongside the route. The catalog
+  // imports the decoder itself, so only the route needs to gate rendering.
+  // A stalled or failed preload wrapper must not block a working route.
+  const screen = import("../routes/PublicPlayerRoute");
+  void import("../replay/portable_replay_codec").catch(() => {});
+  const route = await screen;
   return { default: route.PublicPlayerRoute };
 }
 

@@ -169,13 +169,18 @@ Exercise an empty list, a sparse list, all 32 games, a legacy root and a
 changed generation. Confirm malformed or oversized responses never open
 a replay and a denial never retries through the SDK.
 
-In [C25](../../../gomoku-web/cloudtests/sharing.spec.ts) a new generation
-replaces all nine games without changing the page counts. On Next page,
+In [C25](../../../gomoku-web/cloudtests/sharing.spec.ts) replace all nine
+games without changing the page counts, first in a new generation and
+then with sharing still enabled. On Next page,
 check that the stale identity and replay links disappear, the reload
 button receives focus and both pages show the new games after reloading.
+Test Back both before and after the delayed response. A late denial
+must clear the old list while preserving a newer profile or a different
+player. A late network failure must leave the restored page alone.
 The [browser startup tests](../../../gomoku-web/playtests/reconciliation.spec.ts)
 hold the player shell to check that a direct public link starts loading
-the route and decoder in parallel. Check recovery after a failed download.
+the route and decoder in parallel. Fail the optional preload and verify
+the screen opens. Fail the route itself and check recovery on reload.
 
 On the candidate and production, allow the browser to reach only the game
 host. Check that a visible listing opens at the saved move. Reload after

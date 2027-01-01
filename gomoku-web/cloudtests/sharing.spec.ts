@@ -1123,9 +1123,10 @@ test("C17: full public catalog and replay returns preserve logical page, scroll 
 test("C25: replacing a nine-game catalog while a visitor turns the page invalidates every old link", async ({ page }) => {
   const uid = fixtureId("public-replaced");
   const root = `public_profiles/${uid}`;
-  const publish = async (name: string, generation: number) => {
+  const publish = async (name: string, generation: number, revision = generation) => {
     const fields = {
-      schema_version: 1, generation, revision: generation, updated_at: firestoreTimestamp("2026-10-23T00:00:00.000Z"),
+      schema_version: 1, generation, revision,
+      updated_at: firestoreTimestamp(revision > generation ? "2026-10-23T00:01:00.000Z" : "2026-10-23T00:00:00.000Z"),
     };
     await seedFirestoreDocument(root, {
       ...fields, uid, display_name: name, enabled: true, shared_stats: null, catalog_page_counts: [8, 1, 0, 0],
@@ -1161,6 +1162,17 @@ test("C25: replacing a nine-game catalog while a visitor turns the page invalida
   await page.getByRole("button", { name: "Previous page" }).click();
   await expect(page.getByRole("link", { name: /^Replay Current game/ })).toHaveCount(8);
   await expect(page.getByText(/Previous game/)).toHaveCount(0);
+
+  // Replacing games while sharing stays on changes the timestamp alone
+  // among the fields a page and its cached profile can compare.
+  await page.reload();
+  await expect(page.getByRole("link", { name: /^Replay Current game/ })).toHaveCount(8);
+  await publish("Edited", 3, 4);
+  await page.getByRole("button", { name: "Next page" }).click();
+  await expect(reload).toBeFocused();
+  await expect(page.locator('a[href*="#g2r1="]')).toHaveCount(0);
+  await reload.click();
+  await expect(page.getByRole("link", { name: "Replay Edited game 9" })).toBeVisible();
 });
 
 test("C18: public empty and changed-catalog states recover with a usable clipboard fallback", async ({ page }, testInfo) => {

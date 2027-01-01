@@ -144,11 +144,15 @@ Each side bounds the document at 128 KiB. The browser verifies the path
 and applies the existing profile, page and catalog consistency checks.
 The upstream fetch uses [no-store](https://developers.cloudflare.com/workers/runtime-apis/fetch/#parameters).
 Responses carry `X-Gomoku-Public: 1` and `Cache-Control: private, no-store`.
-The current view keeps the pages it has read. If a page no longer matches
-the profile's generation or expected entry count, clear the profile and
-all cached replay links until the visitor reloads. A transient failure
-allows a page retry only if no document in that request revealed a change
-or a denial.
+The current view keeps the pages it has read. A page with a different
+generation or entry count invalidates the profile. So does a page with a
+newer server timestamp, since each catalog write also updates the root.
+An older page can still be current. Drop the name and all cached replay
+links until the visitor reloads. A late response after Back can invalidate
+only the snapshot that requested it. A transient failure allows a page
+retry only if no document in that request revealed a change or a denial.
+Cached pages do not poll for updates. Previously copied portable replay
+links still open independently.
 
 Denied and absent documents both return an empty JSON object with 404.
 A denial during paging clears the visible profile. Network errors,

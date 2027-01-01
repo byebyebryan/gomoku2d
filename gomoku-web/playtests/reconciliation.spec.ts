@@ -87,6 +87,24 @@ test("only a direct public profile starts the route and decoder before the playe
   expect(requests.filter((path) => path.endsWith(".wasm"))).toHaveLength(1);
 });
 
+test("a failed decoder preload wrapper does not block a working public page", async ({ page }) => {
+  let blocked = false;
+  await page.route("**/assets/portable_replay_codec-*.js", async (request) => {
+    const response = await request.fetch();
+    // Vite emits a re-export for the dynamic import. Let the real decoder
+    // load through the catalog's own static import.
+    if (/^export\s*\{[^}]*\}\s*from\s*["']\.\/portable_replay_codec-/.test(await response.text())) {
+      blocked = true;
+      await request.abort();
+    } else {
+      await request.fulfill({ response });
+    }
+  });
+  await page.goto("/player/");
+  await expect(page.getByText("Ask the player for their full profile link.")).toBeVisible();
+  expect(blocked).toBe(true);
+});
+
 test("a failed early public page download offers recovery on reload", async ({ page }) => {
   const route = "**/assets/PublicPlayerRoute-*.js";
   await page.route(route, (request) => request.abort());
