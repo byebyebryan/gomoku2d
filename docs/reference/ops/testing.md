@@ -102,7 +102,7 @@ non-loopback identity/database requests. The SDK still loads Google's static
 GAPI library; cosmetic widget assets and generic telemetry/connectivity probes
 are fulfilled locally. All account and data writes stay in the emulators. The
 default run uses Chromium, Firefox, and WebKit for the continuity and sharing
-scenarios C1–C24, developer boundary cases D01–D02, mobile layout case M01,
+scenarios C1–C25, developer boundary cases D01–D02, mobile layout case M01,
 and supported embedded redirect. CI also repeats the conflict, account-switch,
 and reset cases five times with fresh state. The
 [unattended evidence ledger](../../archive/reconciliation_2026_10/v0_5_unattended_evidence.md) records
@@ -168,6 +168,14 @@ documents and require their last observed versions on updates and cleanup.
 Exercise an empty list, a sparse list, all 32 games, a legacy root and a
 changed generation. Confirm malformed or oversized responses never open
 a replay and a denial never retries through the SDK.
+
+In [C25](../../../gomoku-web/cloudtests/sharing.spec.ts) a new generation
+replaces all nine games without changing the page counts. On Next page,
+check that the stale identity and replay links disappear, the reload
+button receives focus and both pages show the new games after reloading.
+The [browser startup tests](../../../gomoku-web/playtests/reconciliation.spec.ts)
+hold the player shell to check that a direct public link starts loading
+the route and decoder in parallel. Check recovery after a failed download.
 
 On the candidate and production, allow the browser to reach only the game
 host. Check that a visible listing opens at the saved move. Reload after

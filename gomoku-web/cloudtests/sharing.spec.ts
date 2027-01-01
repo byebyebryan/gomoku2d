@@ -1120,6 +1120,49 @@ test("C17: full public catalog and replay returns preserve logical page, scroll 
   expect(restoredBox!.y + restoredBox!.height).toBeLessThanOrEqual(845);
 });
 
+test("C25: replacing a nine-game catalog while a visitor turns the page invalidates every old link", async ({ page }) => {
+  const uid = fixtureId("public-replaced");
+  const root = `public_profiles/${uid}`;
+  const publish = async (name: string, generation: number) => {
+    const fields = {
+      schema_version: 1, generation, revision: generation, updated_at: firestoreTimestamp("2026-10-23T00:00:00.000Z"),
+    };
+    await seedFirestoreDocument(root, {
+      ...fields, uid, display_name: name, enabled: true, shared_stats: null, catalog_page_counts: [8, 1, 0, 0],
+    });
+    for (const [pageId, count] of [8, 1, 0, 0].entries()) {
+      const entries = Array.from({ length: count }, (_, index) => {
+        const title = `${name} game ${pageId * 8 + index + 1}`;
+        return {
+          title, view_ply: 4, fingerprint: Buffer.from(title).toString("base64url").padEnd(43, "x"),
+          payload: sharedReplayUrl(title).split("#g2r1=")[1],
+        };
+      });
+      await seedFirestoreDocument(`${root}/pages/${pageId}`, { ...fields, entries });
+    }
+  };
+
+  await page.setViewportSize({ width: 390, height: 800 });
+  await publish("Previous", 1);
+  await page.goto(`/player/?id=${uid}`);
+  await expect(page.getByRole("link", { name: /^Replay Previous game/ })).toHaveCount(8);
+  // A disable and re-enable advances the generation twice, even with identical counts.
+  await publish("Current", 3);
+  await page.getByRole("button", { name: "Next page" }).click();
+  await expect(page.getByRole("alert")).toHaveText(/published games have changed/i);
+  await expect(page.getByRole("alert")).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("heading", { name: "Previous", exact: true })).toHaveCount(0);
+  await expect(page.locator('a[href*="#g2r1="]')).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Retry page" })).toHaveCount(0);
+  const reload = page.getByRole("button", { name: "Reload public profile" });
+  await expect(reload).toBeFocused();
+  await reload.click();
+  await expect(page.getByRole("link", { name: "Replay Current game 9" })).toBeVisible();
+  await page.getByRole("button", { name: "Previous page" }).click();
+  await expect(page.getByRole("link", { name: /^Replay Current game/ })).toHaveCount(8);
+  await expect(page.getByText(/Previous game/)).toHaveCount(0);
+});
+
 test("C18: public empty and changed-catalog states recover with a usable clipboard fallback", async ({ page }, testInfo) => {
   const uid = fixtureId("public-adverse-states");
   const updatedAt = firestoreTimestamp("2026-10-23T00:00:00.000Z");
@@ -1140,7 +1183,9 @@ test("C18: public empty and changed-catalog states recover with a usable clipboa
   await page.setViewportSize({ width: 320, height: 900 });
   await page.goto(`/player/?id=${uid}`);
   await expect(page.getByText(/The published games have changed/)).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Public state player", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Public state player", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Retry page", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Reload public profile", exact: true })).toBeFocused();
   await expectNoHorizontalOverflow(page);
   await auditAccessibility(page, testInfo, "public-catalog-error");
   await captureSharingEvidence(page, testInfo, "public-catalog-error", "main");

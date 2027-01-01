@@ -8,8 +8,9 @@ behavior live in the reference contracts; completed work lives in
 
 [0.9.1](../../archive/v0_9_1_release.md) shipped on January 1, 2027 UTC.
 The game and public player pages use Cloudflare worldwide. Accounts and
-private saves still connect directly to Firebase. Leave 0.9.2 open until
-we have a concrete reason to change the account path.
+private saves still connect directly to Firebase. The public profile
+fix and startup work below are unreleased. The proposed focus for
+0.9.2 is account access from mainland China.
 
 ## `0.9` Infrastructure
 
@@ -49,14 +50,31 @@ Firestore still decides what is public. Each new read checks visibility.
 The [release record](../../archive/v0_9_1_release.md) covers the public
 site, catalog formats, withdrawal, GitHub Pages and rollback.
 
-### Proposed follow-ups
+#### Public profile follow-up (unreleased)
 
-Prioritize access and save regressions. **`0.9.2` remains unassigned.**
-If mainland players need cross-device saves, test sign-in, session
-renewal, private sync, sign-out and account isolation without requiring
-the browser to reach Google. A second login button alone leaves the
-[database connection](../../working/v0_9_mainland_access_pilot.md#access-from-shanghai-and-the-us)
-unresolved. Keep one identity and one writer per account across regions.
+Deploy this update from a verified `main` commit and keep the game at
+0.9.1. Record the deployment commit and build digest separately. The
+published `v0.9.1` tag stays on the original release.
+
+- Clear the previous name and replay links when a newly fetched page no
+  longer matches the catalog. Offer a single profile reload. Keep page
+  retry for transient failures and preserve previously copied links.
+- Load the public route and replay decoder alongside the player shell.
+  Compare list visibility and time to the selected move with 0.9.1.
+  Check guest startup and the number of document reads separately.
+
+### `0.9.2` Account access and private sync (proposed)
+
+First prove that a mainland player can sign in, renew a session and
+reopen a private save on a second device without direct browser access
+to Google services. The [access pilot](../../working/v0_9_mainland_access_pilot.md#access-from-shanghai-and-the-us)
+found problems reaching both sign-in and Firestore. Test both before
+selecting a provider or changing the production account path.
+
+Preserve existing Google accounts and guest saves. Verify sign-out,
+account switching, reset and isolation between users. Keep one identity
+and one writer per account across regions. Keep the anonymous public
+reader separate from authenticated reads and writes.
 
 ## `0.8` Languages
 

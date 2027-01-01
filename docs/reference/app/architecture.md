@@ -114,6 +114,11 @@ hold or fail the SDK request and check both browser and emulator state.
 
 ## Public developer boundary
 
+On a direct `/player/` visit, [the public route loader](../../../gomoku-web/src/app/public_player_entry.ts)
+starts loading the screen and replay decoder while the shell starts.
+The route owns the data reads and checks visibility when it mounts.
+Other entry points leave the public route lazy.
+
 `App.tsx` has no eager player/cloud imports. Developer references load a separate
 lazy tree and own their frame/scrolling. `PlayerApp.tsx` retains existing game and
 authentication-aware public-player/shared-replay behavior. A fresh developer

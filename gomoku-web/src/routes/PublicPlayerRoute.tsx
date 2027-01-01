@@ -49,7 +49,6 @@ interface PublicPlayerView {
   pageCache: Partial<Record<number, PublicCatalogPageSnapshot>>;
   pageIndex: number;
   pageLoading: boolean;
-  pageError: "stale" | "failed" | null;
   pageErrorIndex: number | null;
   message: ProfileIssue | null;
 }
@@ -63,18 +62,15 @@ function isUnavailableReadError(error: unknown): boolean {
   return ["permission-denied", "not-found"].includes(codeName);
 }
 
-class PublishedGamesChanged extends Error {}
-
 function unavailableView(uid: string, message: ProfileIssue, requestKey: number): PublicPlayerView {
   return {
     uid,
     requestKey,
-    status: "unavailable",
+    status: message === "changed" || message === "connection" ? "error" : "unavailable",
     counts: null,
     pageCache: {},
     pageIndex: 0,
     pageLoading: false,
-    pageError: null,
     pageErrorIndex: null,
     message,
   };
@@ -95,15 +91,34 @@ function requestedLogicalPage(search: string, counts: readonly number[]): number
   return pageCount === 0 ? 0 : Math.min(requestedPublicPage(search) - 1, pageCount - 1);
 }
 
-function pageIsConsistent(
-  page: PublicCatalogPageSnapshot | null,
-  uid: string,
-  generation: number,
-  pageId: number,
-  expectedCount: number,
-): boolean {
-  return Boolean(page && page.uid === uid && page.generation === generation
-    && page.pageId === pageId && page.entries.length === expectedCount);
+class PublishedGamesChanged extends Error {}
+
+function readIssue(error: unknown): ProfileIssue {
+  if (error instanceof PublishedGamesChanged) return "changed";
+  return isUnavailableReadError(error) ? "unavailableProfile" : "connection";
+}
+
+async function loadConsistentPages(profile: PublicProfileSnapshot, pageIds: readonly number[]) {
+  const results = await Promise.all(pageIds.map(async (pageId) => {
+    let page;
+    try {
+      page = await loadVisitorPage(profile.uid, pageId);
+    } catch (error) {
+      if (isUnavailableReadError(error)) throw error;
+      // A logical page can span several documents. Defer a retryable failure
+      // so it cannot hide a denial or a changed catalog in another response.
+      return { error };
+    }
+    if (!page || page.uid !== profile.uid || page.pageId !== pageId || page.generation !== profile.generation
+      || (profile.catalogPageCounts && page.entries.length !== profile.catalogPageCounts[pageId])) {
+      throw new PublishedGamesChanged();
+    }
+    return page;
+  }));
+  return results.map((result) => {
+    if ("error" in result) throw result.error;
+    return result;
+  });
 }
 
 export function PublicPlayerRoute() {
@@ -124,6 +139,7 @@ export function PublicPlayerRoute() {
   const pageRequestRef = useRef(0);
   const pageRef = useRef<HTMLElement>(null);
   const linkRef = useRef<HTMLInputElement>(null);
+  const reloadRef = useRef<HTMLButtonElement>(null);
   const restorationRef = useRef({ key: location.key, done: false });
   const copyFallbackPendingRef = useRef(false);
   const locationRef = useRef(location);
@@ -168,7 +184,6 @@ export function PublicPlayerRoute() {
       pageCache: {},
       pageIndex: 0,
       pageLoading: false,
-      pageError: null,
       pageErrorIndex: null,
       message: null,
     });
@@ -185,15 +200,10 @@ export function PublicPlayerRoute() {
         let counts: [number, number, number, number];
         let pageCache: Partial<Record<number, PublicCatalogPageSnapshot>> = {};
         if (profile.catalogPageCounts === null) {
-          const legacyPages = await Promise.all(PUBLIC_PAGE_IDS.map((pageId) => loadVisitorPage(uid, pageId)));
+          const legacyPages = await loadConsistentPages(profile, PUBLIC_PAGE_IDS);
           if (!current()) return;
-          if (legacyPages.some((page, pageId) => (
-            !pageIsConsistent(page, uid, profile.generation, pageId, page?.entries.length ?? -1)
-          ))) {
-            throw new PublishedGamesChanged();
-          }
-          counts = legacyPages.map((page) => page!.entries.length) as [number, number, number, number];
-          pageCache = Object.fromEntries(legacyPages.map((page) => [page!.pageId, page!])) as PublicPlayerView["pageCache"];
+          counts = legacyPages.map((page) => page.entries.length) as [number, number, number, number];
+          pageCache = Object.fromEntries(legacyPages.map((page) => [page.pageId, page]));
         } else {
           counts = [...profile.catalogPageCounts] as [number, number, number, number];
         }
@@ -209,25 +219,12 @@ export function PublicPlayerRoute() {
           pageCache,
           pageIndex: requestedPageIndex,
           pageLoading: pageCount > 0 && Object.keys(pageCache).length === 0,
-          pageError: null,
           pageErrorIndex: null,
           message: null,
         });
       } catch (error) {
         if (!current()) return;
-        const unavailable = isUnavailableReadError(error);
-        setView({
-          ...unavailableView(
-            uid,
-            unavailable
-              ? "unavailableProfile"
-              : error instanceof PublishedGamesChanged
-                ? "changed"
-                : "connection",
-            retryKey,
-          ),
-          status: unavailable ? "unavailable" : "error",
-        });
+        setView(unavailableView(uid, readIssue(error), retryKey));
       }
     })();
 
@@ -235,6 +232,12 @@ export function PublicPlayerRoute() {
   }, [retryKey, uid]);
 
   const visibleView = view?.uid === uid && view.requestKey === retryKey ? view : null;
+  const profileChanged = visibleView?.message === "changed";
+  useLayoutEffect(() => {
+    // The pager that initiated the request has been removed.
+    if (profileChanged) reloadRef.current?.focus();
+  }, [profileChanged]);
+
   const pageCount = visibleView?.counts ? publicLogicalPageCount(visibleView.counts) : 0;
   const visibleEntries = useMemo(() => (
     visibleView?.counts
@@ -277,7 +280,6 @@ export function PublicPlayerRoute() {
           ...currentView,
           pageIndex: targetPageIndex,
           pageLoading: false,
-          pageError: targetPageIndex === currentView.pageIndex ? currentView.pageError : null,
           pageErrorIndex: targetPageIndex === currentView.pageIndex ? currentView.pageErrorIndex : null,
         }
         : currentView);
@@ -285,27 +287,16 @@ export function PublicPlayerRoute() {
     }
 
     setView((currentView) => currentView?.uid === uid && currentView.status === "ready"
-      ? { ...currentView, pageLoading: true, pageError: null, pageErrorIndex: null }
+      ? { ...currentView, pageLoading: true, pageErrorIndex: null }
       : currentView);
 
     void (async () => {
       try {
-        const loadedPages = await Promise.all(missingPageIds.map((pageId) => loadVisitorPage(uid, pageId)));
+        const loadedPages = await loadConsistentPages(visibleView.profile!, missingPageIds);
         if (!current()) return;
-        if (loadedPages.some((page, index) => (
-          !pageIsConsistent(
-            page,
-            uid,
-            visibleView.profile!.generation,
-            missingPageIds[index]!,
-            visibleView.counts![missingPageIds[index]!]!,
-          )
-        ))) {
-          throw new PublishedGamesChanged();
-        }
         const pageCache = {
           ...visibleView.pageCache,
-          ...Object.fromEntries(loadedPages.map((page) => [page!.pageId, page!])),
+          ...Object.fromEntries(loadedPages.map((page) => [page.pageId, page])),
         };
         setView((currentView) => currentView?.uid === uid && currentView.status === "ready"
           ? {
@@ -313,23 +304,20 @@ export function PublicPlayerRoute() {
             pageCache,
             pageIndex: targetPageIndex,
             pageLoading: false,
-            pageError: null,
             pageErrorIndex: null,
           }
           : currentView);
       } catch (error) {
         if (!current()) return;
-        if (isUnavailableReadError(error)) {
-          setView(unavailableView(uid, "unavailableProfile", retryKey));
+        const issue = readIssue(error);
+        if (issue !== "connection") {
+          setView(unavailableView(uid, issue, retryKey));
           return;
         }
         setView((currentView) => currentView?.uid === uid && currentView.status === "ready"
           ? {
             ...currentView,
             pageLoading: false,
-            pageError: error instanceof PublishedGamesChanged
-              ? "stale"
-              : "failed",
             pageErrorIndex: targetPageIndex,
           }
           : currentView);
@@ -392,7 +380,8 @@ export function PublicPlayerRoute() {
     linkRef.current.select();
   }, [copyFallbackKey, detailsOpen, linkMessage]);
 
-  const retryLabel = visibleView?.status === "loading" ? t.loading : t.retryProfile;
+  const loadingProfile = !visibleView || visibleView.status === "loading";
+  const retryLabel = loadingProfile ? t.loading : profileChanged ? t.reload : t.retryProfile;
   const canonicalLink = PUBLIC_PLAYER_UID_PATTERN.test(uid) ? publicProfileHref(uid) : "";
 
   const copyLink = async () => {
@@ -600,7 +589,7 @@ export function PublicPlayerRoute() {
                       );
                     })}
                   </ol>
-                ) : visibleView.pageError ? null : (
+                ) : visibleView.pageErrorIndex !== null ? null : (
                   <p className={styles.emptyState} role="alert">{t.failedOpen}</p>
                 )}
 
@@ -628,19 +617,17 @@ export function PublicPlayerRoute() {
                   </div>
                 ) : null}
 
-                {visibleView.pageError ? (
+                {visibleView.pageErrorIndex !== null ? (
                   <div className={styles.pageError}>
-                    <p role="alert" className={styles.errorText}>{t[visibleView.pageError]}</p>
+                    <p role="alert" className={styles.errorText}>{t.failed}</p>
                     <button className="uiAction uiActionNeutral" type="button"
                       onClick={() => setRetryKey((key) => key + 1)}>
                       {t.reload}
                     </button>
-                    {visibleView.pageErrorIndex !== null ? (
-                      <button className="uiAction uiActionNeutral" type="button"
-                        onClick={() => navigate(publicProfilePath(uid, visibleView.pageErrorIndex!))}>
-                        {t.retryPage}
-                      </button>
-                    ) : null}
+                    <button className="uiAction uiActionNeutral" type="button"
+                      onClick={() => navigate(publicProfilePath(uid, visibleView.pageErrorIndex!))}>
+                      {t.retryPage}
+                    </button>
                   </div>
                 ) : null}
               </section>
@@ -651,15 +638,11 @@ export function PublicPlayerRoute() {
             <section className={`${styles.playerCard} uiPanel`} aria-label={t.playerDetails}>
               <div className={styles.playerSummary}>
                 <h2 className={styles.playerName} id="public-player-title" tabIndex={-1}>
-                  {visibleView?.status === "loading" || !visibleView
-                    ? t.loadingProfile
-                    : t.profileOff}
+                  {loadingProfile ? t.loadingProfile : profileChanged ? t.profileChanged : t.profileOff}
                 </h2>
-                <p className={styles.sharedCount}>
-                  {visibleView?.status === "loading" || !visibleView
-                    ? t.gamesLoading
-                    : t.gamesUnavailable}
-                </p>
+                {!profileChanged && (
+                  <p className={styles.sharedCount}>{loadingProfile ? t.gamesLoading : t.gamesUnavailable}</p>
+                )}
               </div>
             </section>
             <section className={`${styles.catalogPanel} uiPanel`} aria-label={t.publicGames}>
@@ -668,9 +651,10 @@ export function PublicPlayerRoute() {
                 {visibleView?.message ? t[visibleView.message] : t.loadingDetails}
               </p>
               {canonicalLink && <button
+                ref={reloadRef}
                 className="uiAction uiActionSecondary"
                 type="button"
-                disabled={!visibleView || visibleView.status === "loading"}
+                disabled={loadingProfile}
                 onClick={() => setRetryKey((key) => key + 1)}
               >
                 {retryLabel}

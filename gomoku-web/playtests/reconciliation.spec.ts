@@ -57,6 +57,46 @@ test("a replay worker startup failure is shown once and a reload restores analys
   expect(errors).toEqual([]);
 });
 
+test("only a direct public profile starts the route and decoder before the player shell finishes", async ({ page }) => {
+  const requests: string[] = [];
+  page.on("request", (request) => requests.push(new URL(request.url()).pathname));
+  const route = /\/assets\/PublicPlayerRoute-.*\.js$/;
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: "Play", exact: true })).toBeVisible();
+  expect(requests.filter((path) => route.test(path) || path.endsWith(".wasm"))).toEqual([]);
+
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => { release = resolve; });
+  let held = false;
+  await page.route("**/assets/PlayerApp-*.js", async (request) => {
+    held = true;
+    await gate;
+    await request.continue();
+  });
+  requests.length = 0;
+  try {
+    // An empty player link exercises the route without a live profile read.
+    await page.goto("/player/", { waitUntil: "commit" });
+    await expect.poll(() => held && requests.some((path) => route.test(path))
+      && requests.some((path) => path.endsWith(".wasm"))).toBe(true);
+  } finally {
+    release();
+  }
+  await expect(page.getByText("Ask the player for their full profile link.")).toBeVisible();
+  expect(requests.filter((path) => route.test(path))).toHaveLength(1);
+  expect(requests.filter((path) => path.endsWith(".wasm"))).toHaveLength(1);
+});
+
+test("a failed early public page download offers recovery on reload", async ({ page }) => {
+  const route = "**/assets/PublicPlayerRoute-*.js";
+  await page.route(route, (request) => request.abort());
+  await page.goto("/player/");
+  await expect(page.getByRole("heading", { name: "Page unavailable" })).toBeVisible();
+  await page.unroute(route);
+  await page.getByRole("button", { name: "Reload", exact: true }).click();
+  await expect(page.getByText("Ask the player for their full profile link.")).toBeVisible();
+});
+
 test("a failed player session download recovers on reload", async ({ page }) => {
   // A failed modulepreload can poison WebKit's cache across reloads.
   const session = "**/assets/player-session-*.js";

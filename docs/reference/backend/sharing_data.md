@@ -144,7 +144,11 @@ Each side bounds the document at 128 KiB. The browser verifies the path
 and applies the existing profile, page and catalog consistency checks.
 The upstream fetch uses [no-store](https://developers.cloudflare.com/workers/runtime-apis/fetch/#parameters).
 Responses carry `X-Gomoku-Public: 1` and `Cache-Control: private, no-store`.
-Loaded pages stay in the current view until another read or reload.
+The current view keeps the pages it has read. If a page no longer matches
+the profile's generation or expected entry count, clear the profile and
+all cached replay links until the visitor reloads. A transient failure
+allows a page retry only if no document in that request revealed a change
+or a denial.
 
 Denied and absent documents both return an empty JSON object with 404.
 A denial during paging clears the visible profile. Network errors,

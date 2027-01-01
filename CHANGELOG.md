@@ -12,6 +12,14 @@ their own section.
 
 ## [Unreleased]
 
+### Web
+
+- When a player's published games change while you turn the page, clear
+  the old list and offer to reload the profile. A temporary connection
+  problem still lets you retry just the missing page.
+- Start loading the public profile screen and replay decoder together
+  when you open a player link. This adds no database reads.
+
 ## [0.9.1] - 2027-01-01
 
 **Theme: Browse shared games through the game site**

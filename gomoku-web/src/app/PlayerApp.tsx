@@ -3,12 +3,13 @@ import { matchRoutes, Navigate, Route, Routes, useLocation } from "react-router-
 
 import { LanguageNotice } from "../i18n/Language";
 import { PageLoading } from "./PageLoading";
+import { PublicPlayerRoute, publicPlayerPath } from "./public_player_entry";
 import { CloudAuthController, CloudSessionController } from "../cloud/CloudSessionController";
 import { HomeRoute } from "../routes/HomeRoute";
 import { LocalPersistenceNotice } from "../profile/LocalPersistenceNotice";
 import styles from "./App.module.css";
 
-const standaloneRoutes = [{ path: "/replay/shared" }, { path: "/player" }];
+const standaloneRoutes = [{ path: "/replay/shared" }, { path: publicPlayerPath }];
 
 const LocalMatchRoute = lazy(async () => ({
   default: (await import("../routes/LocalMatchRoute")).LocalMatchRoute,
@@ -21,9 +22,6 @@ const ReplayRoute = lazy(async () => ({
 }));
 const SharedReplayRoute = lazy(async () => ({
   default: (await import("../routes/SharedReplayRoute")).SharedReplayRoute,
-}));
-const PublicPlayerRoute = lazy(async () => ({
-  default: (await import("../routes/PublicPlayerRoute")).PublicPlayerRoute,
 }));
 const SettingsRoute = lazy(async () => ({
   default: (await import("../routes/SettingsRoute")).SettingsRoute,
@@ -75,7 +73,7 @@ export function PlayerApp() {
             }
           />
           <Route
-            path="/player"
+            path={publicPlayerPath}
             element={
               <Suspense fallback={<PageLoading message="loadingPublic" />}>
                 <PublicPlayerRoute />

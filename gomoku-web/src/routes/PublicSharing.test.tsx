@@ -271,7 +271,8 @@ describe("public profile routes and controls", () => {
       </MemoryRouter>,
     );
     expect(await screen.findByText(/published games have changed/i)).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Public name" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Public name" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Retry page" })).not.toBeInTheDocument();
     expect(sharing.loadCatalogPage).toHaveBeenCalledTimes(1);
     sharing.loadPublicProfile.mockResolvedValue(publicProfile({ uid: "uid-1" }));
     fireEvent.click(screen.getByRole("button", { name: "Reload public profile" }));
@@ -355,6 +356,73 @@ describe("public profile routes and controls", () => {
     expect(await screen.findByText("Page 1 of 2")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Next page" }));
     expect(await screen.findByText("Page 2 of 2")).toBeInTheDocument();
+    expect(sharing.loadCatalogPage).toHaveBeenCalledTimes(3);
+  });
+
+  it.each([
+    ["the owner withdraws all games", 2, 0],
+    ["the owner re-enables an empty profile", 4, 0],
+    ["a new generation has the same page counts", 4, 1],
+  ] as const)("discards the whole cached catalog when %s", async (_, generation, count) => {
+    const uid = "uid-1";
+    const payload = replayPayload(uid);
+    const entries = Array.from({ length: 8 }, (_, i) => entry(i + 1, payload));
+    sharing.loadPublicProfile
+      .mockResolvedValueOnce(publicProfile({ uid, catalogPageCounts: [8, 1, 0, 0] }))
+      .mockResolvedValueOnce(publicProfile({
+        uid, generation, displayName: "Current name", catalogPageCounts: count ? [8, 1, 0, 0] : [0, 0, 0, 0],
+      }));
+    sharing.loadCatalogPage
+      .mockResolvedValueOnce(page(0, entries, { uid }))
+      .mockResolvedValueOnce(page(1, count ? [entry(18, payload)] : [], { uid, generation }));
+    if (count) {
+      sharing.loadCatalogPage.mockResolvedValueOnce(page(0, entries.map((_, i) => entry(i + 10, payload)), { uid, generation }));
+    }
+    render(<MemoryRouter initialEntries={["/player/?id=uid-1"]}>
+      <PublicPageHistoryControls /><PublicPlayerRoute />
+    </MemoryRouter>);
+
+    await screen.findByRole("link", { name: "Replay Public game 1" });
+    fireEvent.click(screen.getByRole("button", { name: "Next page" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/published games have changed/i);
+    expect(screen.getByRole("button", { name: "Reload public profile" })).toHaveFocus();
+    expect(screen.queryByRole("heading", { name: "Public name" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /^Replay Public game/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Retry page" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Next page" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Browser back" }));
+    expect(screen.queryByRole("link", { name: /^Replay Public game/ })).not.toBeInTheDocument();
+    expect(sharing.loadPublicProfile).toHaveBeenCalledTimes(1);
+    expect(sharing.loadCatalogPage).toHaveBeenCalledTimes(2);
+
+    fireEvent.click(screen.getByRole("button", { name: "Reload public profile" }));
+    await screen.findByRole("heading", { name: "Current name" });
+    if (count) await screen.findByRole("link", { name: "Replay Public game 10" });
+    else await screen.findByText("No games have been published.");
+    expect(screen.queryByRole("link", { name: "Replay Public game 1" })).not.toBeInTheDocument();
+    expect(sharing.loadPublicProfile).toHaveBeenCalledTimes(2);
+    expect(sharing.loadCatalogPage).toHaveBeenCalledTimes(count ? 3 : 2);
+  });
+
+  it.each(["changed", "denied"])("a transient failure cannot mask a %s document on a split page", async (result) => {
+    const uid = "uid-1";
+    const payload = replayPayload(uid);
+    sharing.loadPublicProfile.mockResolvedValue(publicProfile({ uid, catalogPageCounts: [8, 1, 1, 0] }));
+    sharing.loadCatalogPage
+      .mockResolvedValueOnce(page(0, Array.from({ length: 8 }, (_, i) => entry(i + 1, payload)), { uid }))
+      .mockRejectedValueOnce(new Error("Temporary outage"));
+    if (result === "changed") {
+      sharing.loadCatalogPage.mockResolvedValueOnce(page(2, [entry(10, payload)], { uid, generation: 4 }));
+    } else {
+      sharing.loadCatalogPage.mockRejectedValueOnce(Object.assign(new Error("Unavailable"), { code: "permission-denied" }));
+    }
+
+    render(<MemoryRouter initialEntries={["/player/?id=uid-1"]}><PublicPlayerRoute /></MemoryRouter>);
+    await screen.findByRole("link", { name: "Replay Public game 1" });
+    fireEvent.click(screen.getByRole("button", { name: "Next page" }));
+    await screen.findByText(result === "changed" ? /published games have changed/i : /couldn’t open this profile/i);
+    expect(screen.queryByRole("link", { name: /^Replay Public game/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Retry page" })).not.toBeInTheDocument();
     expect(sharing.loadCatalogPage).toHaveBeenCalledTimes(3);
   });
 
