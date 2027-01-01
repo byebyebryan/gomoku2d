@@ -110,6 +110,38 @@ Confirm the successful run has `headSha == git rev-parse HEAD`. If a run fails:
 gh run view <run-id> --log-failed
 ```
 
+## Website update within a release
+
+For an approved web update that keeps the displayed version, use the
+[0.9.1 website update](../../archive/v0_9_1_update.md) as an example.
+Keep the published tag and GitHub release on their original commit.
+
+1. Run the relevant [release checks](#release-prep) and rehearse on the
+   candidate. Verify the clean local commit, remote `main` and successful
+   [CI run](#push-and-ci) all identify the same source. Keep the currently
+   deployed artifact and matching release tools for rollback.
+2. From that commit dispatch `gh workflow run deploy.yml --ref main`
+   with both inputs omitted. This builds the workflow's dispatch SHA.
+   Expect the tag validation step to be skipped. Confirm the run SHA,
+   checkout and Pages deployment match the reviewed commit. With a
+   different SHA, investigate the fallback and stop the Worker rollout.
+3. Validate the downloaded Pages archive against the reviewed files,
+   verify the direct Pages origin, then follow the
+   [production procedure](../../../scripts/edge/README.md#publish-production).
+   Keep the hashed chunks needed by open tabs from earlier builds
+   in both directions. Test at least one open tab through recovery.
+4. Record the deployed SHA, Pages run and artifact, file digest, active
+   and rollback Worker versions, public checks and outstanding acceptance
+   in a separate documentation commit. Leave `[Unreleased]` empty after
+   recording the update. Check that the original tag, Release and rules
+   deployment stayed unchanged.
+
+For recovery, select the recorded Worker rollback and verify it. Restore
+the fallback separately if needed. Use the
+[previous release tag and full SHA](#recovery) only when that tag
+identifies the required build. If the previous site was itself an
+update, use its recorded source and archive.
+
 ## Cut Release
 
 For a compatibility release that requires rules before the web app, complete

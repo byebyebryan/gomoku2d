@@ -10,6 +10,9 @@ or preparing a release. Last reviewed 2027-01-01 for the 0.9.1 website update.
   runtime dependencies stayed fixed. A clean install passed `npm ls --all`,
   type checking, 710 unit tests, 50 tool checks and 51 rules tests. The
   production build matched all 620 files from before the lockfile change.
+  The [final update](../archive/v0_9_1_update.md) added a recovery
+  regression test and passed all 711 unit tests. The browser suite also
+  covers repeated taps during a slow replay download.
 - `npm audit --omit=dev` reported zero findings. The full audit went from
   12 entries (one critical, four high, six moderate and one low) to six
   (one high and five moderate). These counts include affected parents.

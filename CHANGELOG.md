@@ -12,13 +12,22 @@ their own section.
 
 ## [Unreleased]
 
+## [0.9.1 website update] - 2027-01-01
+
+The game and its fallback both show 0.9.1. The
+[website update record](docs/archive/v0_9_1_update.md) identifies the
+deployed build. The original release tag still points to the first build.
+
 ### Web
 
-- When a player's published games change while you turn the page, clear
-  the old list and offer to reload the profile. A temporary connection
-  problem still lets you retry just the missing page.
-- Start loading the public profile screen and replay decoder together
-  when you open a player link. This adds no database reads.
+- Clear old links when a new page shows the published games have
+  changed, even after Back or when the number of games stays the same.
+  Move keyboard focus to **Reload public profile**.
+- Keep the previous games and bring **Retry page** into view when the
+  connection fails. Press Enter to retry just the missing page.
+- Start loading the public profile and replay decoder together without
+  making extra reads. A stalled optional download no longer blocks the list.
+- Keep **Settings** on one line on narrow English Home screens.
 - Show progress as soon as a shared replay opens. A second tap during
   loading can no longer add a duplicate entry to browser history.
 
@@ -1651,6 +1660,7 @@ together in one canvas-driven surface. That lesson drove the `v0.2.1` rewrite.
 - Expressive UI language, but not scalable beyond one canvas.
 
 [Unreleased]: https://github.com/byebyebryan/gomoku2d/compare/v0.9.1...HEAD
+[0.9.1 website update]: https://github.com/byebyebryan/gomoku2d/compare/v0.9.1...c230664c2c0c8d3f8561148db7610583459a2b74
 [0.9.1]: https://github.com/byebyebryan/gomoku2d/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/byebyebryan/gomoku2d/compare/v0.8.2...v0.9.0
 [0.8.2]: https://github.com/byebyebryan/gomoku2d/compare/v0.8.1...v0.8.2

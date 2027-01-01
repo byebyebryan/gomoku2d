@@ -18,7 +18,11 @@ records the later integration matrix, sync repair and fixed desktop workloads.
 
 ## Release Records
 
-The [0.9.1 release record](v0_9_1_release.md) covers public profiles,
+The [0.9.1 website update](v0_9_1_update.md) records the revised build,
+profile recovery, timing comparisons, production rollback version and
+[served file manifest](v0_9_1_update_manifest.json).
+
+The [original 0.9.1 release record](v0_9_1_release.md) covers public profiles,
 Shanghai and US replay timings, withdrawal, the Pages fallback,
 rollback and the [published file manifest](v0_9_1_release_manifest.json).
 

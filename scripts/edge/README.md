@@ -117,13 +117,16 @@ One region cannot establish convergence everywhere.
 
 ## Publish production
 
-1. Match the accepted tag and SHA to the successful Pages run and its
-   artifact. Keep an extracted copy of both the current and next release.
+1. Match the accepted source to the successful Pages run and its
+   artifact. For a tagged release, check the tag and commit. For a
+   [website update within a release](../../docs/reference/ops/release.md#website-update-within-a-release),
+   check the dispatch SHA and actual checkout. Keep an extracted copy of
+   both the live build and the new artifact.
    With a fresh output directory repeat the package commands above using
    `--target production`. Use the right archived manifest for each version.
    Compare the primary digests to the rehearsal and confirm the public
    robots file, canonical URLs and sitemap. Use the exact intended files
-   whenever the candidate and tagged build differ.
+   whenever the candidate and Pages build differ.
 2. Verify Pages directly using the production hostname for TLS. A normal
    public GET reaches the Worker even after a new Pages deployment.
    `--pages-origin` checks all original files and directory URLs, skips

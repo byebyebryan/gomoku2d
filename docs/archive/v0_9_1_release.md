@@ -1,5 +1,9 @@
 # Gomoku2D v0.9.1 release record
 
+This record describes the original tag. See the
+[later 0.9.1 website update](v0_9_1_update.md) for the revised files,
+deployment IDs and rollback options.
+
 Published January 1, 2027 UTC (December 31, 2026 Pacific).
 All six Shanghai and all six US visits opened a public profile and
 reached move 26 of 36. The browsers could reach only the game hostname.

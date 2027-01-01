@@ -8,9 +8,10 @@ behavior live in the reference contracts; completed work lives in
 
 [0.9.1](../../archive/v0_9_1_release.md) shipped on January 1, 2027 UTC.
 The game and public player pages use Cloudflare worldwide. Accounts and
-private saves still connect directly to Firebase. The public profile
-fix and startup work below are unreleased. The proposed focus for
-0.9.2 is account access from mainland China.
+private saves still connect directly to Firebase. The [0.9.1 website
+update](../../archive/v0_9_1_update.md) improved public profile startup
+and recovery. The proposed focus for 0.9.2 is account access from
+mainland China.
 
 ## `0.9` Infrastructure
 
@@ -50,18 +51,13 @@ Firestore still decides what is public. Each new read checks visibility.
 The [release record](../../archive/v0_9_1_release.md) covers the public
 site, catalog formats, withdrawal, GitHub Pages and rollback.
 
-#### Public profile follow-up (unreleased)
-
-Deploy this update from a verified `main` commit and keep the game at
-0.9.1. Record the deployment commit and build digest separately. The
-published `v0.9.1` tag stays on the original release.
-
-- Clear the previous name and replay links when a newly fetched page no
-  longer matches the catalog. Offer a single profile reload. Keep page
-  retry for transient failures and preserve previously copied links.
-- Load the public route and replay decoder alongside the player shell.
-  Compare list visibility and time to the selected move with 0.9.1.
-  Check guest startup and the number of document reads separately.
+The [website update](../../archive/v0_9_1_update.md) starts the public
+route and replay decoder together. When a new read reveals a changed
+catalog, the visitor can reload it. A temporary network failure keeps
+the earlier games available and brings the retry action into view.
+Opening a shared replay shows loading progress and adds one history
+entry even if the visitor taps again while the board downloads.
+The update kept the same version and the original `v0.9.1` tag.
 
 ### `0.9.2` Account access and private sync (proposed)
 

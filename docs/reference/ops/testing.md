@@ -208,9 +208,10 @@ Anonymous visitor tests cannot verify real Google sign-in or private sync.
 
 Cargo, npm, and GitHub Actions updates are reviewed and applied manually during
 maintenance passes and release preparation. Routine changes go directly to
-`main` after local review and validation. Scheduled Dependabot version PRs are
-disabled; GitHub vulnerability alerts remain enabled, and automatic security
-update PRs remain disabled.
+`main` after local review and validation. Scheduled Dependabot version PRs
+and automatic security update PRs are disabled. Check npm and Cargo
+directly at release time. Do not rely on GitHub notifications to confirm
+the dependencies are up to date.
 
 1. Review upstream release notes and update dependencies in small, scoped
    batches. Check the current Rust stable toolchain for new lint failures too.

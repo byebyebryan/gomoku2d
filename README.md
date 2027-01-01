@@ -151,8 +151,9 @@ keeps a local copy. Sign-in and account sync still use Firebase.
 想先试一盘，可以打开[老程的例局](https://gomoku2d.byebyebryan.com/guide/?lang=laocheng#examples)。
 
 [Published releases](https://github.com/byebyebryan/gomoku2d/releases/latest) ·
-[Release record](docs/archive/v0_9_1_release.md) ·
-[v0.9.1 changelog](CHANGELOG.md#091---2027-01-01) ·
+[Website update](docs/archive/v0_9_1_update.md) ·
+[Original release](docs/archive/v0_9_1_release.md) ·
+[v0.9.1 changelog](CHANGELOG.md#091-website-update---2027-01-01) ·
 [Roadmap](docs/reference/product/roadmap.md)
 
 ## Project references

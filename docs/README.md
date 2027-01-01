@@ -7,7 +7,9 @@ records, and evidence used by the Dev site.
 
 ## Current Status
 
-[0.9.1 is live](archive/v0_9_1_release.md). Guests can play, save locally
+[0.9.1](archive/v0_9_1_release.md) is live with a
+[website update](archive/v0_9_1_update.md) for faster player links
+and recovery when a listing changes. Guests can play, save locally
 and browse [public player pages](reference/backend/sharing_data.md#visitor-reads)
 without signing in. Cloudflare serves the game and reads published games
 from Firestore worldwide. GitHub Pages remains the fallback. The

@@ -193,3 +193,7 @@ account service and database. [Release record](v0_9_0_release.md)
 games through the game site. The Worker uses the same Firestore rules
 and database. Owners still manage sharing and private data through
 Firebase. [Release record](v0_9_1_release.md)
+
+A [website update](v0_9_1_update.md) kept the 0.9.1 version and original
+tag. It starts public pages sooner, clears old links when a new read
+reveals a change and keeps retry controls in view during outages.
