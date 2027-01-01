@@ -5,7 +5,9 @@
 The [0.9.0 release record](../archive/v0_9_0_release.md) covers the live
 upgrade, Shanghai guest visits, fallback and remaining acceptance limits.
 The [public profile comparison](v0_9_1_public_read_spike.md) was a separate
-preview experiment. The measurements below describe earlier builds.
+preview experiment. The [0.9.1 release record](../archive/v0_9_1_release.md)
+covers public visitor reads in production. The measurements below describe
+earlier builds.
 
 ## Production decision, December 30, 2026 UTC
 

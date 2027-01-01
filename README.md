@@ -141,18 +141,18 @@ lists checks by area.
 
 ## Project status
 
-`v0.9.0` is live. Play against the bot or open a shared replay while
-the game checks your account. Choose **Save in this browser** to keep a
-local copy. Once you sign in, you can copy it to your account from
-**Saved replays**.
+`v0.9.1` is live. Open a public player link and choose a published game
+to watch it without signing in. The game site loads the list even when
+your browser can't reach Firestore directly. **Save in this browser**
+keeps a local copy. Sign-in and account sync still use Firebase.
 
-打开[老程的例局](https://gomoku2d.byebyebryan.com/guide/?lang=laocheng#examples)，
-选「白棋怎么赢？」，退一手，再进一手。登录服务暂时连不上也能看棋谱、下棋，
-还可以把棋谱保存在当前浏览器里。
+收到棋手的公开主页链接后，可以直接点开对方分享的棋谱，无需登录。
+即使浏览器连不上 Firestore，五子棋网站也能代为读取公开列表。
+想先试一盘，可以打开[老程的例局](https://gomoku2d.byebyebryan.com/guide/?lang=laocheng#examples)。
 
 [Published releases](https://github.com/byebyebryan/gomoku2d/releases/latest) ·
-[Release record](docs/archive/v0_9_0_release.md) ·
-[v0.9.0 changelog](CHANGELOG.md#090---2027-01-01) ·
+[Release record](docs/archive/v0_9_1_release.md) ·
+[v0.9.1 changelog](CHANGELOG.md#091---2027-01-01) ·
 [Roadmap](docs/reference/product/roadmap.md)
 
 ## Project references

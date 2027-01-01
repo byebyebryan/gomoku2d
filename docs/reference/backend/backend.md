@@ -14,8 +14,9 @@ explicitly synced private library. [Sharing data](sharing_data.md) owns the
 current schemas and compatibility rules. The [cost guide](../ops/backend_cost.md#selected-v06-sharing-design)
 records bounded request shapes. The [v0.6.1](../../archive/v0_6_1_release.md)
 and [v0.6.4](../../archive/v0_6_4_release.md) records contain production
-deployment and readback evidence. The real signed-in profile, statistics and
-publication round trip remains pending.
+deployment and readback evidence. An [earlier account check](../ops/backend_infra.md#v06-sharing-deployment)
+covered an existing Google account. The [0.9.1 checks](../../archive/v0_9_1_release.md)
+used synthetic records for anonymous visitors.
 
 ## Current Deployed Backend
 

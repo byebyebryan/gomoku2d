@@ -18,6 +18,10 @@ records the later integration matrix, sync repair and fixed desktop workloads.
 
 ## Release Records
 
+The [0.9.1 release record](v0_9_1_release.md) covers public profiles,
+Shanghai and US replay timings, withdrawal, the Pages fallback,
+rollback and the [published file manifest](v0_9_1_release_manifest.json).
+
 The [0.9.0 release record](v0_9_0_release.md) covers guest play while
 Firebase connects, the Cloudflare upgrade, the GitHub Pages fallback,
 Shanghai browser checks and the [published file manifest](v0_9_0_release_manifest.json).

@@ -6,10 +6,10 @@ behavior live in the reference contracts; completed work lives in
 
 ## Current Status
 
-[0.9.0](../../archive/v0_9_0_release.md) shipped on January 1, 2027 UTC.
-The game, guest saves and portable replays work while Firebase connects.
-A [public profile experiment](../../working/v0_9_1_public_read_spike.md)
-succeeded on the preview host. Production still reads profiles directly.
+[0.9.1](../../archive/v0_9_1_release.md) shipped on January 1, 2027 UTC.
+The game and public player pages use Cloudflare worldwide. Accounts and
+private saves still connect directly to Firebase. Leave 0.9.2 open until
+we have a concrete reason to change the account path.
 
 ## `0.9` Infrastructure
 
@@ -37,27 +37,26 @@ Firebase Auth with Google sign-in and Firestore in `us-central1`. The
 Tencent hosting and backend experiments for this use case. No data
 migration is planned.
 
+### `0.9.1` Public profile access
+
+A portable link contains the game. A public profile needs a current
+listing. The [preview comparison](../../working/v0_9_1_public_read_spike.md)
+showed that Shanghai visitors could open a replay through the game
+hostname when direct Firestore reads failed. The
+[released reader](../backend/sharing_data.md#visitor-reads) uses this
+path worldwide. It reads one public profile or catalog page anonymously.
+Firestore still decides what is public. Each new read checks visibility.
+The [release record](../../archive/v0_9_1_release.md) covers the public
+site, catalog formats, withdrawal, GitHub Pages and rollback.
+
 ### Proposed follow-ups
 
-Prioritize any access or save regressions. The following scopes are proposals.
-
-- **`0.9.1` — public profile access.** A portable link carries the game.
-  A [public profile](../backend/sharing_data.md#public-profile-and-catalog)
-  needs current data. In the [preview comparison](../../working/v0_9_1_public_read_spike.md)
-  a read-only Worker opened the published replay on all six Shanghai
-  visits. Direct reads failed on all six attempts with each client.
-  Use the same anonymous route for visitors worldwide, subject to existing
-  Firestore rules. Limit it to a profile and its catalog pages. Keep
-  owner controls, writes, private data and shared caches out of scope.
-  Before shipping, test the final client against GitHub Pages, check all
-  catalog formats and confirm withdrawal and rollback again.
-- **`0.9.2` — decide on account continuity.** If mainland players need
-  cross-device saves, test sign-in, session renewal, private sync, sign-out
-  and isolation between accounts without requiring the browser to reach
-  Google. A second login button alone leaves the
-  [database connection](../../working/v0_9_mainland_access_pilot.md#access-from-shanghai-and-the-us)
-  unresolved. Keep one identity and one writer per account across regions.
-  Otherwise keep Firebase and leave the slot open.
+Prioritize access and save regressions. **`0.9.2` remains unassigned.**
+If mainland players need cross-device saves, test sign-in, session
+renewal, private sync, sign-out and account isolation without requiring
+the browser to reach Google. A second login button alone leaves the
+[database connection](../../working/v0_9_mainland_access_pilot.md#access-from-shanghai-and-the-us)
+unresolved. Keep one identity and one writer per account across regions.
 
 ## `0.8` Languages
 

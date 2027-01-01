@@ -1,6 +1,6 @@
 # Backend Infra
 
-Purpose: live Firebase/GCP setup and operational checks.
+This runbook covers Firebase, Firestore and the game's public reader.
 
 Backend product contract lives in [`backend.md`](../backend/backend.md). Future
 Cloud Run design lives in [`future_cloud_run.md`](../backend/future_cloud_run.md).
@@ -36,6 +36,8 @@ location is a foundational project decision.
 | `firestore.indexes.json` | Index config; exempts profile and bounded sharing payload fields |
 | `gomoku-web/.env.example` | Public Vite Firebase config template |
 | `gomoku-web/src/cloud/firebase_config.ts` | Public build settings, loopback checks and redirect policy |
+| `gomoku-web/src/cloud/sharing_visitor.ts` | Public visitor reads and static hosting fallback |
+| `scripts/edge/worker.mjs` | Game routing and anonymous reads of published documents |
 | `gomoku-web/src/cloud/firebase.ts` | Lazy SDK initialization and cached clients |
 | `gomoku-web/src/cloud/firebase_auth.ts` | Session observer and interactive provider calls |
 
@@ -165,6 +167,17 @@ ssh -L 8001:127.0.0.1:8001 bryan@starship.lan
   read/write/storage shape.
 - Update [`future_cloud_run.md`](../backend/future_cloud_run.md) rather than
   this runbook for undeployed server-authority designs.
+
+## Public player reads
+
+The [0.9.1 Worker](../../archive/v0_9_1_release.md) uses anonymous REST
+reads for a [profile or one catalog page](../backend/sharing_data.md#visitor-reads).
+It has no service account or private data binding. The existing
+`publicSharingEnabled()` rule switch covers the Worker and the SDK.
+When investigating an outage, distinguish the API's marked JSON 404
+from the [static fallback](../../../scripts/edge/README.md#recover-production).
+The deployment verifier uses an invalid page number to avoid reading a
+player profile.
 
 ## v0.6 sharing deployment
 

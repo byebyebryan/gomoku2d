@@ -1,6 +1,10 @@
 # Public profile access from Shanghai and the US
 
-**January 1, 2027 UTC · 0.9.1 feasibility test · Removed from preview**
+**January 1, 2027 UTC · 0.9.1 feasibility test · Experiment retired**
+
+The [0.9.1 release record](../archive/v0_9_1_release.md) covers the
+production reader and the final checks against GitHub Pages. The
+measurements below describe the earlier temporary experiment.
 
 Start 0.9.1 with one worldwide, read-only path for visitors to
 [`/player/`](../../gomoku-web/src/routes/PublicPlayerRoute.tsx).
@@ -119,6 +123,8 @@ SDK/Worker/REST and REST/SDK/Worker.
    record, Firebase setting or security rule changed for this experiment.
 
 ## Before shipping 0.9.1
+
+We used these criteria for the [release](../archive/v0_9_1_release.md).
 
 Use the same read path worldwide. Keep the scope to public profiles and
 catalog pages, with no client-selected upstream, list endpoint, shared

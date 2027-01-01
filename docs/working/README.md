@@ -8,7 +8,7 @@ Active design drafts and maintained procedures. Current contracts live in the
 
 | Note | Owner and next review |
 |---|---|
-| [Public profile access for 0.9.1](v0_9_1_public_read_spike.md) | Bryan and the web maintainer. Compare visitor reads, verify withdrawal and test the final fallback before shipping. The experiment has been removed. |
+| [Public profile access for 0.9.1](v0_9_1_public_read_spike.md) | The preview experiment compared three visitor paths. See the [release record](../archive/v0_9_1_release.md) for the production checks and fallback. |
 | [Mainland access for 0.9.0](v0_9_mainland_access_pilot.md) | Bryan and the web maintainer. [Production checks](../archive/v0_9_0_release.md) cover the released game. Retire any direct preview DNS before returning the Hong Kong address. |
 | [0.8.0 internationalization](v0_8_0_internationalization_plan.md) | Bryan and the web maintainer. Check Chinese input and speech on physical devices. The [release record](../archive/v0_8_0_release.md) covers production. |
 | [0.7 refinement plan](v0_7_refinement_plan.md) | Local candidate source, integration receipts, open release gates and later refinement work. |

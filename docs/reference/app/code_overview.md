@@ -170,7 +170,9 @@ Local profile state is the default. Cloud is optional and layered on top.
 - `profile_settings.ts` defines the persisted settings schema.
 - `cloud_profile.ts` / `cloud_profile_store.ts` define cloud profile shape.
 - `cloud_history.ts` / `cloud_history_store.ts` own private cloud history.
-- `sharing_public.ts` owns public profile and catalog access.
+- `sharing_visitor.ts` loads public profiles and catalogs through the
+  [game Worker](../../../scripts/edge/worker.mjs). `sharing_public.ts`
+  handles the editor, writes and the direct SDK fallback.
   `sharing_private.ts` owns reads and revision-checked writes for private
   replay-library snapshots.
 - `cloud_promotion.ts` moves local profile/history/settings into cloud after

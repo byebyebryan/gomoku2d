@@ -7,12 +7,12 @@ records, and evidence used by the Dev site.
 
 ## Current Status
 
-[0.9.0 is live](archive/v0_9_0_release.md). Guests can play, save locally
-and open portable replays while Firebase connects. Cloudflare serves the
-game worldwide with GitHub Pages as the fallback. See the
-[0.9 roadmap](reference/product/roadmap.md#09-infrastructure) for the
-distinction between guest play, [public profiles](working/v0_9_1_public_read_spike.md)
-and account sync.
+[0.9.1 is live](archive/v0_9_1_release.md). Guests can play, save locally
+and browse [public player pages](reference/backend/sharing_data.md#visitor-reads)
+without signing in. Cloudflare serves the game and reads published games
+from Firestore worldwide. GitHub Pages remains the fallback. The
+[0.9 roadmap](reference/product/roadmap.md#09-infrastructure) leaves
+cross-device account changes open.
 
 `v0.8.2` added [老程的五子棋](https://gomoku2d.byebyebryan.com/?lang=laocheng).
 The board now highlights immediate wins before lower-priority defenses.

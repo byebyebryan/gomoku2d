@@ -188,3 +188,8 @@ focus when a step reaches the end of the replay.
 a fallback. Guests can play the bot, open a portable replay and keep a
 local copy while Firebase connects. The game still uses the same URL,
 account service and database. [Release record](v0_9_0_release.md)
+
+`v0.9.1` added anonymous reads of public player details and published
+games through the game site. The Worker uses the same Firestore rules
+and database. Owners still manage sharing and private data through
+Firebase. [Release record](v0_9_1_release.md)
