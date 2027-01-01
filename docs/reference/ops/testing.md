@@ -183,6 +183,11 @@ anything else, check that the alert and focused **Retry page** button
 are both in the viewport. Keep the first eight games available. Restore
 the second page and press Enter to open game nine.
 
+In C27, hold the board download while opening a shared replay. Check
+that the loading screen replaces the clickable list. Go Back before
+the download finishes, reopen the focused game with Enter and release
+the download. One Back from the board must restore the same link.
+
 The [browser startup tests](../../../gomoku-web/playtests/reconciliation.spec.ts)
 hold the player shell to check that a direct public link starts loading
 the route and decoder in parallel. Fail the optional preload and verify

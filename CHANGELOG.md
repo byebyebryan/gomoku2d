@@ -19,6 +19,8 @@ their own section.
   problem still lets you retry just the missing page.
 - Start loading the public profile screen and replay decoder together
   when you open a player link. This adds no database reads.
+- Show progress as soon as a shared replay opens. A second tap during
+  loading can no longer add a duplicate entry to browser history.
 
 ### Tooling
 

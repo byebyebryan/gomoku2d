@@ -1205,6 +1205,38 @@ test("C26: a failed page read keeps the retry message and keyboard action in vie
   await expect(page.getByRole("alert")).toHaveCount(0);
 });
 
+test("C27: a slow shared replay replaces the profile and a single Back restores its link", async ({ page }) => {
+  const uid = fixtureId("slow-public-replay");
+  await nineGamePublisher(uid)("Slow", 1);
+  await page.goto(`/player/?id=${uid}`);
+  const trigger = page.getByRole("link", { name: "Replay Slow game 1", exact: true });
+  await expect(trigger).toBeVisible();
+
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => { release = resolve; });
+  const board = "**/assets/Board-*.js";
+  await page.route(board, async (route) => {
+    await gate;
+    await route.fallback();
+  });
+  try {
+    await Promise.all([page.waitForRequest(board), trigger.click()]);
+    const loading = page.locator('main[aria-busy="true"]');
+    await expect(loading).toHaveText("Loading shared replay…");
+    await expect(loading).toBeVisible();
+    await expect(trigger).toHaveCount(0);
+    await page.goBack();
+    await expect(trigger).toBeFocused();
+    await trigger.press("Enter");
+    await expect(loading).toBeVisible();
+  } finally {
+    release();
+  }
+  await expect(page.getByTestId("replay-move-count")).toHaveText("Move 4 / 9");
+  await page.goBack();
+  await expect(trigger).toBeFocused();
+});
+
 test("C18: public empty and changed-catalog states recover with a usable clipboard fallback", async ({ page }, testInfo) => {
   const uid = fixtureId("public-adverse-states");
   const updatedAt = firestoreTimestamp("2026-10-23T00:00:00.000Z");
