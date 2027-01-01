@@ -119,6 +119,25 @@ test("automatic language, explicit choices and the browser reset stay independen
   await expect(language(page)).toHaveAttribute("lang", "zh-Hans");
 });
 
+test("Home keeps each action label on one line at 320px", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  for (const locale of ["en", "zh-Hans", "laocheng"]) {
+    await page.goto(`/?lang=${locale}`);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveAttribute("data-language", locale);
+    const labels = page.locator("main a .uiActionLabel");
+    await expect(labels).toHaveCount(3);
+    const misfits = await labels.evaluateAll(async (elements) => {
+      await document.fonts.ready;
+      return elements.filter((el) => {
+        const { height } = el.getBoundingClientRect();
+        const lineHeight = parseFloat(getComputedStyle(el).lineHeight);
+        return !height || height > lineHeight + 1 || el.scrollWidth > el.clientWidth;
+      }).map((el) => el.textContent);
+    });
+    expect(misfits, locale).toEqual([]);
+  }
+});
+
 test("Home shows pixel language names before loading the Chinese UI font", async ({ page }) => {
   const hanRequests: URL[] = [];
   page.on("request", (request) => {
